@@ -1,0 +1,12 @@
+{
+  "@@locale": "ar",
+  "appTitle": "ElderCare",
+  "healthTitle": "حالة النظام",
+  "healthChecking": "جارٍ التحقق من الخادم…",
+  "healthOk": "الخادم وقاعدة البيانات يعملان",
+  "healthDatabaseDown": "الخادم يعمل، لكن تعذّر الوصول إلى قاعدة البيانات",
+  "healthUnreachable": "تعذّر الوصول إلى الخادم",
+  "healthVersion": "إصدار الخادم {version}",
+  "retry": "إعادة المحاولة",
+  "switchLanguage": "English"
+}

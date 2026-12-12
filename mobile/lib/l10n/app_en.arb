@@ -1,0 +1,16 @@
+{
+  "@@locale": "en",
+  "appTitle": "ElderCare",
+  "healthTitle": "System status",
+  "healthChecking": "Checking the server…",
+  "healthOk": "Server and database are working",
+  "healthDatabaseDown": "The server is running, but the database is not reachable",
+  "healthUnreachable": "Cannot reach the server",
+  "healthVersion": "Backend version {version}",
+  "@healthVersion": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "retry": "Try again",
+  "switchLanguage": "العربية",
+  "@switchLanguage": { "description": "Label of the language switch button: the name of the OTHER language, written in that language." }
+}
