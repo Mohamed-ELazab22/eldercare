@@ -1,0 +1,27 @@
+"""FastAPI application entry point.
+
+Run locally (from backend/):  uvicorn app.main:app --reload
+API docs:                     http://127.0.0.1:8000/docs
+"""
+
+from fastapi import APIRouter, FastAPI
+
+from app import __version__
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+from app.modules.health.router import router as health_router
+
+API_PREFIX = "/api/v1"
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title=get_settings().app_name, version=__version__)
+    register_error_handlers(app)
+
+    api = APIRouter(prefix=API_PREFIX)
+    api.include_router(health_router)
+    app.include_router(api)
+    return app
+
+
+app = create_app()

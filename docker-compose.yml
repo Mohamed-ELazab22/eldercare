@@ -1,0 +1,24 @@
+# OPTIONAL (ADR-025). Development uses the local PostgreSQL 17 installation; Docker is not
+# required. This file is kept for later use (for example deployment in M9).
+#
+# Usage:  set POSTGRES_PASSWORD in .env, then  docker compose up -d db
+# It listens on port 5433 so it does not clash with a local PostgreSQL on 5432.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: eldercare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: eldercare
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eldercare"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
