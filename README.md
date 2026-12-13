@@ -117,10 +117,10 @@ Trying the app (backend running, demo users seeded):
 4. Register a new doctor or physiotherapist: the home asks to complete the profile
    (specialty and institution) until it is filled in.
 5. **Server status** on the login screen checks the backend and database.
-6. Care relationships (M2): as `patient1`, open **Care team** → **Invite a doctor**, switch on the
+6. Care relationships (M2): as `patient1`, open **My care team** → **Invite a doctor**, switch on the
    information to share, and create a code. As `doctor1`, open **My patients** → **Enter a code**,
    check the preview (patient name and requested sharing only), and accept. The patient can then
-   change what is shared or end the relationship from **Care team**; each change appears in
+   change what is shared or end the relationship from **My care team**; each change appears in
    `python -m app.audit_tail`. The app shows a doctor only their own patients, so an unrelated
    doctor's denied request (403) is tried from `/docs` or a script, not from the app.
 
