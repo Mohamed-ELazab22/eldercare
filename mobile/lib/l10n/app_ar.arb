@@ -114,5 +114,19 @@
   "allSpecialties": "كل التخصصات",
   "directoryEmpty": "لا يوجد أخصائيون يطابقون بحثك.",
   "directoryCount": "النتائج: {count}",
-  "loadMore": "عرض المزيد"
+  "loadMore": "عرض المزيد",
+  "scopeMedicalRecords": "السجل الطبي",
+  "scopeMedicalRecordsInfo": "التاريخ المرضي والتشخيصات والحساسية والعلامات الحيوية",
+  "scopeMedications": "الأدوية",
+  "scopeMedicationsInfo": "الأدوية الموصوفة، والتزامك بها، والتذكيرات التي تختار مشاركتها",
+  "scopeDocuments": "المستندات",
+  "scopeDocumentsInfo": "المستندات والتقارير الطبية",
+  "scopeRehabilitation": "العلاج الطبيعي",
+  "scopeRehabilitationInfo": "الإحالات وخطط التمارين وتقارير التقدّم",
+  "errorInvitationNotFound": "هذا الرمز غير صحيح. تأكد منه وحاول مرة أخرى.",
+  "errorInvitationExpired": "انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.",
+  "errorAlreadyLinked": "أنتما مرتبطان بالفعل.",
+  "errorTooManyInvitations": "لديك بالفعل ٥ دعوات مفتوحة. ألغِ واحدة أولًا.",
+  "errorRelationshipEnded": "انتهت علاقة الرعاية هذه.",
+  "errorInvitationNotOpen": "هذه الدعوة لم تعد مفتوحة."
 }

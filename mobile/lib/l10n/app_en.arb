@@ -138,5 +138,19 @@
       }
     }
   },
-  "loadMore": "Show more"
+  "loadMore": "Show more",
+  "scopeMedicalRecords": "Medical records",
+  "scopeMedicalRecordsInfo": "History, diagnoses, allergies and vital signs",
+  "scopeMedications": "Medications",
+  "scopeMedicationsInfo": "Prescribed medicines, whether you take them, and reminders you choose to share",
+  "scopeDocuments": "Documents",
+  "scopeDocumentsInfo": "Medical documents and reports",
+  "scopeRehabilitation": "Rehabilitation",
+  "scopeRehabilitationInfo": "Referrals, exercise plans and progress reports",
+  "errorInvitationNotFound": "This code is not valid. Check it and try again.",
+  "errorInvitationExpired": "This code has expired. Ask for a new one.",
+  "errorAlreadyLinked": "You are already connected.",
+  "errorTooManyInvitations": "You already have 5 open invitations. Cancel one first.",
+  "errorRelationshipEnded": "This care relationship has ended.",
+  "errorInvitationNotOpen": "This invitation is no longer open."
 }
