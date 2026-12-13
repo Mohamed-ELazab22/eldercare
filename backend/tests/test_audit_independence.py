@@ -1,18 +1,20 @@
-"""Denial audit rows are written in their own transaction, independent of the request.
+"""Denial audit rows (and other "write, then fail" cases, such as marking an invitation
+expired before a 410) are written in their own transaction, independent of the request.
 
 The test with real commits uses the application's real sessions (no test overrides): the
 request's session must be rolled back on a denial, while the access.denied row is kept.
-It creates real users and deletes them afterwards. The audit rows it writes cannot be
+The tests with real commits create real users and delete them afterwards. The audit rows cannot be
 deleted (the table is append-only); `python -m app.dev_reset` clears them locally.
 """
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.core import audit
@@ -22,6 +24,7 @@ from app.core.scopes import Scope
 from app.main import create_app
 from app.modules.auth import service as auth_service
 from app.modules.auth.schemas import RegisterRequest
+from app.modules.care.models import ConnectionInvitation
 from app.modules.profiles.models import ProviderProfile
 from tests.conftest import PASSWORD, auth_header
 
@@ -35,7 +38,7 @@ def real_database(monkeypatch, audit_session):
     factory = get_session_factory()
     user_ids: list[uuid.UUID] = []
 
-    def create(role: str):
+    def create(role: str, complete_profile: bool = False):
         with factory() as session:
             data = RegisterRequest(
                 email=f"m2-real-{uuid.uuid4().hex[:12]}@example.test",
@@ -44,7 +47,13 @@ def real_database(monkeypatch, audit_session):
                 role=role,
             )
             response = auth_service.register(session, data)
-        user_ids.append(response.user.id)
+            user_ids.append(response.user.id)
+            if complete_profile:
+                profile = session.get(ProviderProfile, response.user.id)
+                profile.specialty = "cardiology"
+                profile.demo_institution = "Demo Hospital"
+                profile.profile_completed = True
+                session.commit()
         return response
 
     yield create
@@ -108,6 +117,45 @@ def test_denial_is_kept_while_the_pending_change_is_rolled_back(real_database):
     assert rows[0].action == "access.denied"
     assert rows[0].resource_id == patient.user.id
     assert rows[0].details["reason"] == "no_active_relationship"
+
+
+def test_expired_status_is_kept_while_the_request_fails_with_410(real_database):
+    patient = real_database("patient")
+    doctor = real_database("doctor", complete_profile=True)
+    factory = get_session_factory()
+
+    with TestClient(create_app()) as client:
+        created = client.post(
+            "/api/v1/invitations", json={}, headers=auth_header(patient.access_token)
+        ).json()
+        with factory() as session:
+            session.execute(
+                update(ConnectionInvitation)
+                .where(ConnectionInvitation.id == uuid.UUID(created["id"]))
+                .values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
+            )
+            session.commit()
+
+        response = client.post(
+            "/api/v1/invitations/accept",
+            json={"code": created["code"]},
+            headers=auth_header(doctor.access_token),
+        )
+
+    assert response.status_code == 410
+    with factory() as session:
+        status = session.scalar(
+            select(ConnectionInvitation.status).where(
+                ConnectionInvitation.id == uuid.UUID(created["id"])
+            )
+        )
+        actions = session.scalars(
+            select(audit.AuditLog.action)
+            .where(audit.AuditLog.resource_id == uuid.UUID(created["id"]))
+            .order_by(audit.AuditLog.created_at)
+        ).all()
+    assert status == "expired"
+    assert actions == ["invitation.created", "invitation.expired"]
 
 
 def test_independent_session_keeps_nothing_when_its_block_fails(audit_session):

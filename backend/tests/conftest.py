@@ -173,3 +173,35 @@ def make_relationship(db_session):
         return relationship
 
     return _make
+
+
+@pytest.fixture
+def create_doctor(create_user, db_session):
+    """A doctor whose profile is complete (FR-006), so relationships are allowed."""
+    from app.modules.profiles.models import ProviderProfile
+
+    def _create(full_name: str = "Dr. Test", specialty: str = "cardiology"):
+        session = create_user(role="doctor", full_name=full_name)
+        profile = db_session.get(ProviderProfile, session.user.id)
+        profile.specialty = specialty
+        profile.demo_institution = "Demo Hospital"
+        profile.profile_completed = True
+        db_session.flush()
+        return session
+
+    return _create
+
+
+def audit_events(db_session, resource_id=None, action=None, actor_id=None):
+    """Audit rows written by the request itself (successful events, same transaction).
+
+    Always filter by something this test created: the table also holds committed rows
+    from earlier runs of the real-commit tests (it is append-only)."""
+    query = select(audit.AuditLog).order_by(audit.AuditLog.created_at)
+    if actor_id is not None:
+        query = query.where(audit.AuditLog.actor_id == actor_id)
+    if resource_id is not None:
+        query = query.where(audit.AuditLog.resource_id == resource_id)
+    if action is not None:
+        query = query.where(audit.AuditLog.action == action)
+    return list(db_session.scalars(query))

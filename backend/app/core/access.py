@@ -77,9 +77,12 @@ def deny(
     resource_id: uuid.UUID | None = None,
     details: dict[str, str] | None = None,
     message: str = "You do not have access to this.",
+    code: str = "forbidden",
 ) -> ApiError:
     """Record an access denial in the audit log (its own transaction) and return the 403
-    error for the caller to raise:  raise deny(user, "reason", resource_type=...)."""
+    error for the caller to raise:  raise deny(user, "reason", resource_type=...).
+
+    `code` is the machine-readable error code the client sees (default "forbidden")."""
     audit.record_independently(
         actor_id=user.id,
         action="access.denied",
@@ -88,7 +91,7 @@ def deny(
         outcome=audit.Outcome.DENIED,
         details={"reason": reason, **(details or {})},
     )
-    return ApiError(403, "forbidden", message)
+    return ApiError(403, code, message)
 
 
 def _route_details(request: Request) -> dict[str, str]:

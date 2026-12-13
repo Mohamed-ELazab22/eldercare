@@ -3,6 +3,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.access import deny
 from app.core.errors import ApiError
 from app.core.roles import Role
 from app.modules.auth.models import AccountState, User
@@ -106,10 +107,14 @@ def ensure_provider_profile_completed(db: Session, user: User) -> None:
     relationships (M2) or referrals (M6). Those milestones call this before acting."""
     profile = db.get(ProviderProfile, user.id)
     if profile is None or not profile.profile_completed:
-        raise ApiError(
-            403,
+        # A 403 like any other: audited through the access policy (NFR-004).
+        raise deny(
+            user,
             "profile_incomplete",
-            "Complete your profile (name, specialty, demo institution) first.",
+            resource_type="profile",
+            resource_id=user.id,
+            code="profile_incomplete",
+            message="Complete your profile (name, specialty, demo institution) first.",
         )
 
 
