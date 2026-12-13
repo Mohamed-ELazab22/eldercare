@@ -105,7 +105,7 @@
   "deactivateExplanation": "Deactivating your account:\n• ends your access immediately, on every device;\n• ends your care relationships;\n• keeps your records: nothing is deleted.",
   "deactivatePasswordPrompt": "Enter your password to confirm.",
   "deactivateConfirmTitle": "Deactivate your account?",
-  "deactivateConfirmBody": "You will be signed out and cannot log in with this account again.",
+  "deactivateConfirmBody": "You will be signed out and cannot log in with this account again. Your care relationships end, so doctors immediately lose access. Your records are kept.",
   "deactivateButton": "Deactivate",
   "errorProfileIncomplete": "Complete your profile first.",
   "specialtyGeneralPractice": "General practice",

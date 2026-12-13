@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/care/care_list_screen.dart';
 import '../../features/care/enter_code_screen.dart';
 import '../../features/care/invite_screen.dart';
 import '../../features/directory/directory_screen.dart';
@@ -73,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             // Care relationships (M2): patients and doctors only.
             if (role != UserRole.physiotherapist) ...[
+              GoRoute(
+                path: role == UserRole.patient ? 'care-team' : 'patients',
+                builder: (_, _) => CareListScreen(role: role),
+              ),
               GoRoute(
                 path: 'invite',
                 builder: (_, _) => InviteScreen(role: role),
