@@ -83,7 +83,31 @@ flutter run            # with the emulator running and the backend started
 
 The app calls `http://10.0.2.2:8000/api/v1` by default (the emulator's address for the host computer).
 For a physical phone on the same Wi-Fi, pass the computer's address:
-`flutter run --dart-define=API_BASE_URL=http://<computer-ip>:8000/api/v1`.
+`flutter run --dart-define=API_BASE_URL=http://<computer-ip>:8000/api/v1`,
+and start the backend with `--host 0.0.0.0` so the phone can reach it.
+
+Trying the app (backend running, demo users seeded):
+
+1. Log in as `patient1@eldercare.example` with the `SEED_DEMO_PASSWORD` from `.env`.
+   The patient home opens in the language saved in the profile.
+2. **Profile** (top bar): edit the details, change the password, log out, or deactivate the account.
+3. Log in as `doctor1@eldercare.example`: the home shows the "Demo account" badge and
+   **Find a physiotherapist** (search by name, filter by specialty).
+4. Register a new doctor or physiotherapist: the home asks to complete the profile
+   (specialty and institution) until it is filled in.
+5. **Server status** on the login screen checks the backend and database.
+
+How the app keeps you signed in:
+
+- Tokens are stored with `flutter_secure_storage` (Android Keystore encryption), never in plain files.
+- The access token lasts 15 minutes. When a request gets 401, the app refreshes the token once
+  and repeats the request; requests failing at the same time share one refresh, because the
+  server treats a reused refresh token as theft and signs out every device.
+- If the refresh is refused (expired, revoked, deactivated, or password changed elsewhere),
+  the app returns to the login screen.
+
+The Cairo font is bundled in `mobile/assets/fonts/cairo/` under the SIL Open Font License
+(`OFL.txt`); the app's licences page lists it.
 
 ## CI
 

@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
   go_router: ^18.2.0
   intl: ^0.20.3
   material_ui: ^1.1.0
@@ -25,3 +26,20 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+
+  # Cairo (SIL Open Font License 1.1), bundled so Arabic renders the same on every
+  # phone and bold text uses a real bold face. Static files from the upstream
+  # release v3.116 (github.com/Gue3bara/Cairo); upstream has no static Medium (500),
+  # so weight 500 falls back to Regular.
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/cairo/Cairo-Regular.ttf
+        - asset: assets/fonts/cairo/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/cairo/Cairo-Bold.ttf
+          weight: 700
+
+  assets:
+    # The font licence, shown on the app's licences page.
+    - assets/fonts/cairo/OFL.txt

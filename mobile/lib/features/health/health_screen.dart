@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'health_repository.dart';
 
@@ -17,19 +17,7 @@ class HealthScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
-        actions: [
-          TextButton(
-            key: const Key('language-switch'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.white),
-            onPressed: () {
-              final current = Localizations.localeOf(context).languageCode;
-              ref
-                  .read(localeProvider.notifier)
-                  .setLocale(Locale(current == 'ar' ? 'en' : 'ar'));
-            },
-            child: Text(l10n.switchLanguage),
-          ),
-        ],
+        actions: const [LanguageSwitchButton()],
       ),
       body: Center(
         child: Padding(

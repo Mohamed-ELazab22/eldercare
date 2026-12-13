@@ -1,0 +1,127 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/error_messages.dart';
+import '../../core/widgets/common.dart';
+import '../../l10n/app_localizations.dart';
+import 'auth_controller.dart';
+import 'password_field.dart';
+import 'validators.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _form = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      // On success the router moves to the role's home screen by itself.
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(_email.text.trim(), _password.text);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(l10n, e));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.loginTitle),
+        actions: const [LanguageSwitchButton()],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _form,
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.appTitle,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    key: const Key('email'),
+                    controller: _email,
+                    decoration: InputDecoration(labelText: l10n.emailLabel),
+                    keyboardType: TextInputType.emailAddress,
+                    // Email addresses are always left-to-right, also in Arabic.
+                    textDirection: TextDirection.ltr,
+                    autofillHints: const [AutofillHints.email],
+                    textInputAction: TextInputAction.next,
+                    validator: (v) => validateEmail(l10n, v),
+                  ),
+                  const SizedBox(height: 16),
+                  PasswordField(
+                    key: const Key('password'),
+                    controller: _password,
+                    label: l10n.passwordLabel,
+                    autofillHints: const [AutofillHints.password],
+                    validator: (v) => validateRequired(l10n, v),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_error != null) ...[
+                    ErrorMessage(_error!),
+                    const SizedBox(height: 16),
+                  ],
+                  SubmitButton(
+                    key: const Key('login-button'),
+                    label: l10n.loginButton,
+                    busy: _submitting,
+                    onPressed: _submit,
+                    height: 56,
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    key: const Key('to-register'),
+                    onPressed: () => context.go('/register'),
+                    child: Text(l10n.noAccount, textAlign: TextAlign.center),
+                  ),
+                  TextButton.icon(
+                    key: const Key('server-status-link'),
+                    onPressed: () => context.push('/status'),
+                    icon: const Icon(Icons.dns_outlined),
+                    label: Text(l10n.serverStatus),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

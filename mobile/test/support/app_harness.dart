@@ -1,0 +1,59 @@
+import 'package:eldercare/app.dart';
+import 'package:eldercare/core/l10n/locale_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_backend.dart';
+
+/// Starts the whole app against a fake server, on a typical phone screen
+/// (411 x 891 logical pixels), optionally with large system text.
+Future<void> pumpApp(
+  WidgetTester tester, {
+  required FakeBackend backend,
+  MemoryTokenStorage? storage,
+  List<Override> overrides = const [],
+  double textScale = 1.0,
+}) async {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 1080 / 411;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        ...fakeServer(backend, storage ?? MemoryTokenStorage()),
+        ...overrides,
+      ],
+      child: const ElderCareApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Switches the app language with the button in the app bar.
+Future<void> switchLanguage(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('language-switch')).first);
+  await tester.pumpAndSettle();
+}
+
+/// Sets the app language directly (for screens without a language button).
+Future<void> setLanguage(WidgetTester tester, String code) async {
+  final element = tester.element(find.byType(ElderCareApp));
+  ProviderScope.containerOf(element)
+      .read(localeProvider.notifier)
+      .setLocale(Locale(code));
+  await tester.pumpAndSettle();
+}
+
+TextDirection directionOf(WidgetTester tester, Finder finder) =>
+    Directionality.of(tester.element(finder));
+
+/// Touch targets at least 48 x 48 dp, and every tappable thing has a label.
+Future<void> expectAccessibleTapTargets(WidgetTester tester) async {
+  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+}
