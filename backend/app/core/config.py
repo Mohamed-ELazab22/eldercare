@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # eldercare/backend/app/core/config.py -> parents[3] is the repository root (eldercare/)
@@ -25,6 +26,15 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     # Required: e.g. postgresql+psycopg://eldercare:<password>@localhost:5432/eldercare
     database_url: str
+
+    # Required: signs access tokens (HS256). At least 32 characters so the key is not
+    # guessable; the app refuses to start without it. SecretStr hides it in logs/reprs.
+    jwt_secret_key: SecretStr = Field(min_length=32)
+    access_token_minutes: int = 15  # NFR-003
+    refresh_token_days: int = 7  # architecture section 6
+
+    # Only for the demo seed script (never used by the running API).
+    seed_demo_password: SecretStr | None = None
 
 
 @lru_cache

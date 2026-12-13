@@ -38,6 +38,8 @@ jobs:
     env:
       ENVIRONMENT: test
       DATABASE_URL: postgresql+psycopg://eldercare:eldercare_ci@localhost:5432/eldercare
+      # Test-only signing key for CI; not used anywhere else and not a real secret.
+      JWT_SECRET_KEY: ci-test-only-jwt-key-not-a-secret-0123456789
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
