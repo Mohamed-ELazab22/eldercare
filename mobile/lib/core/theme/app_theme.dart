@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
+/// The bundled font family (see pubspec.yaml), used for Arabic and English.
+const appFontFamily = 'Cairo';
+
 /// One theme for all roles. Body text is at least 16 sp and touch targets at least 48 dp.
 ThemeData buildAppTheme() {
   const colorScheme = ColorScheme.light(
@@ -16,7 +19,11 @@ ThemeData buildAppTheme() {
     error: AppColors.statusError,
   );
 
-  final base = ThemeData(colorScheme: colorScheme, useMaterial3: true);
+  final base = ThemeData(
+    colorScheme: colorScheme,
+    useMaterial3: true,
+    fontFamily: appFontFamily,
+  );
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.warmSand,
     textTheme: base.textTheme.copyWith(
@@ -30,8 +37,16 @@ ThemeData buildAppTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      border: OutlineInputBorder(),
+      filled: true,
+      fillColor: AppColors.white,
     ),
   );
 }
