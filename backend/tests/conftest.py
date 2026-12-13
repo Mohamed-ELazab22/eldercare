@@ -10,9 +10,12 @@ import itertools
 
 import pytest
 from fastapi.testclient import TestClient
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
+from app.core import security
 from app.core.database import get_db, get_engine
 from app.core.rate_limit import limiter
 from app.main import create_app
@@ -21,6 +24,26 @@ from app.modules.auth.schemas import RegisterRequest
 
 PASSWORD = "test-password-1"
 _email_numbers = itertools.count(1)
+
+
+# The application's real hasher (Argon2 defaults: t=3, m=64 MiB, p=4), kept so that
+# test_security.py can check the production setting is unchanged.
+APP_PASSWORD_HASH = security._password_hash
+
+
+@pytest.fixture(scope="session", autouse=True)
+def fast_password_hashing():
+    """Use a cheap Argon2 setting while tests run (tests only, never the app).
+
+    Every test user gets a hashed password, and the real setting is slow on purpose
+    (about 0.1 s and 64 MiB per hash). The cheap one is still Argon2id, so hashing and
+    verification behave the same; only the cost is lower.
+    """
+    security._password_hash = PasswordHash(
+        (Argon2Hasher(time_cost=1, memory_cost=1024, parallelism=1),)
+    )
+    yield
+    security._password_hash = APP_PASSWORD_HASH
 
 
 @pytest.fixture
