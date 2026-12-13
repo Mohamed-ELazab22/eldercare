@@ -1,11 +1,17 @@
-"""Account deactivation, M1 part (FR-009, AC-01): revoke sessions, block login, keep data.
-Ending relationships (M2) and cancelling referrals (M6) are tested in those milestones."""
+"""Account deactivation (FR-009): M1 part (AC-01) revokes sessions, blocks login and keeps
+data; M2 part ends care relationships, revokes their consents and cancels open
+invitations. Cancelling referrals (M6) is tested in that milestone."""
 
+import pytest
 from sqlalchemy import select
 
+from app.core.access import require_access
+from app.core.errors import ApiError
+from app.core.scopes import ALL_SCOPES
 from app.modules.auth.models import RefreshToken, User
+from app.modules.care.models import ConnectionInvitation, ConsentRecord
 from app.modules.profiles.models import PatientProfile
-from tests.conftest import PASSWORD, auth_header
+from tests.conftest import PASSWORD, audit_events, auth_header
 
 DEACTIVATE = "/api/v1/account/deactivate"
 
@@ -86,3 +92,80 @@ def test_deactivation_does_not_affect_other_users(client, create_user):
 
     me = client.get("/api/v1/profiles/me", headers=auth_header(staying.access_token))
     assert me.status_code == 200
+
+
+# --- M2 step: care relationships and invitations ------------------------------------
+
+
+def _deactivate(client, session):
+    return client.post(
+        "/api/v1/account/deactivate",
+        json={"password": PASSWORD},
+        headers=auth_header(session.access_token),
+    )
+
+
+def test_patient_deactivation_ends_relationships_and_cancels_open_codes(
+    client, create_user, create_doctor, make_relationship, db_session
+):
+    patient = create_user(role="patient")
+    doctors = [create_doctor(), create_doctor()]
+    relationships = [make_relationship(patient.user.id, d.user.id, ALL_SCOPES) for d in doctors]
+    code = client.post(
+        "/api/v1/invitations", json={}, headers=auth_header(patient.access_token)
+    ).json()
+    other_patient_code = client.post(
+        "/api/v1/invitations", json={}, headers=auth_header(create_user().access_token)
+    ).json()
+
+    assert _deactivate(client, patient).status_code == 204
+
+    for relationship, doctor in zip(relationships, doctors, strict=True):
+        db_session.refresh(relationship)
+        assert relationship.status == "terminated"
+        assert relationship.terminated_by_id == patient.user.id
+        active = db_session.scalars(
+            select(ConsentRecord).where(
+                ConsentRecord.relationship_id == relationship.id,
+                ConsentRecord.revoked_at.is_(None),
+            )
+        ).all()
+        assert active == []
+        [event] = audit_events(db_session, relationship.id, "relationship.terminated")
+        assert event.details["via"] == "account_deactivation"
+        with pytest.raises(ApiError):
+            require_access(db_session, doctor.user, patient.user.id)
+
+    assert db_session.get(ConnectionInvitation, code["id"]).status == "cancelled"
+    assert db_session.get(ConnectionInvitation, other_patient_code["id"]).status == "pending"
+    assert audit_events(db_session, patient.user.id, "account.deactivated") != []
+
+
+def test_doctor_deactivation_empties_the_patients_care_team(
+    client, create_user, create_doctor, make_relationship
+):
+    patient = create_user(role="patient")
+    doctor = create_doctor()
+    make_relationship(patient.user.id, doctor.user.id, ["documents"])
+
+    assert _deactivate(client, doctor).status_code == 204
+
+    response = client.get("/api/v1/relationships", headers=auth_header(patient.access_token))
+    assert response.json()["items"] == []
+
+
+def test_wrong_password_keeps_relationships(
+    client, create_user, create_doctor, make_relationship, db_session
+):
+    patient = create_user(role="patient")
+    relationship = make_relationship(patient.user.id, create_doctor().user.id)
+
+    response = client.post(
+        "/api/v1/account/deactivate",
+        json={"password": "wrong-password"},
+        headers=auth_header(patient.access_token),
+    )
+
+    assert response.status_code == 400
+    db_session.refresh(relationship)
+    assert relationship.status == "active"
