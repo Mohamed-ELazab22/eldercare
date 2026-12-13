@@ -106,5 +106,13 @@
   "specialtyGeriatric": "علاج طبيعي للمسنين",
   "specialtyCardiopulmonary": "علاج طبيعي قلبي ورئوي",
   "specialtySports": "إصابات الملاعب",
-  "specialtyOther": "أخرى"
+  "specialtyOther": "أخرى",
+  "findPhysiotherapist": "البحث عن أخصائي علاج طبيعي",
+  "directoryTitle": "أخصائيو العلاج الطبيعي",
+  "searchByName": "البحث بالاسم",
+  "search": "بحث",
+  "allSpecialties": "كل التخصصات",
+  "directoryEmpty": "لا يوجد أخصائيون يطابقون بحثك.",
+  "directoryCount": "النتائج: {count}",
+  "loadMore": "عرض المزيد"
 }

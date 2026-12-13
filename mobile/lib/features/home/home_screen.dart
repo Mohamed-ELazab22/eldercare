@@ -89,6 +89,18 @@ class HomeScreen extends ConsumerWidget {
                 UserRole.physiotherapist => l10n.physiotherapistHomeEmpty,
               },
             ),
+            if (role == UserRole.doctor) ...[
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('open-directory'),
+                  onPressed: () => context.push('/doctor/physiotherapists'),
+                  icon: const Icon(Icons.search),
+                  label: Text(l10n.findPhysiotherapist),
+                ),
+              ),
+            ],
             if (role == UserRole.patient) ...[
               const SizedBox(height: 24),
               // Patient primary actions are at least 56 dp high (UI/UX guide).

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/directory/directory_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/profile/account_screens.dart';
@@ -62,6 +63,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: homePath(role),
           builder: (_, _) => HomeScreen(role: role),
+          routes: [
+            if (role == UserRole.doctor)
+              GoRoute(
+                path: 'physiotherapists',
+                builder: (_, _) => const DirectoryScreen(),
+              ),
+          ],
         ),
       GoRoute(
         path: '/profile',

@@ -123,5 +123,20 @@
   "specialtyGeriatric": "Geriatric",
   "specialtyCardiopulmonary": "Cardiopulmonary",
   "specialtySports": "Sports",
-  "specialtyOther": "Other"
+  "specialtyOther": "Other",
+  "findPhysiotherapist": "Find a physiotherapist",
+  "directoryTitle": "Physiotherapists",
+  "searchByName": "Search by name",
+  "search": "Search",
+  "allSpecialties": "All specialties",
+  "directoryEmpty": "No physiotherapists match your search.",
+  "directoryCount": "Results: {count}",
+  "@directoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loadMore": "Show more"
 }
