@@ -43,6 +43,12 @@ MATRIX = [
         {"current_password": PASSWORD, "new_password": "another-password"},
         {"anonymous": 401, "patient": 200, "doctor": 200, "physiotherapist": 200},
     ),
+    (
+        "POST",
+        "/api/v1/account/deactivate",
+        {"password": PASSWORD},
+        {"anonymous": 401, "patient": 204, "doctor": 204, "physiotherapist": 204},
+    ),
 ]
 
 CASES = [
@@ -63,3 +69,15 @@ def test_permission_matrix(client, create_user, method, path, body, caller, expe
     assert response.status_code == expected, response.text
     if expected in (401, 403):
         assert response.json()["error"]["code"] in {"not_authenticated", "forbidden"}
+
+
+@pytest.mark.parametrize("role", ["patient", "doctor", "physiotherapist"])
+@pytest.mark.parametrize(("method", "path", "body"), [row[:3] for row in MATRIX])
+def test_deactivated_user_is_refused_everywhere(client, create_user, role, method, path, body):
+    session = create_user(role=role)
+    headers = auth_header(session.access_token)
+    client.post("/api/v1/account/deactivate", json={"password": PASSWORD}, headers=headers)
+
+    response = client.request(method, path, json=body, headers=headers)
+
+    assert response.status_code == 401
