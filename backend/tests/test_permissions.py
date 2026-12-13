@@ -2,12 +2,13 @@
 
 Each row: endpoint, then the expected status for each caller. Every request carries a
 valid body, so the status shows only the access decision. 401 = not logged in;
-403 = logged in, but the role is not allowed. M2 adds relationship and consent cases.
+403 = logged in, but the role is not allowed; every 403 must also leave one access.denied
+audit row. Relationship and consent rules are tested in test_access_policy.py.
 """
 
 import pytest
 
-from tests.conftest import PASSWORD, auth_header
+from tests.conftest import PASSWORD, auth_header, denials
 
 CALLERS = ("anonymous", "patient", "doctor", "physiotherapist")
 
@@ -59,16 +60,28 @@ CASES = [
 
 
 @pytest.mark.parametrize(("method", "path", "body", "caller", "expected"), CASES)
-def test_permission_matrix(client, create_user, method, path, body, caller, expected):
-    headers = {}
+def test_permission_matrix(
+    client, create_user, audit_session, method, path, body, caller, expected
+):
+    headers, user = {}, None
     if caller != "anonymous":
-        headers = auth_header(create_user(role=caller).access_token)
+        session = create_user(role=caller)
+        headers, user = auth_header(session.access_token), session.user
 
     response = client.request(method, path, json=body, headers=headers)
 
     assert response.status_code == expected, response.text
     if expected in (401, 403):
         assert response.json()["error"]["code"] in {"not_authenticated", "forbidden"}
+    # Every 403 writes exactly one access.denied audit row (NFR-004); 401s write none.
+    if user is not None:
+        rows = denials(audit_session, user.id)
+        if expected == 403:
+            assert len(rows) == 1
+            assert rows[0].details["method"] == method
+            assert rows[0].details["route"] == path  # the route template, no real ids
+        else:
+            assert rows == []
 
 
 @pytest.mark.parametrize("role", ["patient", "doctor", "physiotherapist"])

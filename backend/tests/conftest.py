@@ -12,10 +12,11 @@ import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
-from app.core import security
+from app.core import audit, security
 from app.core.database import get_db, get_engine
 from app.core.rate_limit import limiter
 from app.main import create_app
@@ -64,6 +65,49 @@ def db_session():
         connection.close()
 
 
+@pytest.fixture(autouse=True)
+def audit_session(monkeypatch):
+    """Where independently committed writes go during tests (access denials and other
+    "write, then fail" cases; see audit.independent_session).
+
+    The app writes them in their own transaction, separate from the request's session.
+    In tests that separate transaction runs on a second connection, which is rolled back
+    after the test, so the development database keeps no test audit rows. Returns a
+    session on that connection for reading what was written. Rows the request wrote are
+    not visible here (different connection), and these rows are not visible to db_session.
+    """
+    connection = get_engine().connect()
+    transaction = connection.begin()
+
+    def new_session() -> Session:
+        return Session(
+            bind=connection,
+            join_transaction_mode="create_savepoint",
+            autoflush=False,
+            expire_on_commit=False,
+        )
+
+    monkeypatch.setattr(audit, "independent_session_factory", new_session)
+    reader = new_session()
+    try:
+        yield reader
+    finally:
+        reader.close()
+        transaction.rollback()
+        connection.close()
+
+
+def denials(audit_session, actor_id) -> list[audit.AuditLog]:
+    """The access.denied rows written for one user during the current test."""
+    return list(
+        audit_session.scalars(
+            select(audit.AuditLog)
+            .where(audit.AuditLog.actor_id == actor_id, audit.AuditLog.action == "access.denied")
+            .order_by(audit.AuditLog.created_at)
+        )
+    )
+
+
 @pytest.fixture
 def app(db_session):
     application = create_app()
@@ -99,3 +143,33 @@ def create_user(db_session):
 
 def auth_header(access_token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {access_token}"}
+
+
+@pytest.fixture
+def make_relationship(db_session):
+    """Create a care relationship directly in the database (no invitation), with active
+    consents for the given scopes. status="terminated" also revokes those consents, as
+    termination does. Later milestones use this to set up access cases."""
+    from app.modules.care.models import CareRelationship, ConsentRecord
+
+    def _make(patient_id, doctor_id, scopes=(), status="active", revoked_scopes=()):
+        relationship = CareRelationship(patient_id=patient_id, doctor_id=doctor_id)
+        if status == "terminated":
+            relationship.status = "terminated"
+            relationship.terminated_at = func.now()
+            relationship.terminated_by_id = patient_id
+        db_session.add(relationship)
+        db_session.flush()
+        for scope in scopes:
+            revoked = func.now() if status == "terminated" else None
+            db_session.add(
+                ConsentRecord(relationship_id=relationship.id, scope=scope, revoked_at=revoked)
+            )
+        for scope in revoked_scopes:
+            db_session.add(
+                ConsentRecord(relationship_id=relationship.id, scope=scope, revoked_at=func.now())
+            )
+        db_session.flush()
+        return relationship
+
+    return _make
