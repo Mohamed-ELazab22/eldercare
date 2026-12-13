@@ -23,11 +23,12 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider).value;
 
-    // A patient's saved language becomes the app language when the profile
-    // first loads after sign-in.
+    // A patient's saved language becomes the app language when that user's
+    // profile first loads (not again on every reload).
     ref.listen(myProfileProvider, (previous, next) {
       final loaded = next.value;
-      if (previous?.hasValue != true && loaded is PatientProfile) {
+      if (loaded is PatientProfile &&
+          previous?.value?.userId != loaded.userId) {
         ref
             .read(localeProvider.notifier)
             .setLocale(Locale(loaded.preferredLanguage));

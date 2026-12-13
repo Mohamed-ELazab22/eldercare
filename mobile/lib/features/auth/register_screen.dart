@@ -90,6 +90,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     controller: _email,
                     decoration: InputDecoration(labelText: l10n.emailLabel),
                     keyboardType: TextInputType.emailAddress,
+                    // Email addresses are always left-to-right, also in Arabic.
+                    textDirection: TextDirection.ltr,
                     autofillHints: const [AutofillHints.email],
                     textInputAction: TextInputAction.next,
                     validator: (v) => validateEmail(l10n, v),

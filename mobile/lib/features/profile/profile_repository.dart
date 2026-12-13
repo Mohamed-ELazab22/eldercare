@@ -41,11 +41,13 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ProfileRepository(ref.watch(dioProvider)),
 );
 
-/// The signed-in user's profile. Loaded again when a different user signs in;
-/// screens call `ref.invalidate(myProfileProvider)` after saving.
+/// The signed-in user's profile; screens call `ref.invalidate(myProfileProvider)`
+/// after saving.
 ///
+/// autoDispose: after logout no screen uses it, so it is thrown away; the next
+/// user never sees the previous user's profile, not even while loading.
 /// No automatic retry: on failure the screen shows an error with a retry button.
-final myProfileProvider = FutureProvider<Profile>((ref) {
+final myProfileProvider = FutureProvider.autoDispose<Profile>((ref) {
   final auth = ref.watch(authControllerProvider);
   if (auth is! SignedIn) throw const ApiError('not_authenticated');
   return ref.watch(profileRepositoryProvider).getMine();

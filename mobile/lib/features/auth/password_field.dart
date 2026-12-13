@@ -34,6 +34,8 @@ class _PasswordFieldState extends State<PasswordField> {
     return TextFormField(
       controller: widget.controller,
       obscureText: _hidden,
+      // Passwords are typed left-to-right, also in Arabic.
+      textDirection: TextDirection.ltr,
       enableSuggestions: false,
       autocorrect: false,
       autofillHints: widget.autofillHints,

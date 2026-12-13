@@ -414,6 +414,50 @@ void main() {
     });
   });
 
+  testWidgets('switching users in one session: the next user never sees the '
+      "previous user's profile, and the patient's language is applied", (
+    tester,
+  ) async {
+    // Found on the emulator: after a doctor logged out and a patient logged
+    // in, the old profile was kept as the "previous value".
+    final doctor = providerJson(UserRole.doctor, completed: true);
+    final patient = patientJson(language: 'ar');
+    final backend = FakeBackend();
+    backend.on('POST', '/auth/login', (r) {
+      final isDoctor = (r.data as Map)['email'] == 'doc@example.test';
+      return isDoctor
+          ? FakeResponse(200, tokensJson('doc', 'r1', role: UserRole.doctor))
+          : FakeResponse(200, tokensJson('pat', 'r2'));
+    });
+    backend.on('POST', '/auth/logout', (_) => const FakeResponse(204));
+    backend.on('GET', '/profiles/me', (r) async {
+      // Slow answer, so the loading state is visible.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      return FakeResponse(200, bearer(r) == 'doc' ? doctor : patient);
+    });
+    Future<void> login(String email) async {
+      await tester.enterText(find.byKey(const Key('email')), email);
+      await tester.enterText(find.byKey(const Key('password')), 'pw-12345678');
+      await tester.tap(find.byKey(const Key('login-button')));
+    }
+
+    await pumpApp(tester, backend: backend);
+    await login('doc@example.test');
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Ahmed Kamal'), findsOneWidget);
+
+    await openProfile(tester);
+    await tapVisible(tester, 'logout');
+    await login('pat@example.test');
+    await tester.pump(const Duration(milliseconds: 100)); // profile loading
+
+    expect(find.textContaining('Ahmed Kamal'), findsNothing);
+    expect(find.byKey(const Key('demo-badge')), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text('مرحبًا، Sara Ali'), findsOneWidget);
+  });
+
   group('large text (1.5x) has no overflow', () {
     for (final language in ['en', 'ar']) {
       testWidgets('patient profile and edit form, $language', (tester) async {
