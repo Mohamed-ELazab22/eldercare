@@ -171,3 +171,17 @@ class CareRelationship {
         ),
       );
 }
+
+/// Letters and digits used in codes: no 0/O and no 1/I, so they cannot be
+/// confused when read aloud or typed (same list as the backend).
+const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/// Turns what a person types ("abcd efgh", "ABCDEFGH") into "ABCD-EFGH", or
+/// returns null when it cannot be a valid code. The server checks it again.
+String? normalizeCode(String input) {
+  final code = input.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+  if (code.length != 8 || !code.split('').every(codeAlphabet.contains)) {
+    return null;
+  }
+  return '${code.substring(0, 4)}-${code.substring(4)}';
+}
