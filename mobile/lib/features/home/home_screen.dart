@@ -12,8 +12,9 @@ import '../profile/profile_models.dart';
 import '../profile/profile_repository.dart';
 import '../profile/profile_widgets.dart';
 
-/// The home screen of each role. In M1 it is still empty; later milestones add
-/// today's occurrences (patient), patients and referrals (doctor, physiotherapist).
+/// The home screen of each role. M2 adds the care team (patient) and the
+/// patient list (doctor); later milestones add today's occurrences (patient)
+/// and referrals (doctor, physiotherapist).
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.role});
   final UserRole role;
@@ -95,6 +96,16 @@ class HomeScreen extends ConsumerWidget {
               SizedBox(
                 height: 56,
                 child: FilledButton.icon(
+                  key: const Key('open-my-patients'),
+                  onPressed: () => context.push('/doctor/patients'),
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(l10n.myPatientsTitle),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 56,
+                child: OutlinedButton.icon(
                   key: const Key('open-directory'),
                   onPressed: () => context.push('/doctor/physiotherapists'),
                   icon: const Icon(Icons.search),
@@ -105,6 +116,19 @@ class HomeScreen extends ConsumerWidget {
             if (role == UserRole.patient) ...[
               const SizedBox(height: 24),
               // Patient primary actions are at least 56 dp high (UI/UX guide).
+              SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('open-care-team'),
+                  onPressed: () => context.push('/patient/care-team'),
+                  icon: const Icon(Icons.medical_services_outlined),
+                  label: Text(
+                    l10n.careTeamTitle,
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               SizedBox(
                 height: 56,
                 child: OutlinedButton.icon(

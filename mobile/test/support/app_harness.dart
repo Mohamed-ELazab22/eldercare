@@ -1,5 +1,6 @@
 import 'package:eldercare/app.dart';
 import 'package:eldercare/core/l10n/locale_provider.dart';
+import 'package:eldercare/core/routing/app_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -56,4 +57,25 @@ TextDirection directionOf(WidgetTester tester, Finder finder) =>
 Future<void> expectAccessibleTapTargets(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+}
+
+/// Opens [path] on top of the current screen, as a button would.
+Future<void> pushRoute(WidgetTester tester, String path) async {
+  final element = tester.element(find.byType(ElderCareApp));
+  ProviderScope.containerOf(element).read(routerProvider).push(path);
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the screen's list until [finder] is built and on screen. (A
+/// ListView builds only what is near the screen, so ensureVisible alone cannot
+/// reach items further down.)
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  final list = find
+      .descendant(
+        of: find.byType(ListView).last,
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(finder, 150, scrollable: list);
+  await tester.pumpAndSettle();
 }

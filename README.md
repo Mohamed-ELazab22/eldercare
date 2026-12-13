@@ -74,12 +74,20 @@ Developer commands (from `backend/`, local development only):
 ```powershell
 python -m app.audit_tail          # latest 20 audit entries (-n 50 for more); read-only
 python -m app.dev_reset --confirm-delete-demo-activity
+python -m app.demo_denied_access   # with the server running: doctor2 asks for patient1's profile
 ```
 
 `dev_reset` deletes all invitations, relationships, consents and audit entries (users stay), so a
 demo can start again. It refuses when `ENVIRONMENT=production`, when the database host is not
 `localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise
 append-only: the database rejects any UPDATE or DELETE on it.
+
+`demo_denied_access` shows the M2 access check from outside the app: it logs in as `patient1`
+and `doctor2` against the running server (`--base-url`, default `http://127.0.0.1:8000/api/v1`),
+requests the patient's profile as the doctor, prints the status and error code (403 `forbidden`
+when they are not linked), then the latest audit entries with the `access.denied` row. The password
+comes from `SEED_DEMO_PASSWORD` in `.env` and is never printed. `--doctor` and `--patient` pick other
+demo users. It refuses when `ENVIRONMENT=production` or the server is not on this computer.
 
 Tests and lint (from `backend/`). Tests use the database from `DATABASE_URL` but run each test
 inside a transaction that is rolled back, so they leave no data behind. The exception is
@@ -117,6 +125,12 @@ Trying the app (backend running, demo users seeded):
 4. Register a new doctor or physiotherapist: the home asks to complete the profile
    (specialty and institution) until it is filled in.
 5. **Server status** on the login screen checks the backend and database.
+6. Care relationships (M2): as `patient1`, open **My care team** → **Invite a doctor**, switch on the
+   information to share, and create a code. As `doctor1`, open **My patients** → **Enter a code**,
+   check the preview (patient name and requested sharing only), and accept. The patient can then
+   change what is shared or end the relationship from **My care team**; each change appears in
+   `python -m app.audit_tail`. The app shows a doctor only their own patients, so an unrelated
+   doctor's denied request (403) is shown with `python -m app.demo_denied_access` (see Backend).
 
 How the app keeps you signed in:
 
