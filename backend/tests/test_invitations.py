@@ -389,3 +389,23 @@ def test_code_entry_is_limited_per_user(client, create_user):
         f"{URL}/preview", json={"code": "ABCD-EFGH"}, headers=auth_header(other.access_token)
     )
     assert response.status_code == 404
+
+
+def test_simultaneous_link_is_caught_by_the_database(
+    client, create_user, create_doctor, make_relationship, monkeypatch
+):
+    """Two requests link the same pair at the same moment: both pass the "already linked"
+    check, and the partial unique index stops the second one. Simulated by skipping the
+    check; the request must answer 409, not 500."""
+    from app.modules.care import invitations as service
+
+    patient = create_user(role="patient")
+    doctor = create_doctor()
+    make_relationship(patient.user.id, doctor.user.id)
+    invitation = _invite(client, patient)
+    monkeypatch.setattr(service, "active_relationship", lambda *args: None)
+
+    response = _accept(client, doctor, invitation["code"])
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "already_linked"
