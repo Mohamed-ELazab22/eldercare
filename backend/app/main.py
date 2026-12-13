@@ -14,6 +14,7 @@ from app.modules.account.router import router as account_router
 from app.modules.auth.router import router as auth_router
 from app.modules.care.router import invitations_router, relationships_router
 from app.modules.health.router import router as health_router
+from app.modules.patients.router import router as patients_router
 from app.modules.profiles.router import router as profiles_router
 
 API_PREFIX = "/api/v1"
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     api.include_router(account_router)
     api.include_router(invitations_router)
     api.include_router(relationships_router)
+    api.include_router(patients_router)
     app.include_router(api)
     return app
 

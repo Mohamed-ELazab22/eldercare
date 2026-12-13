@@ -159,6 +159,7 @@ def require_access(
     patient_id: uuid.UUID,
     scope: Scope | None = None,
     operation: Operation = "read",
+    request: Request | None = None,
 ) -> CareRelationship | None:
     """Allow `user` to `operation` the data of patient `patient_id` in `scope`, or raise 403.
 
@@ -171,6 +172,8 @@ def require_access(
     reveals which ids exist.
     """
     details: dict[str, str] = {"operation": operation}
+    if request is not None:
+        details.update(_route_details(request))  # which endpoint was refused
     if scope is not None:
         details["scope"] = scope
 
@@ -220,9 +223,12 @@ def patient_access(
     require_access() before the endpoint body and returns the checked patient id."""
 
     def dependency(
-        patient_id: uuid.UUID, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
+        patient_id: uuid.UUID,
+        user: CurrentUser,
+        db: Annotated[Session, Depends(get_db)],
+        request: Request,
     ) -> uuid.UUID:
-        require_access(db, user, patient_id, scope, operation)
+        require_access(db, user, patient_id, scope, operation, request)
         return patient_id
 
     return dependency
