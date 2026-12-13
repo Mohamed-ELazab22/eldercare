@@ -1,9 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:eldercare/app.dart';
+import 'package:eldercare/core/auth/token_storage.dart';
 import 'package:eldercare/features/health/health_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../support/fake_backend.dart';
 
 class FakeHealthRepository extends HealthRepository {
   FakeHealthRepository(this.result) : super(Dio());
@@ -17,6 +20,7 @@ class FakeHealthRepository extends HealthRepository {
   }
 }
 
+/// Opens the status screen from the login screen (signed out).
 Future<FakeHealthRepository> pumpApp(
   WidgetTester tester,
   HealthStatus result,
@@ -24,10 +28,15 @@ Future<FakeHealthRepository> pumpApp(
   final fake = FakeHealthRepository(result);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [healthRepositoryProvider.overrideWithValue(fake)],
+      overrides: [
+        healthRepositoryProvider.overrideWithValue(fake),
+        tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+      ],
       child: const ElderCareApp(),
     ),
   );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('server-status-link')));
   await tester.pumpAndSettle();
   return fake;
 }
@@ -53,7 +62,7 @@ void main() {
   ) async {
     await pumpApp(tester, const HealthOk('0.1.0'));
 
-    await tester.tap(find.byKey(const Key('language-switch')));
+    await tester.tap(find.byKey(const Key('language-switch')).last);
     await tester.pumpAndSettle();
 
     expect(find.text('حالة النظام'), findsOneWidget);
@@ -64,7 +73,7 @@ void main() {
     expect(direction, TextDirection.rtl);
 
     // And back to English.
-    await tester.tap(find.byKey(const Key('language-switch')));
+    await tester.tap(find.byKey(const Key('language-switch')).last);
     await tester.pumpAndSettle();
     expect(find.text('System status'), findsOneWidget);
   });

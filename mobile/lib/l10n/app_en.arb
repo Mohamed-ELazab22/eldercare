@@ -8,9 +8,56 @@
   "healthUnreachable": "Cannot reach the server",
   "healthVersion": "Backend version {version}",
   "@healthVersion": {
-    "placeholders": { "version": { "type": "String" } }
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
   "retry": "Try again",
   "switchLanguage": "العربية",
-  "@switchLanguage": { "description": "Label of the language switch button: the name of the OTHER language, written in that language." }
+  "@switchLanguage": {
+    "description": "Label of the language switch button: the name of the OTHER language, written in that language."
+  },
+  "loading": "Loading…",
+  "loginTitle": "Log in",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "loginButton": "Log in",
+  "noAccount": "New to ElderCare? Create an account",
+  "serverStatus": "Server status",
+  "registerTitle": "Create an account",
+  "fullNameLabel": "Full name",
+  "passwordHelp": "8 to 128 characters",
+  "roleQuestion": "I am a",
+  "rolePatient": "Patient",
+  "roleDoctor": "Doctor",
+  "rolePhysiotherapist": "Physiotherapist",
+  "patientRoleHint": "Follow my medicines and exercises",
+  "doctorRoleHint": "Follow my patients (demo account)",
+  "physiotherapistRoleHint": "Run rehabilitation plans (demo account)",
+  "demoAccountNote": "Doctor and physiotherapist accounts are demo accounts: qualifications are not verified.",
+  "registerButton": "Create account",
+  "haveAccount": "Already have an account? Log in",
+  "validationRequired": "This field is required",
+  "validationEmail": "Enter a valid email address",
+  "validationPasswordLength": "Use 8 to 128 characters",
+  "validationNameLength": "Enter 2 to 120 characters",
+  "errorNetwork": "Cannot reach the server. Check your connection and try again.",
+  "errorInvalidCredentials": "Email or password is incorrect.",
+  "errorEmailTaken": "An account with this email already exists.",
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "errorWrongPassword": "The password is incorrect.",
+  "errorValidation": "Some information is not valid. Check the fields and try again.",
+  "errorForbidden": "Your account cannot do this.",
+  "errorUnknown": "Something went wrong. Try again.",
+  "homeTitle": "Home",
+  "patientHomeEmpty": "Your medicines and exercises for today will appear here.",
+  "doctorHomeEmpty": "Your patients and referrals will appear here.",
+  "physiotherapistHomeEmpty": "Your referrals and patients will appear here.",
+  "profileTitle": "Profile",
+  "myProfile": "My profile",
+  "logout": "Log out"
 }

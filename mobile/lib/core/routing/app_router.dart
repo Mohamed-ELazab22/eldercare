@@ -1,17 +1,72 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/auth_controller.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/auth/register_screen.dart';
 import '../../features/health/health_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/profile/profile_screen.dart';
+import '../auth/session.dart';
 
-/// App routes. Role-based routes (patient, doctor, physiotherapist) are added in M1.
+/// Screens anyone can open without logging in.
+const _publicPaths = {'/login', '/register', '/status'};
+
+/// The home path of a role: /patient, /doctor or /physiotherapist.
+String homePath(UserRole role) => '/${role.apiName}';
+
+/// Decides where the user may go. Returns a new path, or null to stay.
+///
+/// This only chooses screens. It is not a security check: the backend refuses
+/// every request the user's role may not make.
+String? redirectFor(AuthState auth, String path) {
+  switch (auth) {
+    case AuthRestoring():
+      return path == '/splash' ? null : '/splash';
+    case SignedOut():
+      return _publicPaths.contains(path) ? null : '/login';
+    case SignedIn(:final user):
+      final home = homePath(user.role);
+      if (const {'/splash', '/login', '/register', '/'}.contains(path)) {
+        return home;
+      }
+      // Another role's screens (for example a patient opening /doctor/...).
+      final firstSegment = '/${Uri.parse(path).pathSegments.firstOrNull ?? ''}';
+      final otherHomes = UserRole.values
+          .where((r) => r != user.role)
+          .map(homePath);
+      if (otherHomes.contains(firstSegment)) return home;
+      return null;
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
+  // GoRouter re-runs `redirect` whenever this notifier changes.
+  final auth = ValueNotifier<AuthState>(ref.read(authControllerProvider));
+  ref.listen(authControllerProvider, (_, next) => auth.value = next);
+
+  final router = GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: auth,
+    redirect: (context, state) =>
+        redirectFor(auth.value, state.matchedLocation),
     routes: [
-      GoRoute(
-        path: '/',
-        name: 'home',
-        builder: (context, state) => const HealthScreen(),
-      ),
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/status', builder: (_, _) => const HealthScreen()),
+      for (final role in UserRole.values)
+        GoRoute(
+          path: homePath(role),
+          builder: (_, _) => HomeScreen(role: role),
+        ),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
     ],
   );
+  ref.onDispose(() {
+    router.dispose();
+    auth.dispose();
+  });
+  return router;
 });
