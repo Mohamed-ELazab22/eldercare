@@ -41,7 +41,12 @@ def get_session_factory() -> sessionmaker[Session]:
 
 
 def get_db() -> Iterator[Session]:
-    """FastAPI dependency: one session per request, always closed afterwards."""
+    """FastAPI dependency: one session per request, always closed afterwards.
+
+    Services commit explicitly when a change succeeds. Closing a session that was not
+    committed rolls its transaction back, so a request that ends with an error (for
+    example a 403) never keeps a half-done change.
+    """
     session = get_session_factory()()
     try:
         yield session

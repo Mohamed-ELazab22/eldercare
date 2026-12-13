@@ -62,8 +62,29 @@ Try the API in `/docs`: call `POST /api/v1/auth/login`, copy `access_token` from
 Access tokens expire after 15 minutes; get a new pair with `POST /api/v1/auth/refresh`.
 Login is limited to 5 attempts and registration to 3 per minute per IP address.
 
+Care relationships (M2): a patient or doctor creates a code with `POST /api/v1/invitations`; the other
+side checks it with `POST /api/v1/invitations/preview` and answers with `/accept` or `/reject`
+(entering codes is limited to 10 per minute per user). The patient manages scopes with
+`PUT /api/v1/relationships/{id}/consents`; either side ends a relationship with
+`POST /api/v1/relationships/{id}/terminate`. A related doctor can read
+`GET /api/v1/patients/{patient_id}/profile`; anyone else gets 403, recorded in the audit log.
+
+Developer commands (from `backend/`, local development only):
+
+```powershell
+python -m app.audit_tail          # latest 20 audit entries (-n 50 for more); read-only
+python -m app.dev_reset --confirm-delete-demo-activity
+```
+
+`dev_reset` deletes all invitations, relationships, consents and audit entries (users stay), so a
+demo can start again. It refuses when `ENVIRONMENT=production`, when the database host is not
+`localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise
+append-only: the database rejects any UPDATE or DELETE on it.
+
 Tests and lint (from `backend/`). Tests use the database from `DATABASE_URL` but run each test
-inside a transaction that is rolled back, so they leave no data behind:
+inside a transaction that is rolled back, so they leave no data behind. The exception is
+`tests/test_audit_independence.py`, which checks real commits: it deletes the users it creates,
+but its audit entries stay (append-only) until `dev_reset`.
 
 ```powershell
 ruff check .
