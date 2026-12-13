@@ -74,8 +74,12 @@ jobs:
           channel: stable
           flutter-version: 3.50.1
           cache: true
-      - name: Install (also generates localization code)
+      - name: Install
         run: flutter pub get
+      # The generated lib/l10n/app_localizations*.dart files are not in Git, and
+      # "flutter analyze" and "flutter test" do not create them when they are missing.
+      - name: Generate localization code
+        run: flutter gen-l10n
       - name: Analyze
         run: flutter analyze
       - name: Tests

@@ -104,11 +104,16 @@ pytest
 
 ```powershell
 cd mobile
-flutter pub get        # also generates the localization code from lib/l10n/*.arb
+flutter pub get
+flutter gen-l10n       # generates lib/l10n/app_localizations*.dart from lib/l10n/*.arb
 flutter analyze
 flutter test
 flutter run            # with the emulator running and the backend started
 ```
+
+The generated `app_localizations*.dart` files are not in Git. `flutter analyze` and `flutter test` do
+not create them, so if you see many errors about `AppLocalizations` or `app_localizations.dart`, run
+`flutter gen-l10n` again.
 
 The app calls `http://10.0.2.2:8000/api/v1` by default (the emulator's address for the host computer).
 For a physical phone on the same Wi-Fi, pass the computer's address:
