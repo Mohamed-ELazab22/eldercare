@@ -16,6 +16,7 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
+from tests.conftest import APP_PASSWORD_HASH
 
 
 def test_password_hash_is_argon2id_and_verifies():
@@ -25,6 +26,13 @@ def test_password_hash_is_argon2id_and_verifies():
     assert "correct horse" not in hashed
     assert verify_password("correct horse", hashed)
     assert not verify_password("wrong horse", hashed)
+
+
+def test_application_uses_full_strength_argon2():
+    # Tests swap in a cheap hasher (conftest.py); the application's own must stay strong.
+    hashed = APP_PASSWORD_HASH.hash("correct horse")
+
+    assert hashed.startswith("$argon2id$v=19$m=65536,t=3,p=4$")
 
 
 def test_same_password_gives_different_hashes():
