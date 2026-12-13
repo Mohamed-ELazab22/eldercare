@@ -12,6 +12,7 @@ from app.core.errors import register_error_handlers
 from app.core.rate_limit import register_rate_limiting
 from app.modules.auth.router import router as auth_router
 from app.modules.health.router import router as health_router
+from app.modules.profiles.router import router as profiles_router
 
 API_PREFIX = "/api/v1"
 
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health_router)
     api.include_router(auth_router)
+    api.include_router(profiles_router)
     app.include_router(api)
     return app
 
