@@ -31,7 +31,13 @@ CREATE DATABASE eldercare OWNER eldercare ENCODING 'UTF8' TEMPLATE template0;
 REVOKE ALL ON DATABASE eldercare FROM PUBLIC;
 ```
 
-Copy `.env.example` to `.env` (repository root) and put the password into `DATABASE_URL`.
+Copy `.env.example` to `.env` (repository root) and fill in:
+
+- `DATABASE_URL`: the role password from above.
+- `JWT_SECRET_KEY`: a random key of at least 32 characters
+  (`python -c "import secrets; print(secrets.token_urlsafe(48))"`). The API does not start without it.
+- `SEED_DEMO_PASSWORD`: the password for the demo users (8–128 characters).
+
 `.env` is ignored by Git and must never be committed.
 
 ### 2. Backend
@@ -39,15 +45,25 @@ Copy `.env.example` to `.env` (repository root) and put the password into `DATAB
 ```powershell
 cd backend
 py -3.12 -m venv .venv
-.venv\Scriptsctivate
+.venv\Scripts\activate
 pip install -e ".[dev]"
 alembic upgrade head
+python -m app.seed_demo      # demo users (safe to run again)
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Check: <http://127.0.0.1:8000/api/v1/health> returns `{"status":"ok","database":"ok",...}`; API docs at <http://127.0.0.1:8000/docs>.
 
-Tests and lint (from `backend/`):
+Demo users (synthetic data; password = `SEED_DEMO_PASSWORD`): `patient1`–`patient3`, `doctor1`–`doctor2`,
+`physio1`–`physio2`, each `@eldercare.example`. Professional accounts are demonstration accounts.
+
+Try the API in `/docs`: call `POST /api/v1/auth/login`, copy `access_token` from the response, click
+**Authorize**, paste it, then call protected endpoints such as `GET /api/v1/profiles/me`.
+Access tokens expire after 15 minutes; get a new pair with `POST /api/v1/auth/refresh`.
+Login is limited to 5 attempts and registration to 3 per minute per IP address.
+
+Tests and lint (from `backend/`). Tests use the database from `DATABASE_URL` but run each test
+inside a transaction that is rolled back, so they leave no data behind:
 
 ```powershell
 ruff check .

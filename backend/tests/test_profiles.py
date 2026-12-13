@@ -242,12 +242,17 @@ def test_profile_completion_gate(client, create_user, db_session):
 # --- Physiotherapist directory (FR-010) -----------------------------------------------
 
 
+# All test physiotherapists share this name prefix, and every query below searches for it,
+# so the results do not depend on other data in the database (for example seeded demo users).
+TAG = "Zqtest"
+
+
 @pytest.fixture
 def directory(client, create_user, db_session):
     """Two complete physiotherapists, one incomplete, one deactivated; and a doctor."""
 
     def physio(name, specialty=None, institution=None):
-        session = create_user(role="physiotherapist", full_name=name)
+        session = create_user(role="physiotherapist", full_name=f"{TAG} {name}")
         update = {
             k: v for k, v in (("specialty", specialty), ("demo_institution", institution)) if v
         }
@@ -267,11 +272,20 @@ def directory(client, create_user, db_session):
     return auth_header(create_user(role="doctor").access_token)
 
 
+def _search(client, headers, **params) -> dict:
+    params.setdefault("q", TAG)
+    return client.get(DIRECTORY, params=params, headers=headers).json()
+
+
+def _names(body: dict) -> list[str]:
+    return [item["full_name"].removeprefix(f"{TAG} ") for item in body["items"]]
+
+
 def test_directory_lists_only_active_complete_physiotherapists(client, directory):
-    body = client.get(DIRECTORY, headers=directory).json()
+    body = _search(client, directory)
 
     assert body["total"] == 2
-    assert [item["full_name"] for item in body["items"]] == ["Karim 100% Fit", "Nour Adel"]
+    assert _names(body) == ["Karim 100% Fit", "Nour Adel"]
     assert set(body["items"][0]) == {
         "user_id",
         "full_name",
@@ -282,22 +296,22 @@ def test_directory_lists_only_active_complete_physiotherapists(client, directory
 
 
 def test_directory_search_and_filter(client, directory):
-    by_name = client.get(DIRECTORY, params={"q": "nour"}, headers=directory).json()
-    by_specialty = client.get(DIRECTORY, params={"specialty": "sports"}, headers=directory).json()
-    percent_is_literal = client.get(DIRECTORY, params={"q": "100%"}, headers=directory).json()
-    lone_percent = client.get(DIRECTORY, params={"q": "%"}, headers=directory).json()
+    by_name = _search(client, directory, q=f"{TAG} nour")  # case-insensitive
+    by_specialty = _search(client, directory, specialty="sports")
+    percent_is_literal = _search(client, directory, q=f"{TAG} Karim 100%")
+    percent_not_wildcard = _search(client, directory, q=f"{TAG} %")
 
-    assert [i["full_name"] for i in by_name["items"]] == ["Nour Adel"]
-    assert [i["full_name"] for i in by_specialty["items"]] == ["Karim 100% Fit"]
-    assert [i["full_name"] for i in percent_is_literal["items"]] == ["Karim 100% Fit"]
-    assert lone_percent["total"] == 1
+    assert _names(by_name) == ["Nour Adel"]
+    assert _names(by_specialty) == ["Karim 100% Fit"]
+    assert _names(percent_is_literal) == ["Karim 100% Fit"]
+    assert percent_not_wildcard["total"] == 0  # "%" is not "match anything"
 
 
 def test_directory_pagination(client, directory):
-    page = client.get(DIRECTORY, params={"limit": 1, "offset": 1}, headers=directory).json()
+    page = _search(client, directory, limit=1, offset=1)
 
     assert page["total"] == 2
-    assert [i["full_name"] for i in page["items"]] == ["Nour Adel"]
+    assert _names(page) == ["Nour Adel"]
 
 
 @pytest.mark.parametrize(
