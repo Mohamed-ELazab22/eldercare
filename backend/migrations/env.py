@@ -2,7 +2,7 @@
 
 The database URL comes from the application settings (DATABASE_URL), so no credentials
 are stored in alembic.ini. Models must be imported into app.core.database.Base's
-metadata (via app.models in later milestones) for autogenerate to see them.
+metadata (via app.models) for autogenerate and `alembic check` to see them.
 """
 
 from logging.config import fileConfig
@@ -10,6 +10,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.core.config import get_settings
 from app.core.database import Base
 
