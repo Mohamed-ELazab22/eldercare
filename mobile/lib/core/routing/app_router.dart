@@ -7,6 +7,8 @@ import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/profile/account_screens.dart';
+import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../auth/session.dart';
 
@@ -61,7 +63,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: homePath(role),
           builder: (_, _) => HomeScreen(role: role),
         ),
-      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: '/profile',
+        builder: (_, _) => const ProfileScreen(),
+        routes: [
+          GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+          GoRoute(
+            path: 'password',
+            builder: (_, _) => const ChangePasswordScreen(),
+          ),
+          GoRoute(
+            path: 'deactivate',
+            builder: (_, _) => const DeactivateAccountScreen(),
+          ),
+        ],
+      ),
     ],
   );
   ref.onDispose(() {

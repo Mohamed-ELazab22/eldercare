@@ -1,21 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/session.dart';
+import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
+import '../profile/profile_models.dart';
+import '../profile/profile_repository.dart';
+import '../profile/profile_widgets.dart';
 
 /// The home screen of each role. In M1 it is still empty; later milestones add
 /// today's occurrences (patient), patients and referrals (doctor, physiotherapist).
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.role});
   final UserRole role;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final profile = ref.watch(myProfileProvider).value;
+
+    // A patient's saved language becomes the app language when the profile
+    // first loads after sign-in.
+    ref.listen(myProfileProvider, (previous, next) {
+      final loaded = next.value;
+      if (previous?.hasValue != true && loaded is PatientProfile) {
+        ref
+            .read(localeProvider.notifier)
+            .setLocale(Locale(loaded.preferredLanguage));
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.homeTitle),
@@ -33,15 +51,32 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Chip(
-                key: const Key('role-chip'),
-                avatar: const Icon(Icons.badge_outlined),
-                label: Text(roleName(l10n, role)),
+            if (profile != null) ...[
+              Text(
+                l10n.helloName(profile.fullName),
+                key: const Key('greeting'),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
+              const SizedBox(height: 8),
+            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Chip(
+                  key: const Key('role-chip'),
+                  avatar: const Icon(Icons.badge_outlined),
+                  label: Text(roleName(l10n, role)),
+                ),
+                if (profile is ProviderProfile && profile.isDemoAccount)
+                  const DemoBadge(),
+              ],
             ),
             const SizedBox(height: 16),
+            if (profile is ProviderProfile && !profile.profileCompleted) ...[
+              const ProfileIncompleteNotice(),
+              const SizedBox(height: 16),
+            ],
             EmptyState(
               icon: switch (role) {
                 UserRole.patient => Icons.medication_outlined,
