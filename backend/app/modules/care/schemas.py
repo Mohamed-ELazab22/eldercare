@@ -110,6 +110,15 @@ class RelationshipOut(BaseModel):
     counterpart: CounterpartOut
 
 
+class RelationshipList(BaseModel):
+    items: list[RelationshipOut]
+
+
+class ScopesUpdate(StrictModel):
+    # The full set the doctor should have from now on; [] removes everything.
+    scopes: ScopeList
+
+
 def age_on(birth_date: date | None, today: date) -> int | None:
     if birth_date is None:
         return None

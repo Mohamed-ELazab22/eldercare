@@ -8,15 +8,17 @@ effect on the next request because the access policy reads these rows every time
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core import audit
+from app.core.access import deny
+from app.core.errors import ApiError
 from app.core.roles import Role
 from app.core.scopes import ALL_SCOPES, Scope
 from app.modules.auth.models import User
-from app.modules.care.models import CareRelationship, ConsentRecord
-from app.modules.care.schemas import CounterpartOut, RelationshipOut, age_on
+from app.modules.care.models import CareRelationship, ConsentRecord, RelationshipStatus
+from app.modules.care.schemas import CounterpartOut, RelationshipList, RelationshipOut, age_on
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 
 
@@ -80,3 +82,107 @@ def relationship_out(db: Session, relationship: CareRelationship, viewer: User) 
         scopes=active_scopes(db, relationship.id) if relationship.is_active else [],
         counterpart=counterpart_for(db, relationship, viewer.id),
     )
+
+
+def list_relationships(db: Session, user: User, include_ended: bool) -> RelationshipList:
+    column = (
+        CareRelationship.patient_id if user.role == Role.PATIENT else CareRelationship.doctor_id
+    )
+    query = select(CareRelationship).where(column == user.id)
+    if not include_ended:
+        query = query.where(CareRelationship.status == RelationshipStatus.ACTIVE)
+    rows = db.scalars(query.order_by(CareRelationship.created_at.desc()))
+    return RelationshipList(items=[relationship_out(db, row, user) for row in rows])
+
+
+def _own_relationship(db: Session, user: User, relationship_id: uuid.UUID) -> CareRelationship:
+    """Lock and return a relationship the user is part of. An unknown id is denied exactly
+    like someone else's relationship, so ids cannot be probed."""
+    relationship = db.scalar(
+        select(CareRelationship).where(CareRelationship.id == relationship_id).with_for_update()
+    )
+    if relationship is None or user.id not in (relationship.patient_id, relationship.doctor_id):
+        raise deny(
+            user, "not_participant", resource_type="relationship", resource_id=relationship_id
+        )
+    if not relationship.is_active:
+        raise ApiError(409, "relationship_ended", "This care relationship has ended.")
+    return relationship
+
+
+def _revoke(
+    db: Session, relationship: CareRelationship, scopes: list[Scope] | None = None
+) -> list[Scope]:
+    """Set revoked_at on the active consents (all, or only `scopes`). Returns what was
+    revoked. The caller commits."""
+    current = active_scopes(db, relationship.id)
+    revoked = current if scopes is None else [s for s in current if s in scopes]
+    if revoked:
+        db.execute(
+            update(ConsentRecord)
+            .where(
+                ConsentRecord.relationship_id == relationship.id,
+                ConsentRecord.scope.in_([str(s) for s in revoked]),
+                ConsentRecord.revoked_at.is_(None),
+            )
+            .values(revoked_at=func.now())
+        )
+    return revoked
+
+
+def set_scopes(
+    db: Session, user: User, relationship_id: uuid.UUID, scopes: list[Scope]
+) -> RelationshipOut:
+    """The patient sends the full set of scopes the doctor should have (FR-015)."""
+    relationship = _own_relationship(db, user, relationship_id)
+    current = active_scopes(db, relationship.id)
+    to_grant = [s for s in scopes if s not in current]
+    to_revoke = [s for s in current if s not in scopes]
+
+    if to_revoke:
+        _revoke(db, relationship, to_revoke)
+        audit.record(
+            db,
+            actor_id=user.id,
+            action="consent.revoked",
+            resource_type="relationship",
+            resource_id=relationship.id,
+            details={"scopes_revoked": [str(s) for s in to_revoke]},
+        )
+    grant_scopes(db, relationship, to_grant, actor_id=user.id)
+    db.commit()
+    return relationship_out(db, relationship, user)
+
+
+def end_relationship(
+    db: Session, relationship: CareRelationship, actor: User, via: str | None = None
+) -> None:
+    """Terminate an active relationship and revoke its consents in the same transaction
+    (database design section 10). The caller commits. Also used by deactivation."""
+    revoked = _revoke(db, relationship)
+    relationship.status = RelationshipStatus.TERMINATED
+    relationship.terminated_at = func.now()
+    relationship.terminated_by_id = actor.id
+    details: dict[str, str | list[str]] = {}
+    if revoked:
+        details["scopes_revoked"] = [str(s) for s in revoked]
+    if via is not None:
+        details["via"] = via
+    audit.record(
+        db,
+        actor_id=actor.id,
+        action="relationship.terminated",
+        resource_type="relationship",
+        resource_id=relationship.id,
+        details=details,
+    )
+
+
+def terminate(db: Session, user: User, relationship_id: uuid.UUID) -> RelationshipOut:
+    """Either side may end the relationship (FR-015). The doctor loses access on the next
+    request; linking again later needs a new invitation."""
+    relationship = _own_relationship(db, user, relationship_id)
+    end_relationship(db, relationship, user)
+    db.commit()
+    db.refresh(relationship)
+    return relationship_out(db, relationship, user)
