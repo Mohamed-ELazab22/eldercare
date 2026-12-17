@@ -47,20 +47,62 @@ def test_reset_empties_activity_tables_and_keeps_users(
     db_session, create_user, create_doctor, make_relationship
 ):
     from app.modules.auth.models import User
+    from app.modules.records.models import MedicalDocument, VitalSign
 
     patient = create_user(role="patient")
     make_relationship(patient.user.id, create_doctor().user.id, ["documents"])
     audit.record(db_session, actor_id=patient.user.id, action="test.event", resource_type="test")
+    db_session.add(
+        VitalSign(
+            patient_id=patient.user.id,
+            recorded_by_id=patient.user.id,
+            recorder_role="patient",
+            vital_type="weight",
+            value={"value": 70},
+            measured_at=func.now(),
+        )
+    )
+    key = "ab" * 16
+    db_session.add(
+        MedicalDocument(
+            patient_id=patient.user.id,
+            uploaded_by_id=patient.user.id,
+            title="x",
+            mime_type="application/pdf",
+            size_bytes=1,
+            storage_key=key,
+        )
+    )
     db_session.flush()
     # Fail fast instead of waiting if another connection holds a lock on these tables.
     db_session.execute(text("SET LOCAL lock_timeout = '5s'"))
 
-    dev_reset.reset(db_session)
+    keys = dev_reset.reset(db_session)
 
+    assert key in keys
     for table in dev_reset.TABLES:
         assert db_session.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
     assert db_session.get(User, patient.user.id) is not None
     assert db_session.scalar(select(func.count()).select_from(CareRelationship)) == 0
+
+
+def test_reset_deletes_only_the_listed_files(storage, storage_root):
+    listed, other = storage.save(b"listed"), storage.save(b"other")
+    (storage_root / "notes.txt").write_text("not ours")
+
+    assert dev_reset.delete_files(storage, [listed, "cd" * 16]) == 0
+
+    assert sorted(path.name for path in storage_root.iterdir()) == sorted([other, "notes.txt"])
+
+
+def test_reset_counts_files_it_could_not_delete(storage, monkeypatch):
+    key = storage.save(b"x")
+
+    def locked(_key):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(storage, "delete", locked)
+    assert dev_reset.delete_files(storage, [key]) == 1
 
 
 # --- audit_tail ---------------------------------------------------------------------

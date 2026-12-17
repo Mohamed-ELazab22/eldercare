@@ -63,6 +63,8 @@ ALLOWED_DETAIL_KEYS = frozenset(
         "relationship_id",
         "invitation_id",
         "counterpart_role",  # role of the other party, e.g. "doctor"
+        "patient_id",  # whose record was changed, downloaded or refused
+        "section",  # which part of the records was read, e.g. "vital_signs"
         "via",  # what triggered the event, e.g. "account_deactivation"
     }
 )

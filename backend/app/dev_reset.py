@@ -1,7 +1,8 @@
-"""Development-only reset of demo activity (M2 decision 9 and answer B).
+"""Development-only reset of demo activity (M2 decision 9 and answer B; M3 decision 10).
 
-Deletes ALL invitations, care relationships, consents and audit log entries, so the
-demo can start again from the seeded users. Users and profiles are kept.
+Deletes ALL invitations, care relationships, consents, medical records, documents (rows
+and their stored files) and audit log entries, so the demo can start again from the
+seeded users. Users and profiles are kept.
 
 Run from backend/ with the virtual environment active:
 
@@ -13,6 +14,9 @@ It refuses to run unless all three hold:
   defaults to "development", so the host is checked too);
 - the confirmation flag is given.
 
+Only files listed in medical_documents are deleted, one by one; the storage folder itself
+and anything else in it are never touched.
+
 The audit log is append-only: a trigger blocks UPDATE and DELETE. TRUNCATE is a different
 statement that the row trigger does not see; this command is the only place that uses it.
 """
@@ -21,16 +25,28 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.adapters.storage import StorageService, get_storage
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.modules.records.models import MedicalDocument
 
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
-TABLES = ("consent_records", "care_relationships", "connection_invitations", "audit_logs")
+TABLES = (
+    "medical_documents",
+    "vital_signs",
+    "allergies",
+    "diagnoses",
+    "medical_history",
+    "consent_records",
+    "care_relationships",
+    "connection_invitations",
+    "audit_logs",
+)
 
 
 def refusal_reason(environment: str, database_url: str, confirmed: bool) -> str | None:
@@ -45,15 +61,30 @@ def refusal_reason(environment: str, database_url: str, confirmed: bool) -> str 
     return None
 
 
-def reset(db: Session) -> None:
-    """TRUNCATE the M2 activity tables. The caller commits."""
+def reset(db: Session) -> list[str]:
+    """TRUNCATE the activity tables and return the storage keys of the deleted documents.
+    The caller commits, then deletes those files (after the commit, so a failed reset
+    never leaves rows without their files)."""
+    keys = list(db.scalars(select(MedicalDocument.storage_key)))
     db.execute(text(f"TRUNCATE {', '.join(TABLES)}"))
+    return keys
+
+
+def delete_files(storage: StorageService, keys: list[str]) -> int:
+    """Delete the stored files; returns how many could not be deleted."""
+    failed = 0
+    for key in keys:
+        try:
+            storage.delete(key)
+        except OSError:
+            failed += 1
+    return failed
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        description="Delete all invitations, relationships, consents and audit entries "
-        "(local development only)."
+        description="Delete all invitations, relationships, consents, medical records, "
+        "documents and audit entries (local development only)."
     )
     parser.add_argument(CONFIRM_FLAG, dest="confirmed", action="store_true")
     args = parser.parse_args(argv)
@@ -63,10 +94,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     if reason is not None:
         sys.exit(f"Refusing to reset: {reason}")
     with get_session_factory()() as db:
-        reset(db)
+        keys = reset(db)
         db.commit()
-    print("Deleted all invitations, care relationships, consents and audit log entries.")
-    print("Users and profiles are unchanged.")
+    failed = delete_files(get_storage(), keys)
+    print(
+        "Deleted all invitations, care relationships, consents, medical records, "
+        "documents and audit log entries."
+    )
+    print(
+        f"Deleted {len(keys) - failed} stored document file(s). Users and profiles are unchanged."
+    )
+    if failed:
+        sys.exit(f"{failed} stored file(s) could not be deleted from {settings.storage_dir}.")
 
 
 if __name__ == "__main__":

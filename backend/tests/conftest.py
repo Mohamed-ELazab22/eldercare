@@ -7,21 +7,35 @@ savepoint inside the outer transaction, so nothing a test writes is ever kept.
 """
 
 import itertools
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
+from app.adapters.storage import LocalStorage, get_storage
 from app.core import audit, security
 from app.core.database import get_db, get_engine
 from app.core.rate_limit import limiter
+from app.core.scopes import ALL_SCOPES
 from app.main import create_app
 from app.modules.auth import service as auth_service
+from app.modules.auth.models import RefreshToken, User
 from app.modules.auth.schemas import RegisterRequest
+from app.modules.care.models import CareRelationship, ConnectionInvitation, ConsentRecord
+from app.modules.profiles.models import PatientProfile, ProviderProfile
+from app.modules.records.models import (
+    Allergy,
+    Diagnosis,
+    MedicalDocument,
+    MedicalHistoryEntry,
+    VitalSign,
+)
+from app.seed_demo import DEMO_EMAIL_DOMAIN
 
 PASSWORD = "test-password-1"
 _email_numbers = itertools.count(1)
@@ -109,9 +123,21 @@ def denials(audit_session, actor_id) -> list[audit.AuditLog]:
 
 
 @pytest.fixture
-def app(db_session):
+def storage_root(tmp_path):
+    return tmp_path / "files"
+
+
+@pytest.fixture
+def storage(storage_root):
+    """Uploaded files go to a temporary folder, never to the developer's STORAGE_DIR."""
+    return LocalStorage(storage_root)
+
+
+@pytest.fixture
+def app(db_session, storage):
     application = create_app()
     application.dependency_overrides[get_db] = lambda: db_session
+    application.dependency_overrides[get_storage] = lambda: storage
     return application
 
 
@@ -205,3 +231,61 @@ def audit_events(db_session, resource_id=None, action=None, actor_id=None):
     if action is not None:
         query = query.where(audit.AuditLog.action == action)
     return list(db_session.scalars(query))
+
+
+@pytest.fixture
+def care(client, create_user, create_doctor, make_relationship):
+    """One patient and two related doctors, each with all four scopes (M3 tests).
+
+    .patient, .doctor, .other_doctor; .relationship (patient and .doctor); and
+    .call(who, method, path, **kwargs), where path is relative to the patient's URL
+    unless it starts with /api."""
+    patient = create_user(role="patient", full_name="Patient One")
+    doctor = create_doctor(full_name="Dr. One")
+    other_doctor = create_doctor(full_name="Dr. Two")
+    relationship = make_relationship(patient.user.id, doctor.user.id, ALL_SCOPES)
+    make_relationship(patient.user.id, other_doctor.user.id, ALL_SCOPES)
+
+    def call(who, method, path, **kwargs):
+        url = path if path.startswith("/api") else f"/api/v1/patients/{patient.user.id}{path}"
+        return client.request(method, url, headers=auth_header(who.access_token), **kwargs)
+
+    return SimpleNamespace(
+        patient=patient,
+        doctor=doctor,
+        other_doctor=other_doctor,
+        relationship=relationship,
+        call=call,
+    )
+
+
+DEMO_EMAILS = User.email.like(f"%@{DEMO_EMAIL_DOMAIN}")
+
+
+@pytest.fixture
+def empty_demo(db_session):
+    """Remove demo users that may already be seeded in the local database. This happens
+    inside the test transaction, so it is rolled back: the real demo users stay.
+    After a live demo the local database also holds invitations and relationships of
+    these users (M2) and their medical records (M3); they are removed first because they
+    reference the users. Stored files are not touched (rows only, rolled back)."""
+    demo_ids = select(User.id).where(DEMO_EMAILS)
+    demo_relationships = select(CareRelationship.id).where(
+        CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)
+    )
+    for model in (MedicalDocument, VitalSign, Allergy, Diagnosis, MedicalHistoryEntry):
+        db_session.execute(delete(model).where(model.patient_id.in_(demo_ids)))
+    db_session.execute(
+        delete(ConsentRecord).where(ConsentRecord.relationship_id.in_(demo_relationships))
+    )
+    db_session.execute(delete(CareRelationship).where(CareRelationship.id.in_(demo_relationships)))
+    db_session.execute(
+        delete(ConnectionInvitation).where(
+            ConnectionInvitation.initiator_id.in_(demo_ids)
+            | ConnectionInvitation.accepted_by_id.in_(demo_ids)
+        )
+    )
+    for model in (RefreshToken, PatientProfile, ProviderProfile):
+        db_session.execute(delete(model).where(model.user_id.in_(demo_ids)))
+    db_session.execute(delete(User).where(DEMO_EMAILS))
+    return db_session

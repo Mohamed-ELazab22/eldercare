@@ -56,7 +56,7 @@ class EmergencyContact(StrictModel):
     relationship: ShortText | None = None
 
 
-class _PatchModel(StrictModel):
+class PatchModel(StrictModel):
     """Base for PATCH bodies: listed fields may be omitted but must not be null."""
 
     NOT_NULLABLE: ClassVar[tuple[str, ...]] = ()
@@ -69,7 +69,7 @@ class _PatchModel(StrictModel):
         return self
 
 
-class PatientProfileUpdate(_PatchModel):
+class PatientProfileUpdate(PatchModel):
     NOT_NULLABLE: ClassVar[tuple[str, ...]] = ("full_name", "preferred_language", "timezone")
 
     full_name: FullName | None = None
@@ -80,7 +80,7 @@ class PatientProfileUpdate(_PatchModel):
     emergency_contact: EmergencyContact | None = None
 
 
-class ProviderProfileUpdate(_PatchModel):
+class ProviderProfileUpdate(PatchModel):
     NOT_NULLABLE: ClassVar[tuple[str, ...]] = ("full_name",)
 
     full_name: FullName | None = None

@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # eldercare/backend/app/core/config.py -> parents[3] is the repository root (eldercare/)
@@ -33,8 +33,23 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15  # NFR-003
     refresh_token_days: int = 7  # architecture section 6
 
+    # Required: private folder for uploaded documents (ADR-013). Checked below.
+    storage_dir: Path
+
     # Only for the demo seed script (never used by the running API).
     seed_demo_password: SecretStr | None = None
+
+    @field_validator("storage_dir")
+    @classmethod
+    def _storage_is_private(cls, value: Path) -> Path:
+        # Absolute, so it does not depend on where the server is started; outside the
+        # repository, so patient files can never be committed by mistake.
+        if not value.is_absolute():
+            raise ValueError("STORAGE_DIR must be an absolute path.")
+        resolved = value.resolve()
+        if resolved.is_relative_to(REPO_ROOT):
+            raise ValueError("STORAGE_DIR must be outside the repository.")
+        return resolved
 
 
 @lru_cache
