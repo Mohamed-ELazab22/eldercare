@@ -20,6 +20,20 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'already_linked' => l10n.errorAlreadyLinked,
     'too_many_invitations' => l10n.errorTooManyInvitations,
     'relationship_ended' => l10n.errorRelationshipEnded,
+    'record_not_found' => l10n.errorRecordNotFound,
+    'not_recorder' => l10n.errorNotRecorder,
+    'date_in_future' => l10n.errorDateInFuture,
+    'vital_out_of_range' => l10n.errorVitalOutOfRange(
+      '${(error as ApiError).details['min']}',
+      '${error.details['max']}',
+    ),
+    'vital_value_invalid' => l10n.errorVitalValueInvalid,
+    'measured_in_future' => l10n.errorMeasuredInFuture,
+    'file_too_large' => l10n.errorFileTooLarge,
+    'file_empty' => l10n.errorFileEmpty,
+    'unsupported_file_type' => l10n.errorUnsupportedFileType,
+    'document_limit_reached' => l10n.errorDocumentLimitReached,
+    'file_unavailable' => l10n.errorFileUnavailable,
     _ => l10n.errorUnknown,
   };
 }

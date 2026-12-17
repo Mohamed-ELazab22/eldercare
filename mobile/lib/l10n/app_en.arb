@@ -153,6 +153,24 @@
   "errorTooManyInvitations": "You already have 5 open invitations. Cancel one first.",
   "errorRelationshipEnded": "This care relationship has ended.",
   "errorInvitationNotOpen": "This invitation is no longer open.",
+  "errorRecordNotFound": "This entry no longer exists.",
+  "errorNotRecorder": "Only the person who added this entry can change it.",
+  "errorDateInFuture": "The date cannot be in the future.",
+  "errorVitalOutOfRange": "Enter a value between {min} and {max}.",
+  "@errorVitalOutOfRange": {
+    "placeholders": {
+      "min": {"type": "String"},
+      "max": {"type": "String"}
+    }
+  },
+  "errorVitalValueInvalid": "This value is not valid. Check it and try again.",
+  "errorMeasuredInFuture": "The measurement time cannot be in the future.",
+  "errorFileTooLarge": "The file is larger than 10 MB. Choose a smaller file.",
+  "errorFileEmpty": "The file is empty.",
+  "errorUnsupportedFileType": "Only PDF, JPEG and PNG files can be uploaded.",
+  "errorDocumentLimitReached": "This record already has 50 documents. Delete one first.",
+  "errorFileUnavailable": "The file cannot be opened right now. Try again later.",
+  "errorNoViewer": "No app on this phone can open this file.",
   "careTeamTitle": "My care team",
   "myPatientsTitle": "My patients",
   "inviteDoctor": "Invite a doctor",

@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/api/api_error.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/features/auth/auth_controller.dart';
@@ -8,12 +11,16 @@ import '../../support/fake_backend.dart';
 
 void main() {
   late FakeBackend backend;
+  late FakeDocumentFiles files;
 
-  setUp(() => backend = FakeBackend());
+  setUp(() {
+    backend = FakeBackend();
+    files = FakeDocumentFiles();
+  });
 
   Future<ProviderContainer> start(MemoryTokenStorage storage) async {
     final container = ProviderContainer(
-      overrides: fakeServer(backend, storage),
+      overrides: fakeServer(backend, storage, documentFiles: files),
     );
     addTearDown(container.dispose);
     container.read(authControllerProvider); // starts restoring
@@ -183,6 +190,62 @@ void main() {
     );
     expect(c.read(authControllerProvider), isA<SignedIn>());
     expect(storage.session, isNotNull);
+  });
+
+  group('downloaded documents are deleted', () {
+    Future<File> leftover() async {
+      final file = File('${(await files.folder()).path}/old.pdf');
+      return file..writeAsBytesSync([1, 2, 3]);
+    }
+
+    test('at app start', () async {
+      final c = await start(MemoryTokenStorage(session('a', 'r')));
+      expect(c.read(authControllerProvider), isA<SignedIn>());
+      expect(files.cleared, 1);
+    });
+
+    test('on logout', () async {
+      final c = await start(MemoryTokenStorage(session('a', 'r')));
+      final file = await leftover();
+
+      await controller(c).logout();
+
+      expect(file.existsSync(), isFalse);
+    });
+
+    test('on deactivation', () async {
+      backend.on('POST', '/account/deactivate', (_) => const FakeResponse(204));
+      final c = await start(MemoryTokenStorage(session('a', 'r')));
+      final file = await leftover();
+
+      await controller(c).deactivate('my-password');
+
+      expect(file.existsSync(), isFalse);
+    });
+
+    test('when the session expires (refresh refused)', () async {
+      backend.on(
+        'GET',
+        '/profiles/me',
+        (_) => FakeResponse.error(401, 'invalid_token'),
+      );
+      backend.on(
+        'POST',
+        '/auth/refresh',
+        (_) => FakeResponse.error(401, 'invalid_refresh_token'),
+      );
+      final c = await start(MemoryTokenStorage(session('a', 'r')));
+      final file = await leftover();
+
+      await expectLater(
+        c.read(dioProvider).get<void>('/profiles/me'),
+        throwsA(anything),
+      );
+      await pumpEventQueue();
+
+      expect(c.read(authControllerProvider), isA<SignedOut>());
+      expect(file.existsSync(), isFalse);
+    });
   });
 
   test('a refused refresh sends the user back to signed out', () async {

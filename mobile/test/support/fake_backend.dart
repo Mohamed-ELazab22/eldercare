@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
+import 'package:eldercare/features/records/document_files.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-/// One fake HTTP answer.
+/// One fake HTTP answer. A [Uint8List] body is sent as raw bytes (a file
+/// download); any other body is sent as JSON.
 class FakeResponse {
   const FakeResponse(this.status, [this.body]);
   final int status;
@@ -46,10 +49,22 @@ class FakeBackend implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    // Read the body as a real server would (upload progress, file closed).
+    await requestStream?.drain<void>();
     final handler = _handlers['${options.method} ${options.path}'];
     final response = handler == null
         ? FakeResponse.error(404, 'not_found')
         : await handler(options);
+    final body = response.body;
+    if (body is Uint8List) {
+      return ResponseBody.fromBytes(
+        body,
+        response.status,
+        headers: {
+          Headers.contentTypeHeader: ['application/octet-stream'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       response.body == null ? '' : jsonEncode(response.body),
       response.status,
@@ -78,10 +93,44 @@ class MemoryTokenStorage implements TokenStorage {
   Future<void> clear() async => session = null;
 }
 
+/// Document files kept in a test folder; "opening" only records the call.
+class FakeDocumentFiles implements DocumentFiles {
+  FakeDocumentFiles() : _root = Directory.systemTemp.createTempSync('docs');
+
+  final Directory _root;
+  final opened = <({String path, String mimeType})>[];
+  var cleared = 0;
+
+  /// What [open] answers: false means no viewer app on the phone.
+  var viewerAvailable = true;
+
+  @override
+  Future<Directory> folder() async =>
+      Directory('${_root.path}/documents').create(recursive: true);
+
+  @override
+  Future<void> clearAll() async {
+    cleared++;
+    final dir = Directory('${_root.path}/documents');
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  }
+
+  @override
+  Future<bool> open(String path, String mimeType) async {
+    opened.add((path: path, mimeType: mimeType));
+    return viewerAvailable;
+  }
+}
+
 /// Provider overrides that point the whole app at [backend] and [storage].
-List<Override> fakeServer(FakeBackend backend, TokenStorage storage) => [
+List<Override> fakeServer(
+  FakeBackend backend,
+  TokenStorage storage, {
+  DocumentFiles? documentFiles,
+}) => [
   httpAdapterProvider.overrideWithValue(backend),
   tokenStorageProvider.overrideWithValue(storage),
+  documentFilesProvider.overrideWithValue(documentFiles ?? FakeDocumentFiles()),
 ];
 
 Map<String, dynamic> userJson(UserRole role, {String id = 'u1'}) => {
