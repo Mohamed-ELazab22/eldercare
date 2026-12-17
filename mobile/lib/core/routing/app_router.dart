@@ -14,6 +14,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/profile/account_screens.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/records/records_screen.dart';
 import '../auth/session.dart';
 
 /// Screens anyone can open without logging in.
@@ -67,6 +68,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           path: homePath(role),
           builder: (_, _) => HomeScreen(role: role),
           routes: [
+            if (role == UserRole.patient)
+              GoRoute(
+                path: 'records',
+                builder: (_, _) => const MyRecordsScreen(),
+              ),
             if (role == UserRole.doctor)
               GoRoute(
                 path: 'physiotherapists',

@@ -247,5 +247,72 @@
         "type": "int"
       }
     }
+  },
+  "myRecordsTitle": "My records",
+  "sectionHistory": "Medical history",
+  "sectionDiagnoses": "Diagnoses",
+  "sectionAllergies": "Allergies",
+  "notSharedByPatient": "Not shared by the patient",
+  "recordedByYou": "Added by you",
+  "recordedByPatient": "Added by the patient",
+  "recordedByDoctor": "Added by {name} (doctor)",
+  "@recordedByDoctor": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "edit": "Edit",
+  "addHistory": "Add to history",
+  "historyEmpty": "No medical history recorded yet.",
+  "historyChronic": "Chronic condition",
+  "historyPrevious": "Previous condition",
+  "historySurgery": "Surgery",
+  "historySince": "Since {date}",
+  "@historySince": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "fieldHistoryType": "Type",
+  "fieldDescription": "Description",
+  "fieldOnsetDate": "Start date (optional)",
+  "addDiagnosis": "Add diagnosis",
+  "diagnosesEmpty": "No diagnoses recorded yet.",
+  "diagnosesEmptyPatient": "No diagnoses yet. Diagnoses are added by your doctor.",
+  "diagnosedOn": "Diagnosed on {date}",
+  "@diagnosedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "fieldDiagnosis": "Diagnosis",
+  "fieldDiagnosedOn": "Date of diagnosis",
+  "fieldNotes": "Notes (optional)",
+  "addAllergy": "Add allergy",
+  "allergiesEmpty": "No allergies recorded yet.",
+  "allergiesEmptyPatient": "No allergies recorded yet. Allergies are added by your doctor.",
+  "allergyReaction": "Reaction: {reaction}",
+  "@allergyReaction": {
+    "placeholders": {
+      "reaction": {"type": "String"}
+    }
+  },
+  "allergySeverity": "Severity: {severity}",
+  "@allergySeverity": {
+    "placeholders": {
+      "severity": {"type": "String"}
+    }
+  },
+  "fieldAllergen": "Allergen",
+  "fieldReaction": "Reaction",
+  "fieldSeverity": "Severity",
+  "severityMild": "Mild",
+  "severityModerate": "Moderate",
+  "severitySevere": "Severe",
+  "validationMaxLength": "Use at most {max} characters.",
+  "@validationMaxLength": {
+    "placeholders": {
+      "max": {"type": "int"}
+    }
   }
 }

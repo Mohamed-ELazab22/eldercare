@@ -131,6 +131,19 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               SizedBox(
                 height: 56,
+                child: FilledButton.icon(
+                  key: const Key('open-my-records'),
+                  onPressed: () => context.push('/patient/records'),
+                  icon: const Icon(Icons.folder_shared_outlined),
+                  label: Text(
+                    l10n.myRecordsTitle,
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 56,
                 child: OutlinedButton.icon(
                   key: const Key('patient-profile-button'),
                   onPressed: () => context.push('/profile'),
