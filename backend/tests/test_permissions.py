@@ -13,6 +13,8 @@ audit row, and nothing else may leave one.
 The rules behind relationship and scope decisions are tested in test_access_policy.py.
 """
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from tests.conftest import PASSWORD, auth_header, denials
@@ -172,6 +174,70 @@ RESOURCE_MATRIX = [
     ),
 ]
 
+# --- M3: medical records and documents ----------------------------------------------
+# Each case also has entries recorded by the patient (history, vital, document) and by the
+# related doctor (diagnosis, allergy, vital, document). Only the recorder edits or deletes
+# (BR-013, BR-014), so the expected status depends on whose entry the path names.
+
+
+class Upload:
+    """A multipart body (FR-024) instead of JSON."""
+
+    def kwargs(self) -> dict:
+        return {"data": {"title": "Synthetic"}, "files": {"file": ("x.pdf", b"%PDF-1.4 x")}}
+
+
+def _request_kwargs(body) -> dict:
+    return body.kwargs() if isinstance(body, Upload) else {"json": body}
+
+
+def _row(method, path, body, *statuses):
+    return (method, path, body, dict(zip(RESOURCE_CALLERS, statuses, strict=True)))
+
+
+BP = {"systolic": 130, "diastolic": 85}
+VITAL = {
+    "vital_type": "blood_pressure",
+    "value": BP,
+    "measured_at": (datetime.now(UTC) - timedelta(hours=1)).isoformat(),
+}
+P = "/api/v1/patients/{patient_id}"
+#                   anonymous, patient, related doctor, unrelated doctor, other patient, physio
+READ = (401, 200, 200, 403, 403, 403)
+CREATE_BY_BOTH = (401, 201, 201, 403, 403, 403)
+CREATE_BY_DOCTOR = (401, 403, 201, 403, 403, 403)
+PATIENTS_OWN = (401, 200, 403, 403, 403, 403)
+DOCTORS_OWN = (401, 403, 200, 403, 403, 403)
+DELETE_PATIENTS_OWN = (401, 204, 403, 403, 403, 403)
+
+RESOURCE_MATRIX += [
+    *(
+        _row("GET", f"{P}/{section}", None, *READ)
+        for section in ("history", "diagnoses", "allergies", "vitals", "documents")
+    ),
+    _row("POST", f"{P}/history", {"category": "surgery", "description": "x"}, *CREATE_BY_BOTH),
+    _row("PATCH", P + "/history/{patient_history_id}", {"description": "y"}, *PATIENTS_OWN),
+    _row("POST", f"{P}/diagnoses", {"title": "x", "diagnosed_on": "2024-01-01"}, *CREATE_BY_DOCTOR),
+    _row("PATCH", P + "/diagnoses/{doctor_diagnosis_id}", {"title": "y"}, *DOCTORS_OWN),
+    _row(
+        "POST",
+        f"{P}/allergies",
+        {"allergen": "x", "reaction": "x", "severity": "mild"},
+        *CREATE_BY_DOCTOR,
+    ),
+    _row("PATCH", P + "/allergies/{doctor_allergy_id}", {"severity": "severe"}, *DOCTORS_OWN),
+    _row("POST", f"{P}/vitals", VITAL, *CREATE_BY_BOTH),
+    _row("PATCH", P + "/vitals/{patient_vital_id}", {"value": BP}, *PATIENTS_OWN),
+    _row("PATCH", P + "/vitals/{doctor_vital_id}", {"value": BP}, *DOCTORS_OWN),
+    _row("DELETE", P + "/vitals/{patient_vital_id}", None, *DELETE_PATIENTS_OWN),
+    # Doctors never delete vital signs, not even their own (BR-014).
+    _row("DELETE", P + "/vitals/{doctor_vital_id}", None, 401, 403, 403, 403, 403, 403),
+    _row("POST", f"{P}/documents", Upload(), *CREATE_BY_BOTH),
+    _row("GET", "/api/v1/documents/{patient_document_id}/download", None, *READ),
+    _row("DELETE", "/api/v1/documents/{patient_document_id}", None, *DELETE_PATIENTS_OWN),
+    _row("DELETE", "/api/v1/documents/{doctor_document_id}", None, 401, 403, 204, 403, 403, 403),
+]
+
 RESOURCE_CASES = [
     pytest.param(method, path, body, caller, expected[caller], id=f"{method} {path} as {caller}")
     for method, path, body, expected in RESOURCE_MATRIX
@@ -201,6 +267,28 @@ def resources(client, create_user, create_doctor, make_relationship):
         "relationship_id": relationship.id,
         "invitation_id": invitation["id"],
     }
+
+    def created(who, path, **kwargs) -> str:
+        url = f"/api/v1/patients/{patient.user.id}/{path}"
+        response = client.post(url, headers=auth_header(who.access_token), **kwargs)
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    ids.update(
+        patient_history_id=created(
+            patient, "history", json={"category": "surgery", "description": "x"}
+        ),
+        doctor_diagnosis_id=created(
+            related, "diagnoses", json={"title": "x", "diagnosed_on": "2024-01-01"}
+        ),
+        doctor_allergy_id=created(
+            related, "allergies", json={"allergen": "x", "reaction": "x", "severity": "mild"}
+        ),
+        patient_vital_id=created(patient, "vitals", json=VITAL),
+        doctor_vital_id=created(related, "vitals", json=VITAL),
+        patient_document_id=created(patient, "documents", **Upload().kwargs()),
+        doctor_document_id=created(related, "documents", **Upload().kwargs()),
+    )
     return callers, ids
 
 
@@ -213,7 +301,7 @@ def test_resource_permission_matrix(
     if caller != "anonymous":
         headers, user = auth_header(callers[caller].access_token), callers[caller].user
 
-    response = client.request(method, path.format(**ids), json=body, headers=headers)
+    response = client.request(method, path.format(**ids), headers=headers, **_request_kwargs(body))
 
     assert response.status_code == expected, response.text
     if user is not None:
@@ -231,6 +319,9 @@ def test_deactivated_user_is_refused_on_resource_endpoints(client, resources, me
     )
 
     response = client.request(
-        method, path.format(**ids), json=body, headers=auth_header(patient.access_token)
+        method,
+        path.format(**ids),
+        headers=auth_header(patient.access_token),
+        **_request_kwargs(body),
     )
     assert response.status_code == 401
