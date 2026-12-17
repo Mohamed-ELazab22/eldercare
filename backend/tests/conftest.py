@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
+from app.adapters.storage import LocalStorage, get_storage
 from app.core import audit, security
 from app.core.database import get_db, get_engine
 from app.core.rate_limit import limiter
@@ -111,9 +112,21 @@ def denials(audit_session, actor_id) -> list[audit.AuditLog]:
 
 
 @pytest.fixture
-def app(db_session):
+def storage_root(tmp_path):
+    return tmp_path / "files"
+
+
+@pytest.fixture
+def storage(storage_root):
+    """Uploaded files go to a temporary folder, never to the developer's STORAGE_DIR."""
+    return LocalStorage(storage_root)
+
+
+@pytest.fixture
+def app(db_session, storage):
     application = create_app()
     application.dependency_overrides[get_db] = lambda: db_session
+    application.dependency_overrides[get_storage] = lambda: storage
     return application
 
 

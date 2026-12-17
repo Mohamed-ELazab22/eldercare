@@ -7,8 +7,11 @@ The tests with real commits create real users and delete them afterwards. The au
 deleted (the table is append-only); `python -m app.dev_reset` clears them locally.
 """
 
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from typing import Annotated
 
 import pytest
@@ -17,6 +20,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
+from app.adapters.storage import LocalStorage, get_storage
 from app.core import audit
 from app.core.access import CurrentUser, require_access
 from app.core.database import get_db, get_session_factory
@@ -26,6 +30,7 @@ from app.modules.auth import service as auth_service
 from app.modules.auth.schemas import RegisterRequest
 from app.modules.care.models import ConnectionInvitation
 from app.modules.profiles.models import ProviderProfile
+from app.modules.records import documents
 from tests.conftest import PASSWORD, auth_header
 
 
@@ -68,6 +73,7 @@ def real_database(monkeypatch, audit_session):
             ids,
         )
         for statement in (
+            "DELETE FROM medical_documents WHERE patient_id = ANY(:ids)",
             "DELETE FROM care_relationships WHERE patient_id = ANY(:ids) OR doctor_id = ANY(:ids)",
             "DELETE FROM connection_invitations"
             " WHERE initiator_id = ANY(:ids) OR accepted_by_id = ANY(:ids)",
@@ -156,6 +162,38 @@ def test_expired_status_is_kept_while_the_request_fails_with_410(real_database):
         ).all()
     assert status == "expired"
     assert actions == ["invitation.created", "invitation.expired"]
+
+
+def test_two_uploads_at_once_cannot_pass_the_document_limit(real_database, storage, monkeypatch):
+    """Real transactions on two connections: the second must wait for the first one's lock
+    on the patient's row, then count its document."""
+    monkeypatch.setattr(documents, "MAX_DOCUMENTS_PER_PATIENT", 1)
+    patient = real_database("patient")
+    app = create_app()
+    both_ready = Barrier(2)
+
+    class SlowStorage(LocalStorage):
+        def save(self, data: bytes) -> str:
+            time.sleep(0.5)  # keep the first transaction open while the second one counts
+            return super().save(data)
+
+    slow = SlowStorage(storage._root)
+    app.dependency_overrides[get_storage] = lambda: slow
+
+    with TestClient(app) as client:
+
+        def upload() -> int:
+            both_ready.wait(timeout=10)
+            return client.post(
+                f"/api/v1/patients/{patient.user.id}/documents",
+                data={"title": "Synthetic"},
+                files={"file": ("x.pdf", b"%PDF-1.4 synthetic")},
+                headers=auth_header(patient.access_token),
+            ).status_code
+
+        with ThreadPoolExecutor(2) as pool:
+            results = [pool.submit(upload) for _ in range(2)]
+            assert sorted(result.result() for result in results) == [201, 409]
 
 
 def test_independent_session_keeps_nothing_when_its_block_fails(audit_session):

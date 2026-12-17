@@ -219,3 +219,23 @@ class VitalOut(_EntryOut):
 class VitalList(BaseModel):
     items: list[VitalOut]
     total: int  # matching entries, so the app knows whether there are more pages
+
+
+# --- documents ----------------------------------------------------------------------
+
+DocumentTitle = _text(120)
+
+
+class DocumentOut(BaseModel):
+    """Metadata only. Where the file is stored is never part of a response."""
+
+    id: uuid.UUID
+    title: str
+    mime_type: Literal["application/pdf", "image/jpeg", "image/png"]
+    size_bytes: int
+    recorder: RecorderOut  # who uploaded it
+    created_at: UtcDatetime
+
+
+class DocumentList(BaseModel):
+    items: list[DocumentOut]

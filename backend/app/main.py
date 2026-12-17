@@ -7,6 +7,7 @@ API docs:                     http://127.0.0.1:8000/docs
 from fastapi import APIRouter, FastAPI
 
 from app import __version__
+from app.core.body_limit import BodySizeLimit
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import register_rate_limiting
@@ -16,15 +17,20 @@ from app.modules.care.router import invitations_router, relationships_router
 from app.modules.health.router import router as health_router
 from app.modules.patients.router import router as patients_router
 from app.modules.profiles.router import router as profiles_router
+from app.modules.records.models import MAX_DOCUMENT_BYTES
+from app.modules.records.router import documents_router
 from app.modules.records.router import router as records_router
 
 API_PREFIX = "/api/v1"
+# The largest document plus room for the multipart form around it.
+MAX_BODY_BYTES = MAX_DOCUMENT_BYTES + 64 * 1024
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title=get_settings().app_name, version=__version__)
     register_error_handlers(app)
     register_rate_limiting(app)
+    app.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES)
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health_router)
@@ -35,6 +41,7 @@ def create_app() -> FastAPI:
     api.include_router(relationships_router)
     api.include_router(patients_router)
     api.include_router(records_router)
+    api.include_router(documents_router)
     app.include_router(api)
     return app
 

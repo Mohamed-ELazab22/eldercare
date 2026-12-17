@@ -1,4 +1,5 @@
-"""/patients/{patient_id}/history, /diagnoses, /allergies and /vitals (FR-019–FR-023).
+"""/patients/{patient_id}/history, /diagnoses, /allergies, /vitals and /documents, and
+/documents/{document_id} (FR-019–FR-025).
 
 Every route runs the central access policy first. Reading and writing need the same
 relationship and consent scope; whether the user may change one particular entry is
@@ -9,15 +10,17 @@ decided in the service (BR-013). On routes for one role only, the role is checke
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Form, Query, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
+from app.adapters.storage import StorageService, get_storage
 from app.core.access import CurrentUser, patient_access, require_roles
 from app.core.database import get_db
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.records import entries, vitals
+from app.modules.records import documents, entries, vitals
+from app.modules.records.models import MAX_DOCUMENT_BYTES
 from app.modules.records.schemas import (
     AllergyCreate,
     AllergyList,
@@ -27,6 +30,9 @@ from app.modules.records.schemas import (
     DiagnosisList,
     DiagnosisOut,
     DiagnosisUpdate,
+    DocumentList,
+    DocumentOut,
+    DocumentTitle,
     HistoryCreate,
     HistoryList,
     HistoryOut,
@@ -39,10 +45,13 @@ from app.modules.records.schemas import (
 )
 
 Db = Annotated[Session, Depends(get_db)]
+Storage = Annotated[StorageService, Depends(get_storage)]
 Doctor = Annotated[User, Depends(require_roles(Role.DOCTOR))]
 Patient = Annotated[User, Depends(require_roles(Role.PATIENT))]
 ReadRecords = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICAL_RECORDS, "read"))]
 WriteRecords = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICAL_RECORDS, "write"))]
+ReadDocuments = Annotated[uuid.UUID, Depends(patient_access(Scope.DOCUMENTS, "read"))]
+WriteDocuments = Annotated[uuid.UUID, Depends(patient_access(Scope.DOCUMENTS, "write"))]
 
 router = APIRouter(prefix="/patients/{patient_id}", tags=["medical records"])
 
@@ -146,4 +155,52 @@ def edit_vital(
 def delete_vital(user: Patient, patient_id: WriteRecords, entry_id: uuid.UUID, db: Db) -> Response:
     """Permanently delete a vital sign the patient recorded (BR-014)."""
     vitals.delete_vital(db, user, patient_id, entry_id)
+    return Response(status_code=204)
+
+
+# --- documents: their own consent scope -------------------------------------------------
+
+
+@router.get("/documents")
+def list_documents(patient_id: ReadDocuments, user: CurrentUser, db: Db) -> DocumentList:
+    """Document titles and types, newest first (the files are downloaded one by one)."""
+    return documents.list_documents(db, user, patient_id)
+
+
+@router.post("/documents", status_code=201)
+def upload_document(
+    patient_id: WriteDocuments,
+    title: Annotated[DocumentTitle, Form()],
+    file: UploadFile,
+    user: CurrentUser,
+    db: Db,
+    storage: Storage,
+) -> DocumentOut:
+    """PDF, JPEG or PNG, at most 10 MB and 50 documents per patient. The type is decided
+    from the file's content; its name and claimed type are ignored."""
+    data = file.file.read(MAX_DOCUMENT_BYTES + 1)  # one byte more shows it is too large
+    return documents.upload_document(db, storage, user, patient_id, title, data)
+
+
+# The address has no patient id, so the service runs the access policy after finding out
+# whose document it is.
+documents_router = APIRouter(prefix="/documents", tags=["medical records"])
+
+
+@documents_router.get("/{document_id}/download", response_class=Response)
+def download_document(
+    document_id: uuid.UUID, request: Request, user: CurrentUser, db: Db, storage: Storage
+) -> Response:
+    """The file itself: for the patient, or a doctor with the documents scope."""
+    data, headers = documents.download_document(db, storage, user, document_id, request)
+    return Response(content=data, headers=headers)
+
+
+@documents_router.delete("/{document_id}", status_code=204)
+def delete_document(
+    document_id: uuid.UUID, request: Request, user: CurrentUser, db: Db, storage: Storage
+) -> Response:
+    """Permanently delete a document you uploaded (BR-014). A doctor also needs the
+    documents scope at that moment."""
+    documents.delete_document(db, storage, user, document_id, request)
     return Response(status_code=204)
