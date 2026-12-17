@@ -314,5 +314,48 @@
     "placeholders": {
       "max": {"type": "int"}
     }
-  }
+  },
+  "sectionVitals": "Vital signs",
+  "vitalBloodPressure": "Blood pressure",
+  "vitalHeartRate": "Heart rate",
+  "vitalTemperature": "Temperature",
+  "vitalOxygen": "Oxygen saturation",
+  "vitalWeight": "Weight",
+  "unitMmHg": "mmHg",
+  "unitBpm": "beats/min",
+  "unitCelsius": "°C",
+  "unitPercent": "%",
+  "unitKg": "kg",
+  "period7": "7 days",
+  "period30": "30 days",
+  "period90": "90 days",
+  "addReading": "Add reading",
+  "readingsTitle": "Readings",
+  "vitalsEmpty": "No readings in this period.",
+  "chartSummary": "Chart of {count} readings over the last {days} days. All values are listed below.",
+  "@chartSummary": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "days": {"type": "int"}
+    }
+  },
+  "moreReadings": "Showing the latest {shown} of {total} readings.",
+  "@moreReadings": {
+    "placeholders": {
+      "shown": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "systolicLabel": "Systolic (upper number)",
+  "diastolicLabel": "Diastolic (lower number)",
+  "fieldVitalType": "Vital sign",
+  "fieldMeasuredAt": "Measured at",
+  "validationNumber": "Enter a number.",
+  "validationWholeNumber": "Enter a whole number.",
+  "validationOneDecimal": "Use at most one decimal place.",
+  "validationSystolicHigher": "The upper number must be higher than the lower number.",
+  "deleteReading": "Delete reading",
+  "deleteReadingConfirm": "Delete this reading? This cannot be undone.",
+  "delete": "Delete",
+  "readingDeleted": "Reading deleted"
 }

@@ -7,12 +7,14 @@ import '../auth/auth_controller.dart';
 import '../care/care_models.dart';
 import 'entries_screens.dart';
 import 'record_widgets.dart';
+import 'vitals_screen.dart';
 
 /// One section of the medical record and the consent scope that covers it.
 enum RecordSection {
   history(Scope.medicalRecords, Icons.history_edu_outlined),
   diagnoses(Scope.medicalRecords, Icons.assignment_outlined),
-  allergies(Scope.medicalRecords, Icons.warning_amber_outlined);
+  allergies(Scope.medicalRecords, Icons.warning_amber_outlined),
+  vitals(Scope.medicalRecords, Icons.monitor_heart_outlined);
 
   const RecordSection(this.scope, this.icon);
   final Scope scope;
@@ -22,6 +24,7 @@ enum RecordSection {
     history => l10n.sectionHistory,
     diagnoses => l10n.sectionDiagnoses,
     allergies => l10n.sectionAllergies,
+    vitals => l10n.sectionVitals,
   };
 }
 
@@ -57,6 +60,7 @@ class RecordsOverview extends StatelessWidget {
       patientId: patientId,
       viewer: viewer,
     ),
+    RecordSection.vitals => VitalsScreen(patientId: patientId, viewer: viewer),
   };
 
   @override
