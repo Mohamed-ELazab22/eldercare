@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
@@ -24,7 +24,18 @@ from app.core.rate_limit import limiter
 from app.core.scopes import ALL_SCOPES
 from app.main import create_app
 from app.modules.auth import service as auth_service
+from app.modules.auth.models import RefreshToken, User
 from app.modules.auth.schemas import RegisterRequest
+from app.modules.care.models import CareRelationship, ConnectionInvitation, ConsentRecord
+from app.modules.profiles.models import PatientProfile, ProviderProfile
+from app.modules.records.models import (
+    Allergy,
+    Diagnosis,
+    MedicalDocument,
+    MedicalHistoryEntry,
+    VitalSign,
+)
+from app.seed_demo import DEMO_EMAIL_DOMAIN
 
 PASSWORD = "test-password-1"
 _email_numbers = itertools.count(1)
@@ -246,3 +257,35 @@ def care(client, create_user, create_doctor, make_relationship):
         relationship=relationship,
         call=call,
     )
+
+
+DEMO_EMAILS = User.email.like(f"%@{DEMO_EMAIL_DOMAIN}")
+
+
+@pytest.fixture
+def empty_demo(db_session):
+    """Remove demo users that may already be seeded in the local database. This happens
+    inside the test transaction, so it is rolled back: the real demo users stay.
+    After a live demo the local database also holds invitations and relationships of
+    these users (M2) and their medical records (M3); they are removed first because they
+    reference the users. Stored files are not touched (rows only, rolled back)."""
+    demo_ids = select(User.id).where(DEMO_EMAILS)
+    demo_relationships = select(CareRelationship.id).where(
+        CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)
+    )
+    for model in (MedicalDocument, VitalSign, Allergy, Diagnosis, MedicalHistoryEntry):
+        db_session.execute(delete(model).where(model.patient_id.in_(demo_ids)))
+    db_session.execute(
+        delete(ConsentRecord).where(ConsentRecord.relationship_id.in_(demo_relationships))
+    )
+    db_session.execute(delete(CareRelationship).where(CareRelationship.id.in_(demo_relationships)))
+    db_session.execute(
+        delete(ConnectionInvitation).where(
+            ConnectionInvitation.initiator_id.in_(demo_ids)
+            | ConnectionInvitation.accepted_by_id.in_(demo_ids)
+        )
+    )
+    for model in (RefreshToken, PatientProfile, ProviderProfile):
+        db_session.execute(delete(model).where(model.user_id.in_(demo_ids)))
+    db_session.execute(delete(User).where(DEMO_EMAILS))
+    return db_session

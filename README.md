@@ -37,6 +37,9 @@ Copy `.env.example` to `.env` (repository root) and fill in:
 - `JWT_SECRET_KEY`: a random key of at least 32 characters
   (`python -c "import secrets; print(secrets.token_urlsafe(48))"`). The API does not start without it.
 - `SEED_DEMO_PASSWORD`: the password for the demo users (8–128 characters).
+- `STORAGE_DIR`: a private folder for uploaded documents, as an absolute path **outside** the
+  repository, for example `D:\ElderCare-Data\files`. The API does not start without it, or when it is
+  relative or inside the repository. The folder is created on the first upload.
 
 `.env` is ignored by Git and must never be committed.
 
@@ -49,6 +52,7 @@ py -3.12 -m venv .venv
 pip install -e ".[dev]"
 alembic upgrade head
 python -m app.seed_demo      # demo users (safe to run again)
+python -m app.seed_records   # optional: synthetic records for patient1 (M3)
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -69,6 +73,26 @@ side checks it with `POST /api/v1/invitations/preview` and answers with `/accept
 `POST /api/v1/relationships/{id}/terminate`. A related doctor can read
 `GET /api/v1/patients/{patient_id}/profile`; anyone else gets 403, recorded in the audit log.
 
+Medical records (M3), all under `/api/v1/patients/{patient_id}/`: `history`, `diagnoses`, `allergies`
+and `vitals` (list, add, edit; vitals also delete), and `documents` (list, upload). A document is
+downloaded with `GET /api/v1/documents/{id}/download` and deleted with `DELETE /api/v1/documents/{id}`.
+
+- Doctors need the `medical_records` scope for the first four and `documents` for documents.
+  Only doctors add diagnoses and allergies.
+- Only the person who recorded an entry edits it. History, diagnoses and allergies are never deleted.
+  A patient deletes the vital signs and documents they added themselves; a doctor deletes only their
+  own uploads, and only while they still have `documents`. Deleting is permanent (row and file).
+- Vital signs are checked against data-entry limits (SRS 6.7), which catch typing mistakes and are
+  **not** clinical limits. The measurement time may be at most 5 minutes in the future.
+- Documents: PDF, JPEG or PNG, at most 10 MB and 50 per patient. The type is decided from the file's
+  content, not its name. This is not a virus scan.
+- The audit log records every create, edit, delete and download, and each section a doctor reads,
+  without any medical content.
+
+`seed_records` adds 90 days of vital signs, some history, a diagnosis, an allergy and one generated
+PDF for `patient1` (all synthetic). doctor1 sees them only after linking with patient1 and getting the
+scopes. It adds nothing if patient1 already has records.
+
 Developer commands (from `backend/`, local development only):
 
 ```powershell
@@ -77,8 +101,9 @@ python -m app.dev_reset --confirm-delete-demo-activity
 python -m app.demo_denied_access   # with the server running: doctor2 asks for patient1's profile
 ```
 
-`dev_reset` deletes all invitations, relationships, consents and audit entries (users stay), so a
-demo can start again. It refuses when `ENVIRONMENT=production`, when the database host is not
+`dev_reset` deletes all invitations, relationships, consents, medical records, documents and audit
+entries (users stay), so a demo can start again. Stored files are deleted one by one, only those the
+database lists; the storage folder itself is never removed. It refuses when `ENVIRONMENT=production`, when the database host is not
 `localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise
 append-only: the database rejects any UPDATE or DELETE on it.
 
@@ -90,9 +115,10 @@ comes from `SEED_DEMO_PASSWORD` in `.env` and is never printed. `--doctor` and `
 demo users. It refuses when `ENVIRONMENT=production` or the server is not on this computer.
 
 Tests and lint (from `backend/`). Tests use the database from `DATABASE_URL` but run each test
-inside a transaction that is rolled back, so they leave no data behind. The exception is
-`tests/test_audit_independence.py`, which checks real commits: it deletes the users it creates,
-but its audit entries stay (append-only) until `dev_reset`.
+inside a transaction that is rolled back, so they leave no data behind. Uploaded test files go to
+temporary folders, never to `STORAGE_DIR`. The exception is `tests/test_audit_independence.py`, which
+checks real commits: it deletes the users and documents it creates, but its audit entries stay
+(append-only) until `dev_reset`.
 
 ```powershell
 ruff check .

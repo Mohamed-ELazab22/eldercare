@@ -2,44 +2,16 @@
 
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from app import seed_demo
-from app.modules.auth.models import RefreshToken, User
-from app.modules.care.models import CareRelationship, ConnectionInvitation, ConsentRecord
+from app.modules.auth.models import User
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.profiles.schemas import PatientProfileUpdate, ProviderProfileUpdate
 from app.modules.profiles.specialties import SPECIALTIES_BY_ROLE
-from tests.conftest import auth_header
+from tests.conftest import DEMO_EMAILS, auth_header
 
 DEMO_PASSWORD = "demo-password-for-tests"
-DEMO_EMAILS = User.email.like(f"%@{seed_demo.DEMO_EMAIL_DOMAIN}")
-
-
-@pytest.fixture
-def empty_demo(db_session):
-    """Remove demo users that may already be seeded in the local database. This happens
-    inside the test transaction, so it is rolled back: the real demo users stay.
-    After a live demo the local database also holds invitations and relationships of
-    these users (M2); they are removed first because they reference the users."""
-    demo_ids = select(User.id).where(DEMO_EMAILS)
-    demo_relationships = select(CareRelationship.id).where(
-        CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)
-    )
-    db_session.execute(
-        delete(ConsentRecord).where(ConsentRecord.relationship_id.in_(demo_relationships))
-    )
-    db_session.execute(delete(CareRelationship).where(CareRelationship.id.in_(demo_relationships)))
-    db_session.execute(
-        delete(ConnectionInvitation).where(
-            ConnectionInvitation.initiator_id.in_(demo_ids)
-            | ConnectionInvitation.accepted_by_id.in_(demo_ids)
-        )
-    )
-    for model in (RefreshToken, PatientProfile, ProviderProfile):
-        db_session.execute(delete(model).where(model.user_id.in_(demo_ids)))
-    db_session.execute(delete(User).where(DEMO_EMAILS))
-    return db_session
 
 
 def _demo_users(db):
