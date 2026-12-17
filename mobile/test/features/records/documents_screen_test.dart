@@ -102,14 +102,27 @@ void main() {
     expect(formatBytes(1536000), '1.5 MB');
   });
 
+  test('left-to-right pieces are isolated so Arabic text keeps them whole', () {
+    // LRI ... PDI keeps "643 B" in one block; FSI ... PDI lets a file name
+    // choose its own direction.
+    expect(ltrPart('643 B'), '\u2066643 B\u2069');
+    expect(isolatedPart('تحليل.pdf'), '\u2068تحليل.pdf\u2069');
+  });
+
   testWidgets('the list shows each document with its type, size, date and '
       'who uploaded it; only own uploads can be deleted', (tester) async {
     await openDocuments(tester, DocumentsBackend());
 
     expect(find.text('Blood test'), findsOneWidget);
-    expect(find.text('PDF · 643 B · Dec 5, 2026'), findsOneWidget);
+    expect(
+      find.text('${ltrPart('PDF')} · ${ltrPart('643 B')} · Dec 5, 2026'),
+      findsOneWidget,
+    );
     expect(find.text('X-ray'), findsOneWidget);
-    expect(find.text('PNG · 1.5 MB · Dec 5, 2026'), findsOneWidget);
+    expect(
+      find.text('${ltrPart('PNG')} · ${ltrPart('1.5 MB')} · Dec 5, 2026'),
+      findsOneWidget,
+    );
     expect(find.text('Added by you'), findsOneWidget);
     expect(find.text('Added by Dr. Omar (doctor)'), findsOneWidget);
     expect(find.byKey(const Key('delete-doc-1')), findsOneWidget);
@@ -177,7 +190,12 @@ void main() {
     await openDocuments(tester, documents);
 
     await tapUpload(tester);
-    expect(find.text('Selected file: lab results.pdf (5 B)'), findsOneWidget);
+    expect(
+      find.text(
+        'Selected file: ${isolatedPart('lab results.pdf')} (${ltrPart('5 B')})',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('lab results'), findsOneWidget); // suggested title
     await tester.enterText(
       find.byKey(const Key('document-title')),

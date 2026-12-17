@@ -307,6 +307,9 @@ class VitalChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 44,
+                  // Only round values, not the exact chart edges.
+                  minIncluded: false,
+                  maxIncluded: false,
                   getTitlesWidget: (value, meta) => SideTitleWidget(
                     meta: meta,
                     child: axisText(meta.formattedValue),
@@ -317,6 +320,8 @@ class VitalChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 32,
+                  minIncluded: false,
+                  maxIncluded: false,
                   interval: (maxX - minX) / 3,
                   getTitlesWidget: (value, meta) => SideTitleWidget(
                     meta: meta,

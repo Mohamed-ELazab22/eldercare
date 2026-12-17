@@ -18,6 +18,15 @@ String formatBytes(int bytes) {
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
+/// Keeps a left-to-right piece such as "643 B" or "PDF" in one block inside
+/// Arabic text. Without it the number, unit and dots get reordered on screen.
+/// Uses the Unicode marks LRI (U+2066) ... PDI (U+2069).
+String ltrPart(String value) => '\u2066$value\u2069';
+
+/// Like [ltrPart] but the piece picks its own direction from its first
+/// letter, for a file name that may be Arabic or English. FSI (U+2068).
+String isolatedPart(String value) => '\u2068$value\u2069';
+
 /// Why a picked file cannot be uploaded, checked on the phone before sending
 /// (FR-024). The server refuses an oversized file at once, and the phone
 /// would only see a broken connection instead of the server's answer.
@@ -208,8 +217,8 @@ class _DocumentCard extends StatelessWidget {
                       Text(document.title, style: text.titleMedium),
                       const SizedBox(height: 4),
                       Text(
-                        '$kind · '
-                        '${formatBytes(document.sizeBytes)} · '
+                        '${ltrPart(kind)} · '
+                        '${ltrPart(formatBytes(document.sizeBytes))} · '
                         '${formatDate(context, document.createdAt)}',
                         style: text.bodyMedium,
                       ),
@@ -350,8 +359,8 @@ class _UploadDocumentScreenState extends ConsumerState<UploadDocumentScreen> {
                   Expanded(
                     child: Text(
                       l10n.selectedFile(
-                        widget.file.name,
-                        formatBytes(widget.file.sizeBytes),
+                        isolatedPart(widget.file.name),
+                        ltrPart(formatBytes(widget.file.sizeBytes)),
                       ),
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),

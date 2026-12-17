@@ -1,4 +1,5 @@
 import 'package:eldercare/features/records/vitals_screen.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:eldercare/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,6 +151,16 @@ void main() {
     );
     expect(find.text('Systolic (upper number)'), findsOneWidget);
     expect(find.text('Diastolic (lower number)'), findsOneWidget);
+    // The axis edges get no extra label (an odd value such as 149 next to
+    // 140, or two crowded dates).
+    final titles = tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .titlesData;
+    for (final side in [titles.leftTitles, titles.bottomTitles]) {
+      expect(side.sideTitles.minIncluded, isFalse);
+      expect(side.sideTitles.maxIncluded, isFalse);
+    }
     expect(find.text('130/85 mmHg'), findsOneWidget);
     await scrollTo(tester, find.text('142/91 mmHg'));
     expect(find.text('142/91 mmHg'), findsOneWidget);
