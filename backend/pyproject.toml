@@ -14,6 +14,8 @@ dependencies = [
     "pwdlib[argon2]>=0.4,<1",  # Argon2id password hashing
     "pyjwt>=2.15,<3",  # access tokens
     "slowapi>=0.1.10,<1",  # rate limiting on login and registration
+    "python-multipart>=0.0.36,<1",  # file uploads (multipart forms)
+    "filetype>=1.2,<2",  # detects file types from their content
     "tzdata>=2026.1",  # time-zone database (Windows has none built in)
 ]
 
