@@ -7,6 +7,7 @@ savepoint inside the outer transaction, so nothing a test writes is ever kept.
 """
 
 import itertools
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,6 +20,7 @@ import app.models  # noqa: F401  (registers every table)
 from app.core import audit, security
 from app.core.database import get_db, get_engine
 from app.core.rate_limit import limiter
+from app.core.scopes import ALL_SCOPES
 from app.main import create_app
 from app.modules.auth import service as auth_service
 from app.modules.auth.schemas import RegisterRequest
@@ -205,3 +207,29 @@ def audit_events(db_session, resource_id=None, action=None, actor_id=None):
     if action is not None:
         query = query.where(audit.AuditLog.action == action)
     return list(db_session.scalars(query))
+
+
+@pytest.fixture
+def care(client, create_user, create_doctor, make_relationship):
+    """One patient and two related doctors, each with all four scopes (M3 tests).
+
+    .patient, .doctor, .other_doctor; .relationship (patient and .doctor); and
+    .call(who, method, path, **kwargs), where path is relative to the patient's URL
+    unless it starts with /api."""
+    patient = create_user(role="patient", full_name="Patient One")
+    doctor = create_doctor(full_name="Dr. One")
+    other_doctor = create_doctor(full_name="Dr. Two")
+    relationship = make_relationship(patient.user.id, doctor.user.id, ALL_SCOPES)
+    make_relationship(patient.user.id, other_doctor.user.id, ALL_SCOPES)
+
+    def call(who, method, path, **kwargs):
+        url = path if path.startswith("/api") else f"/api/v1/patients/{patient.user.id}{path}"
+        return client.request(method, url, headers=auth_header(who.access_token), **kwargs)
+
+    return SimpleNamespace(
+        patient=patient,
+        doctor=doctor,
+        other_doctor=other_doctor,
+        relationship=relationship,
+        call=call,
+    )
