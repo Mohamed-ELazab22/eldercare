@@ -5,10 +5,18 @@ The recorder is never part of a request: it is always the logged-in user. An edi
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import AfterValidator, BaseModel, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.modules.auth.schemas import StrictModel
 from app.modules.profiles.schemas import PatchModel
@@ -26,6 +34,12 @@ def _no_nul(value: str) -> str:
 def _check_earliest(value: date) -> date:
     if value < EARLIEST_DATE:
         raise ValueError("The date must be 1900-01-01 or later.")
+    return value
+
+
+def _check_earliest_time(value: datetime) -> datetime:
+    if value < datetime(EARLIEST_DATE.year, 1, 1, tzinfo=UTC):
+        raise ValueError("The time must be in 1900 or later.")
     return value
 
 
@@ -60,11 +74,15 @@ class RecorderOut(BaseModel):
     full_name: str
 
 
+# Responses always use UTC, whatever offset the phone sent or the database session uses.
+UtcDatetime = Annotated[datetime, AfterValidator(lambda value: value.astimezone(UTC))]
+
+
 class _EntryOut(BaseModel):
     id: uuid.UUID
     recorder: RecorderOut
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
 
 
 # --- medical history ----------------------------------------------------------------
@@ -156,3 +174,48 @@ class AllergyOut(_EntryOut):
 
 class AllergyList(BaseModel):
     items: list[AllergyOut]
+
+
+# --- vital signs --------------------------------------------------------------------
+
+VitalType = Literal["blood_pressure", "heart_rate", "temperature", "oxygen_saturation", "weight"]
+# A time without an offset is refused: the server must not guess the time zone.
+MeasuredAt = Annotated[AwareDatetime, AfterValidator(_check_earliest_time)]
+
+
+class BloodPressure(StrictModel):
+    systolic: int
+    diastolic: int
+
+
+class SingleValue(StrictModel):
+    """Every vital sign except blood pressure. At most one decimal place."""
+
+    value: Annotated[Decimal, Field(max_digits=6, decimal_places=1)]
+
+
+class VitalCreate(StrictModel):
+    """`value` is {"systolic": 130, "diastolic": 85} for blood_pressure and {"value": 72}
+    for the others. The service checks the limits of SRS 6.7."""
+
+    vital_type: VitalType
+    value: BloodPressure | SingleValue
+    measured_at: MeasuredAt
+
+
+class VitalUpdate(RecordUpdate):
+    NOT_NULLABLE: ClassVar[tuple[str, ...]] = ("value", "measured_at")
+
+    value: BloodPressure | SingleValue | None = None
+    measured_at: MeasuredAt | None = None
+
+
+class VitalOut(_EntryOut):
+    vital_type: VitalType
+    value: dict[str, int | float]
+    measured_at: UtcDatetime
+
+
+class VitalList(BaseModel):
+    items: list[VitalOut]
+    total: int  # matching entries, so the app knows whether there are more pages

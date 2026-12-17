@@ -1,4 +1,4 @@
-"""/patients/{patient_id}/history, /diagnoses and /allergies (FR-019–FR-021).
+"""/patients/{patient_id}/history, /diagnoses, /allergies and /vitals (FR-019–FR-023).
 
 Every route runs the central access policy first. Reading and writing need the same
 relationship and consent scope; whether the user may change one particular entry is
@@ -9,7 +9,7 @@ decided in the service (BR-013). On routes for one role only, the role is checke
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.access import CurrentUser, patient_access, require_roles
@@ -17,7 +17,7 @@ from app.core.database import get_db
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.records import entries
+from app.modules.records import entries, vitals
 from app.modules.records.schemas import (
     AllergyCreate,
     AllergyList,
@@ -31,10 +31,16 @@ from app.modules.records.schemas import (
     HistoryList,
     HistoryOut,
     HistoryUpdate,
+    VitalCreate,
+    VitalList,
+    VitalOut,
+    VitalType,
+    VitalUpdate,
 )
 
 Db = Annotated[Session, Depends(get_db)]
 Doctor = Annotated[User, Depends(require_roles(Role.DOCTOR))]
+Patient = Annotated[User, Depends(require_roles(Role.PATIENT))]
 ReadRecords = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICAL_RECORDS, "read"))]
 WriteRecords = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICAL_RECORDS, "write"))]
 
@@ -104,3 +110,40 @@ def edit_allergy(
 ) -> AllergyOut:
     """Only the doctor who recorded the allergy."""
     return entries.edit_allergy(db, user, patient_id, entry_id, body)
+
+
+@router.get("/vitals")
+def list_vitals(
+    patient_id: ReadRecords,
+    user: CurrentUser,
+    db: Db,
+    vital_type: VitalType | None = None,
+    days: Annotated[int | None, Query(ge=1, le=90, description="Only the last N days")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> VitalList:
+    """Vital signs, latest measurement first. The chart asks for one type and 7, 30 or 90
+    days; without `days` the whole history is paged."""
+    return vitals.list_vitals(db, user, patient_id, vital_type, days, limit, offset)
+
+
+@router.post("/vitals", status_code=201)
+def add_vital(patient_id: WriteRecords, body: VitalCreate, user: CurrentUser, db: Db) -> VitalOut:
+    """The patient, or a doctor with the medical_records scope. Values outside the data-entry
+    limits (SRS 6.7, not clinical limits) are rejected."""
+    return vitals.add_vital(db, user, patient_id, body)
+
+
+@router.patch("/vitals/{entry_id}")
+def edit_vital(
+    patient_id: WriteRecords, entry_id: uuid.UUID, body: VitalUpdate, user: CurrentUser, db: Db
+) -> VitalOut:
+    """Only the person who recorded it. The type cannot change."""
+    return vitals.edit_vital(db, user, patient_id, entry_id, body)
+
+
+@router.delete("/vitals/{entry_id}", status_code=204)
+def delete_vital(user: Patient, patient_id: WriteRecords, entry_id: uuid.UUID, db: Db) -> Response:
+    """Permanently delete a vital sign the patient recorded (BR-014)."""
+    vitals.delete_vital(db, user, patient_id, entry_id)
+    return Response(status_code=204)
