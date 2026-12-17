@@ -162,6 +162,19 @@ Trying the app (backend running, demo users seeded):
    change what is shared or end the relationship from **My care team**; each change appears in
    `python -m app.audit_tail`. The app shows a doctor only their own patients, so an unrelated
    doctor's denied request (403) is shown with `python -m app.demo_denied_access` (see Backend).
+7. Medical records (M3; run `python -m app.seed_records` first for synthetic data): as `patient1`,
+   open **My records**. History, diagnoses, allergies and vital signs are listed with who
+   added each entry; the patient adds history and vital readings, and only the doctor adds
+   diagnoses and allergies. **Vital signs** shows a chart for 7, 30 or 90 days (blood pressure has
+   two lines: upper and lower number) and the readings; a reading outside the allowed range is
+   refused before it is sent. **Documents** uploads a PDF, JPEG or PNG (the phone refuses a file
+   over 10 MB before sending) and opens it in the phone's viewer.
+8. As `doctor1` with an active relationship: **My patients** → **Open medical records**. Only the
+   sections the patient shares can be opened; the others show "Not shared by the patient".
+
+Downloaded documents are kept in the app's private cache only while they are being viewed; the
+cache is cleared on logout, on deactivation, when the session ends and when the app starts. A
+viewer app that saves its own copy is outside the app's control.
 
 How the app keeps you signed in:
 
