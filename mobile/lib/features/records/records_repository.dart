@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -158,18 +160,15 @@ class RecordsRepository {
   Future<List<MedicalDocument>> documents(String patientId) =>
       _list('${_base(patientId)}/documents', MedicalDocument.fromJson);
 
-  /// Sends the file at [filePath]. [onProgress] gets a value from 0 to 1.
+  /// Sends [file] (see DocumentFiles.multipartFor). [onProgress] gets a
+  /// value from 0 to 1.
   Future<MedicalDocument> uploadDocument(
     String patientId, {
     required String title,
-    required String filePath,
-    required String fileName,
+    required MultipartFile file,
     void Function(double progress)? onProgress,
   }) => callApi(() async {
-    final form = FormData.fromMap({
-      'title': title,
-      'file': await MultipartFile.fromFile(filePath, filename: fileName),
-    });
+    final form = FormData.fromMap({'title': title, 'file': file});
     final response = await _dio.post<Map<String, dynamic>>(
       '${_base(patientId)}/documents',
       data: form,
@@ -181,15 +180,18 @@ class RecordsRepository {
     return MedicalDocument.fromJson(response.data!);
   });
 
-  /// Saves the file to [savePath] (the app's private temporary folder).
-  Future<void> downloadDocument(String documentId, String savePath) =>
-      callApi(() async {
-        await _dio.download(
-          '/documents/$documentId/download',
-          savePath,
-          options: Options(receiveTimeout: const Duration(minutes: 2)),
-        );
-      });
+  /// The file's bytes (at most 10 MB). The screen saves them with
+  /// DocumentFiles.save, in the app's private temporary folder only.
+  Future<Uint8List> downloadDocument(String documentId) => callApi(() async {
+    final response = await _dio.get<List<int>>(
+      '/documents/$documentId/download',
+      options: Options(
+        responseType: ResponseType.bytes,
+        receiveTimeout: const Duration(minutes: 2),
+      ),
+    );
+    return Uint8List.fromList(response.data!);
+  });
 
   Future<void> deleteDocument(String documentId) =>
       callApi(() => _dio.delete<void>('/documents/$documentId'));

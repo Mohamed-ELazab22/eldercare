@@ -250,5 +250,18 @@
   "deleteReading": "حذف القراءة",
   "deleteReadingConfirm": "هل تريد حذف هذه القراءة؟ لا يمكن التراجع عن ذلك.",
   "delete": "حذف",
-  "readingDeleted": "تم حذف القراءة"
+  "readingDeleted": "تم حذف القراءة",
+  "sectionDocuments": "المستندات",
+  "uploadDocument": "رفع مستند",
+  "documentsHint": "ملفات PDF أو JPEG أو PNG، حتى ١٠ ميغابايت لكل ملف، و٥٠ مستندًا على الأكثر.",
+  "documentsEmpty": "لا توجد مستندات بعد.",
+  "openDocument": "فتح",
+  "openingDocument": "جارٍ الفتح…",
+  "deleteDocumentConfirm": "هل تريد حذف \"{title}\"؟ سيُحذف الملف نهائيًا.",
+  "documentDeleted": "تم حذف المستند",
+  "documentUploaded": "تم رفع المستند",
+  "fieldDocumentTitle": "العنوان",
+  "selectedFile": "الملف المختار: {name} ({size})",
+  "uploadButton": "رفع",
+  "uploadProgress": "جارٍ الرفع… {percent}٪"
 }

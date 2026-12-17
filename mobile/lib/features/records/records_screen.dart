@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../care/care_models.dart';
+import 'documents_screen.dart';
 import 'entries_screens.dart';
 import 'record_widgets.dart';
 import 'vitals_screen.dart';
@@ -14,7 +15,8 @@ enum RecordSection {
   history(Scope.medicalRecords, Icons.history_edu_outlined),
   diagnoses(Scope.medicalRecords, Icons.assignment_outlined),
   allergies(Scope.medicalRecords, Icons.warning_amber_outlined),
-  vitals(Scope.medicalRecords, Icons.monitor_heart_outlined);
+  vitals(Scope.medicalRecords, Icons.monitor_heart_outlined),
+  documents(Scope.documents, Icons.folder_outlined);
 
   const RecordSection(this.scope, this.icon);
   final Scope scope;
@@ -25,6 +27,7 @@ enum RecordSection {
     diagnoses => l10n.sectionDiagnoses,
     allergies => l10n.sectionAllergies,
     vitals => l10n.sectionVitals,
+    documents => l10n.sectionDocuments,
   };
 }
 
@@ -61,6 +64,10 @@ class RecordsOverview extends StatelessWidget {
       viewer: viewer,
     ),
     RecordSection.vitals => VitalsScreen(patientId: patientId, viewer: viewer),
+    RecordSection.documents => DocumentsScreen(
+      patientId: patientId,
+      viewer: viewer,
+    ),
   };
 
   @override

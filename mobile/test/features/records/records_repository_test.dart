@@ -175,8 +175,7 @@ void main() {
     final document = await repository.uploadDocument(
       'p1',
       title: 'Blood test',
-      filePath: file.path,
-      fileName: 'scan.pdf',
+      file: await MultipartFile.fromFile(file.path, filename: 'scan.pdf'),
       onProgress: progress.add,
     );
 
@@ -193,18 +192,32 @@ void main() {
     expect(document.isImage, isFalse);
   });
 
-  test('download writes the bytes to the given path', () async {
-    final dir = Directory.systemTemp.createTempSync('download');
-    addTearDown(() => dir.deleteSync(recursive: true));
+  test('download returns the file bytes', () async {
     backend.on(
       'GET',
       '/documents/doc-1/download',
       (_) => FakeResponse(200, Uint8List.fromList([37, 80, 68, 70])),
     );
 
-    await repository.downloadDocument('doc-1', '${dir.path}/doc-1.pdf');
+    expect(await repository.downloadDocument('doc-1'), [37, 80, 68, 70]);
+  });
 
-    expect(File('${dir.path}/doc-1.pdf').readAsBytesSync(), [37, 80, 68, 70]);
+  test('a refused download still gives the error code (the body arrives as '
+      'bytes)', () async {
+    backend.on(
+      'GET',
+      '/documents/doc-1/download',
+      (_) => FakeResponse.error(500, 'file_unavailable'),
+    );
+
+    await expectLater(
+      repository.downloadDocument('doc-1'),
+      throwsA(
+        isA<ApiError>()
+            .having((e) => e.code, 'code', 'file_unavailable')
+            .having((e) => e.statusCode, 'status', 500),
+      ),
+    );
   });
 
   test('server errors become ApiErrors with translated messages', () async {

@@ -36,6 +36,9 @@ class RecordsViewer {
   /// BR-014: the patient may delete vitals they recorded.
   bool canDeleteVital(VitalSign vital) => isPatient && vital.recordedBy(userId);
 
+  /// Documents: the patient or a doctor with the documents scope.
+  bool get canUploadDocument => isPatient || isDoctor;
+
   /// BR-014: whoever uploaded a document may delete it.
   bool canDeleteDocument(MedicalDocument document) =>
       document.recordedBy(userId);

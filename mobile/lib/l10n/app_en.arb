@@ -357,5 +357,34 @@
   "deleteReading": "Delete reading",
   "deleteReadingConfirm": "Delete this reading? This cannot be undone.",
   "delete": "Delete",
-  "readingDeleted": "Reading deleted"
+  "readingDeleted": "Reading deleted",
+  "sectionDocuments": "Documents",
+  "uploadDocument": "Upload document",
+  "documentsHint": "PDF, JPEG or PNG, up to 10 MB each; at most 50 documents.",
+  "documentsEmpty": "No documents yet.",
+  "openDocument": "Open",
+  "openingDocument": "Opening…",
+  "deleteDocumentConfirm": "Delete \"{title}\"? The file is removed permanently.",
+  "@deleteDocumentConfirm": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "documentDeleted": "Document deleted",
+  "documentUploaded": "Document uploaded",
+  "fieldDocumentTitle": "Title",
+  "selectedFile": "Selected file: {name} ({size})",
+  "@selectedFile": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "size": {"type": "String"}
+    }
+  },
+  "uploadButton": "Upload",
+  "uploadProgress": "Uploading… {percent}%",
+  "@uploadProgress": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  }
 }
