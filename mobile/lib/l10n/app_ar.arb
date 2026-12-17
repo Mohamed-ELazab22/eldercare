@@ -263,5 +263,8 @@
   "fieldDocumentTitle": "العنوان",
   "selectedFile": "الملف المختار: {name} ({size})",
   "uploadButton": "رفع",
-  "uploadProgress": "جارٍ الرفع… {percent}٪"
+  "uploadProgress": "جارٍ الرفع… {percent}٪",
+  "patientTitle": "المريض",
+  "patientNoAccess": "لم تعد مرتبطًا بهذا المريض.",
+  "openPatientRecords": "فتح السجل الطبي"
 }

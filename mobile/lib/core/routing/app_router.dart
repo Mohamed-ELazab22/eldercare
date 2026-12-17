@@ -14,6 +14,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/profile/account_screens.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/records/patient_screen.dart';
 import '../../features/records/records_screen.dart';
 import '../auth/session.dart';
 
@@ -83,6 +84,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: role == UserRole.patient ? 'care-team' : 'patients',
                 builder: (_, _) => CareListScreen(role: role),
+                routes: [
+                  // M3: a doctor opens one linked patient's records.
+                  if (role == UserRole.doctor)
+                    GoRoute(
+                      path: ':patientId',
+                      builder: (_, state) => PatientScreen(
+                        patientId: state.pathParameters['patientId']!,
+                      ),
+                    ),
+                ],
               ),
               GoRoute(
                 path: 'invite',

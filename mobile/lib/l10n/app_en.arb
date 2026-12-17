@@ -386,5 +386,8 @@
     "placeholders": {
       "percent": {"type": "int"}
     }
-  }
+  },
+  "patientTitle": "Patient",
+  "patientNoAccess": "You are no longer connected to this patient.",
+  "openPatientRecords": "Open medical records"
 }

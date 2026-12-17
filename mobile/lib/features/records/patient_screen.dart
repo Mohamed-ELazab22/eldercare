@@ -1,0 +1,102 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/error_messages.dart';
+import '../../core/widgets/common.dart';
+import '../../l10n/app_localizations.dart';
+import '../auth/auth_controller.dart';
+import '../care/care_models.dart' show CareRelationship;
+import '../care/care_repository.dart';
+import '../care/care_widgets.dart' show ScopeChips;
+import 'record_widgets.dart';
+import 'records_screen.dart';
+
+/// A doctor's view of one linked patient, opened from "My patients".
+///
+/// The scopes come from the doctor's relationship with the patient, read
+/// again when the screen opens so a change the patient just made is seen.
+/// Sections the patient has not shared stay visible as "Not shared by the
+/// patient" and are never requested. The backend checks every request again.
+class PatientScreen extends ConsumerStatefulWidget {
+  const PatientScreen({super.key, required this.patientId});
+  final String patientId;
+
+  @override
+  ConsumerState<PatientScreen> createState() => _PatientScreenState();
+}
+
+class _PatientScreenState extends ConsumerState<PatientScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Fresh scopes (the list screen below may have loaded them earlier).
+    scheduleMicrotask(() {
+      if (mounted) ref.invalidate(myRelationshipsProvider);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final auth = ref.watch(authControllerProvider);
+    final relationships = ref.watch(myRelationshipsProvider);
+    final relationship = relationships.value
+        ?.where((r) => r.active && r.counterpart.userId == widget.patientId)
+        .firstOrNull;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(relationship?.counterpart.fullName ?? l10n.patientTitle),
+      ),
+      body: SafeArea(child: _body(context, auth, relationships, relationship)),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    AuthState auth,
+    AsyncValue<List<CareRelationship>> relationships,
+    CareRelationship? relationship,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    if (auth is! SignedIn) return const SizedBox.shrink();
+    if (!relationships.hasValue) {
+      final error = relationships.error;
+      return error == null
+          ? const LoadingView()
+          : ErrorView(
+              message: errorMessage(l10n, error),
+              onRetry: () => ref.invalidate(myRelationshipsProvider),
+            );
+    }
+    if (relationship == null) {
+      // Ended, or never linked.
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: EmptyState(icon: Icons.link_off, message: l10n.patientNoAccess),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () => ref.refresh(myRelationshipsProvider.future),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            l10n.sharedByPatient,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          ScopeChips(relationship.scopes),
+          const SizedBox(height: 16),
+          RecordsOverview(
+            patientId: widget.patientId,
+            viewer: RecordsViewer(userId: auth.user.id, role: auth.user.role),
+            shared: relationship.scopes.toSet(),
+          ),
+        ],
+      ),
+    );
+  }
+}
