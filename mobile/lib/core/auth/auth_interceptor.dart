@@ -50,6 +50,9 @@ class AuthInterceptor extends Interceptor {
     if (token == null) return handler.next(err);
 
     request.extra[_retried] = true;
+    // A FormData (a file upload) can be sent only once; send a fresh copy.
+    final data = request.data;
+    if (data is FormData) request.data = data.clone();
     try {
       handler.resolve(await _dio.fetch<dynamic>(request));
     } on DioException catch (e) {

@@ -166,6 +166,43 @@ void main() {
     expect(backend.calls('/auth/refresh'), hasLength(1));
   });
 
+  test(
+    'a file upload is sent again after the refresh (fresh FormData)',
+    () async {
+      // A FormData can be sent only once; without a copy the repeat would fail
+      // with "already finalized" and the upload would be lost.
+      backend.on(
+        'POST',
+        '/patients/p1/documents',
+        (r) => bearer(r) == 'access-2'
+            ? const FakeResponse(201, {'ok': true})
+            : FakeResponse.error(401, 'invalid_token'),
+      );
+      backend.on(
+        'POST',
+        '/auth/refresh',
+        (_) => FakeResponse(200, tokensJson('access-2', 'refresh-2')),
+      );
+      final form = FormData.fromMap({
+        'title': 'Report',
+        'file': MultipartFile.fromBytes([37, 80, 68, 70], filename: 'r.pdf'),
+      });
+
+      final response = await dio.post<Map<String, dynamic>>(
+        '/patients/p1/documents',
+        data: form,
+      );
+
+      expect(response.data, {'ok': true});
+      final calls = backend.calls('/patients/p1/documents');
+      expect(calls, hasLength(2));
+      final resent = calls.last.data as FormData;
+      expect(resent, isNot(same(form)));
+      expect(resent.fields.single.value, 'Report');
+      expect(resent.files.single.value.filename, 'r.pdf');
+    },
+  );
+
   test('401 from login does not trigger a refresh', () async {
     backend.on(
       'POST',

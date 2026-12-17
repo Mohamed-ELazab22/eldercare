@@ -14,6 +14,7 @@ Future<void> pumpApp(
   WidgetTester tester, {
   required FakeBackend backend,
   MemoryTokenStorage? storage,
+  FakeDocumentFiles? documentFiles,
   List<Override> overrides = const [],
   double textScale = 1.0,
 }) async {
@@ -26,7 +27,11 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...fakeServer(backend, storage ?? MemoryTokenStorage()),
+        ...fakeServer(
+          backend,
+          storage ?? MemoryTokenStorage(),
+          documentFiles: documentFiles,
+        ),
         ...overrides,
       ],
       child: const ElderCareApp(),

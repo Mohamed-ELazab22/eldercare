@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
+import 'package:eldercare/features/records/document_files.dart';
+import 'package:eldercare/features/records/records_models.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-/// One fake HTTP answer.
+/// One fake HTTP answer. A [Uint8List] body is sent as raw bytes (a file
+/// download); any other body is sent as JSON.
 class FakeResponse {
   const FakeResponse(this.status, [this.body]);
   final int status;
@@ -46,10 +50,22 @@ class FakeBackend implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    // Read the body as a real server would (upload progress, file closed).
+    await requestStream?.drain<void>();
     final handler = _handlers['${options.method} ${options.path}'];
     final response = handler == null
         ? FakeResponse.error(404, 'not_found')
         : await handler(options);
+    final body = response.body;
+    if (body is Uint8List) {
+      return ResponseBody.fromBytes(
+        body,
+        response.status,
+        headers: {
+          Headers.contentTypeHeader: ['application/octet-stream'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       response.body == null ? '' : jsonEncode(response.body),
       response.status,
@@ -78,10 +94,82 @@ class MemoryTokenStorage implements TokenStorage {
   Future<void> clear() async => session = null;
 }
 
+/// Document files for widget tests. Only synchronous file calls are used:
+/// asynchronous file work started on a widget test's fake clock never
+/// finishes. "Opening" only records the call.
+class FakeDocumentFiles implements DocumentFiles {
+  FakeDocumentFiles() : _root = Directory.systemTemp.createTempSync('docs');
+
+  final Directory _root;
+  final opened = <({String path, String mimeType})>[];
+  var cleared = 0;
+
+  /// What [open] answers: false means no viewer app on the phone.
+  var viewerAvailable = true;
+
+  Directory get _folder => Directory('${_root.path}/documents');
+
+  @override
+  Future<Directory> folder() async => _folder..createSync(recursive: true);
+
+  @override
+  Future<void> clearAll() async {
+    cleared++;
+    if (_folder.existsSync()) _folder.deleteSync(recursive: true);
+  }
+
+  @override
+  Future<String> save(MedicalDocument document, Uint8List bytes) async {
+    _folder.createSync(recursive: true);
+    final file = File('${_folder.path}/${document.id}.${document.extension}')
+      ..writeAsBytesSync(bytes);
+    return file.path;
+  }
+
+  @override
+  Future<bool> open(String path, String mimeType) async {
+    opened.add((path: path, mimeType: mimeType));
+    return viewerAvailable;
+  }
+
+  /// What the next [pick] returns (null: the user cancelled).
+  PickedDocument? nextPick;
+  var pickedCleared = 0;
+  final _pickedBytes = <String, List<int>>{};
+
+  /// Makes the next [pick] return [name]. [sizeBytes] may claim a larger size
+  /// than [bytes] (to test the size check without a 10 MB file).
+  PickedDocument pickFile(String name, {List<int>? bytes, int? sizeBytes}) {
+    final content = bytes ?? [37, 80, 68, 70, 45]; // "%PDF-"
+    final path = '${_root.path}/picked/$name';
+    _pickedBytes[path] = content;
+    return nextPick = PickedDocument(
+      path: path,
+      name: name,
+      sizeBytes: sizeBytes ?? content.length,
+    );
+  }
+
+  @override
+  Future<PickedDocument?> pick() async => nextPick;
+
+  @override
+  Future<MultipartFile> multipartFor(PickedDocument file) async =>
+      MultipartFile.fromBytes(_pickedBytes[file.path]!, filename: file.name);
+
+  @override
+  Future<void> clearPicked() async => pickedCleared++;
+}
+
 /// Provider overrides that point the whole app at [backend] and [storage].
-List<Override> fakeServer(FakeBackend backend, TokenStorage storage) => [
+List<Override> fakeServer(
+  FakeBackend backend,
+  TokenStorage storage, {
+  DocumentFiles? documentFiles,
+}) => [
   httpAdapterProvider.overrideWithValue(backend),
   tokenStorageProvider.overrideWithValue(storage),
+  documentFilesProvider.overrideWithValue(documentFiles ?? FakeDocumentFiles()),
 ];
 
 Map<String, dynamic> userJson(UserRole role, {String id = 'u1'}) => {

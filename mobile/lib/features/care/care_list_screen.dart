@@ -223,6 +223,19 @@ class _RelationshipCardState extends ConsumerState<_RelationshipCard> {
               Text(l10n.sharedByPatient, style: textTheme.titleMedium),
               const SizedBox(height: 8),
               ScopeChips(widget.relationship.scopes),
+              if (widget.relationship.active) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton.icon(
+                    key: Key('open-patient-$_id'),
+                    onPressed: () =>
+                        context.push('/doctor/patients/${person.userId}'),
+                    icon: const Icon(Icons.folder_shared_outlined),
+                    label: Text(l10n.openPatientRecords),
+                  ),
+                ),
+              ],
             ],
             const SizedBox(height: 12),
             Align(

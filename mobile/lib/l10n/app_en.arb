@@ -153,6 +153,24 @@
   "errorTooManyInvitations": "You already have 5 open invitations. Cancel one first.",
   "errorRelationshipEnded": "This care relationship has ended.",
   "errorInvitationNotOpen": "This invitation is no longer open.",
+  "errorRecordNotFound": "This entry no longer exists.",
+  "errorNotRecorder": "Only the person who added this entry can change it.",
+  "errorDateInFuture": "The date cannot be in the future.",
+  "errorVitalOutOfRange": "Enter a value between {min} and {max}.",
+  "@errorVitalOutOfRange": {
+    "placeholders": {
+      "min": {"type": "String"},
+      "max": {"type": "String"}
+    }
+  },
+  "errorVitalValueInvalid": "This value is not valid. Check it and try again.",
+  "errorMeasuredInFuture": "The measurement time cannot be in the future.",
+  "errorFileTooLarge": "The file is larger than 10 MB. Choose a smaller file.",
+  "errorFileEmpty": "The file is empty.",
+  "errorUnsupportedFileType": "Only PDF, JPEG and PNG files can be uploaded.",
+  "errorDocumentLimitReached": "This record already has 50 documents. Delete one first.",
+  "errorFileUnavailable": "The file cannot be opened right now. Try again later.",
+  "errorNoViewer": "No app on this phone can open this file.",
   "careTeamTitle": "My care team",
   "myPatientsTitle": "My patients",
   "inviteDoctor": "Invite a doctor",
@@ -229,5 +247,147 @@
         "type": "int"
       }
     }
-  }
+  },
+  "myRecordsTitle": "My records",
+  "sectionHistory": "Medical history",
+  "sectionDiagnoses": "Diagnoses",
+  "sectionAllergies": "Allergies",
+  "notSharedByPatient": "Not shared by the patient",
+  "recordedByYou": "Added by you",
+  "recordedByPatient": "Added by the patient",
+  "recordedByDoctor": "Added by {name} (doctor)",
+  "@recordedByDoctor": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "edit": "Edit",
+  "addHistory": "Add to history",
+  "historyEmpty": "No medical history recorded yet.",
+  "historyChronic": "Chronic condition",
+  "historyPrevious": "Previous condition",
+  "historySurgery": "Surgery",
+  "historySince": "Since {date}",
+  "@historySince": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "fieldHistoryType": "Type",
+  "fieldDescription": "Description",
+  "fieldOnsetDate": "Start date (optional)",
+  "addDiagnosis": "Add diagnosis",
+  "diagnosesEmpty": "No diagnoses recorded yet.",
+  "diagnosesEmptyPatient": "No diagnoses yet. Diagnoses are added by your doctor.",
+  "diagnosedOn": "Diagnosed on {date}",
+  "@diagnosedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "fieldDiagnosis": "Diagnosis",
+  "fieldDiagnosedOn": "Date of diagnosis",
+  "fieldNotes": "Notes (optional)",
+  "addAllergy": "Add allergy",
+  "allergiesEmpty": "No allergies recorded yet.",
+  "allergiesEmptyPatient": "No allergies recorded yet. Allergies are added by your doctor.",
+  "allergyReaction": "Reaction: {reaction}",
+  "@allergyReaction": {
+    "placeholders": {
+      "reaction": {"type": "String"}
+    }
+  },
+  "allergySeverity": "Severity: {severity}",
+  "@allergySeverity": {
+    "placeholders": {
+      "severity": {"type": "String"}
+    }
+  },
+  "fieldAllergen": "Allergen",
+  "fieldReaction": "Reaction",
+  "fieldSeverity": "Severity",
+  "severityMild": "Mild",
+  "severityModerate": "Moderate",
+  "severitySevere": "Severe",
+  "validationMaxLength": "Use at most {max} characters.",
+  "@validationMaxLength": {
+    "placeholders": {
+      "max": {"type": "int"}
+    }
+  },
+  "sectionVitals": "Vital signs",
+  "vitalBloodPressure": "Blood pressure",
+  "vitalHeartRate": "Heart rate",
+  "vitalTemperature": "Temperature",
+  "vitalOxygen": "Oxygen saturation",
+  "vitalWeight": "Weight",
+  "unitMmHg": "mmHg",
+  "unitBpm": "beats/min",
+  "unitCelsius": "°C",
+  "unitPercent": "%",
+  "unitKg": "kg",
+  "period7": "7 days",
+  "period30": "30 days",
+  "period90": "90 days",
+  "addReading": "Add reading",
+  "readingsTitle": "Readings",
+  "vitalsEmpty": "No readings in this period.",
+  "chartSummary": "Chart of {count} readings over the last {days} days. All values are listed below.",
+  "@chartSummary": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "days": {"type": "int"}
+    }
+  },
+  "moreReadings": "Showing the latest {shown} of {total} readings.",
+  "@moreReadings": {
+    "placeholders": {
+      "shown": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "systolicLabel": "Systolic (upper number)",
+  "diastolicLabel": "Diastolic (lower number)",
+  "fieldVitalType": "Vital sign",
+  "fieldMeasuredAt": "Measured at",
+  "validationNumber": "Enter a number.",
+  "validationWholeNumber": "Enter a whole number.",
+  "validationOneDecimal": "Use at most one decimal place.",
+  "validationSystolicHigher": "The upper number must be higher than the lower number.",
+  "deleteReading": "Delete reading",
+  "deleteReadingConfirm": "Delete this reading? This cannot be undone.",
+  "delete": "Delete",
+  "readingDeleted": "Reading deleted",
+  "sectionDocuments": "Documents",
+  "uploadDocument": "Upload document",
+  "documentsHint": "PDF, JPEG or PNG, up to 10 MB each; at most 50 documents.",
+  "documentsEmpty": "No documents yet.",
+  "openDocument": "Open",
+  "openingDocument": "Opening…",
+  "deleteDocumentConfirm": "Delete \"{title}\"? The file is removed permanently.",
+  "@deleteDocumentConfirm": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "documentDeleted": "Document deleted",
+  "documentUploaded": "Document uploaded",
+  "fieldDocumentTitle": "Title",
+  "selectedFile": "Selected file: {name} ({size})",
+  "@selectedFile": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "size": {"type": "String"}
+    }
+  },
+  "uploadButton": "Upload",
+  "uploadProgress": "Uploading… {percent}%",
+  "@uploadProgress": {
+    "placeholders": {
+      "percent": {"type": "int"}
+    }
+  },
+  "patientTitle": "Patient",
+  "patientNoAccess": "You are no longer connected to this patient.",
+  "openPatientRecords": "Open medical records"
 }

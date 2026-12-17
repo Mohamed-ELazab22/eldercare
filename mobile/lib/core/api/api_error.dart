@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 /// A failed API call, read from the backend's standard error format:
@@ -21,7 +23,7 @@ class ApiError implements Exception {
   factory ApiError.fromDio(DioException e) {
     final response = e.response;
     if (response == null) return const ApiError(network);
-    final body = response.data;
+    final body = _decoded(response.data);
     if (body is Map && body['error'] is Map) {
       final error = body['error'] as Map;
       final details = error['details'];
@@ -32,6 +34,17 @@ class ApiError implements Exception {
       );
     }
     return ApiError(unknown, statusCode: response.statusCode);
+  }
+
+  /// A file download asks for raw bytes, so an error answer arrives as bytes
+  /// too; read them as the JSON error body.
+  static Object? _decoded(Object? data) {
+    if (data is! List<int>) return data;
+    try {
+      return jsonDecode(utf8.decode(data));
+    } on FormatException {
+      return null;
+    }
   }
 
   /// For a 422 validation error: the names of the fields that were rejected,

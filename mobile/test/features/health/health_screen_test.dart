@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:eldercare/app.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
 import 'package:eldercare/features/health/health_repository.dart';
+import 'package:eldercare/features/records/document_files.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,7 @@ Future<FakeHealthRepository> pumpApp(
       overrides: [
         healthRepositoryProvider.overrideWithValue(fake),
         tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+        documentFilesProvider.overrideWithValue(FakeDocumentFiles()),
       ],
       child: const ElderCareApp(),
     ),
