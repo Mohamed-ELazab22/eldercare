@@ -17,7 +17,9 @@ scripts/            helper scripts (seed, import, backup/restore)
 
 - Python 3.12+
 - PostgreSQL 17 (local installation; Docker is optional, see `docker-compose.yml`)
-- Flutter stable (3.50.x) with the Android SDK and an emulator or Android phone
+- Flutter stable (3.50.x) with the Android SDK and an emulator or Android phone. The app compiles
+  against Android API 37 (needed by the notifications package), so install SDK Platform 37 in the
+  Android SDK Manager; the phone itself can run an older Android version.
 
 ## Setup (Windows PowerShell; macOS/Linux commands are similar)
 
@@ -201,6 +203,27 @@ Trying the app (backend running, demo users seeded):
    over 10 MB before sending) and opens it in the phone's viewer.
 8. As `doctor1` with an active relationship: **My patients** → **Open medical records**. Only the
    sections the patient shares can be opened; the others show "Not shared by the patient".
+9. Medications (M4; run `python -m app.seed_medications` first for synthetic data): as `patient1`,
+   the home lists **Today's medications**. **Taken** or **Skipped** is sent after a 5-second
+   **Undo** period (at once if the app goes to the background); a saved answer cannot be changed.
+   **Remind me later** sets one more reminder in 15 minutes. **My medications** shows the
+   doctor's medications and the patient's own reminders in separate sections; a reminder is
+   never presented as a prescription. **Adherence history** counts Taken, Skipped and
+   Not recorded (no answer was saved, which does not mean the dose was missed).
+10. As `doctor1` with the `medications` scope shared: **Open medical records** → **Medications**.
+    The doctor adds medications and can change or stop only their own; reminders the patient
+    chose to share are labelled "Patient-reported, unverified". The adherence summary is below.
+
+Medication reminders on the phone (M4):
+
+- Reminders are local notifications for the next 72 hours (at most 50), refreshed when the app
+  opens, comes back to the foreground, or a medication or reminder changes. Open the app at least
+  once every three days to keep them coming. Logging out cancels them all.
+- The notification text is always generic ("Time for your medication"); it never shows a
+  medication name. Times follow the time zone in the patient's profile; the home warns when the
+  phone's time zone gives different clock times.
+- Android 13+ asks for permission to show notifications. Without "Alarms & reminders" access a
+  reminder may arrive a few minutes late; the home explains how to allow it.
 
 Downloaded documents are kept in the app's private cache only while they are being viewed; the
 cache is cleared on logout, on deactivation, when the session ends and when the app starts. A
