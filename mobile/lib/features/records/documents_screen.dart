@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,15 +18,6 @@ String formatBytes(int bytes) {
   if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
-
-/// Keeps a left-to-right piece such as "643 B" or "PDF" in one block inside
-/// Arabic text. Without it the number, unit and dots get reordered on screen.
-/// Uses the Unicode marks LRI (U+2066) ... PDI (U+2069).
-String ltrPart(String value) => '\u2066$value\u2069';
-
-/// Like [ltrPart] but the piece picks its own direction from its first
-/// letter, for a file name that may be Arabic or English. FSI (U+2068).
-String isolatedPart(String value) => '\u2068$value\u2069';
 
 /// Why a picked file cannot be uploaded, checked on the phone before sending
 /// (FR-024). The server refuses an oversized file at once, and the phone

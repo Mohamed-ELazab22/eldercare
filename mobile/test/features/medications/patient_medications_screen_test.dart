@@ -328,7 +328,7 @@ void main() {
       'reason': 'Side effects',
     });
     expect(find.text('Medication stopped'), findsOneWidget);
-    expect(find.text('Reason: Side effects'), findsOneWidget);
+    expect(find.text('Reason: \u2068Side effects\u2069'), findsOneWidget);
     expect(find.byKey(const Key('stop-medication-m1')), findsNothing);
   });
 

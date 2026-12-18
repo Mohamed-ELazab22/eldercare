@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../core/widgets/common.dart';
@@ -300,7 +301,7 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
+            UserText(
               widget.medication.enteredName,
               style: Theme.of(context).textTheme.titleMedium,
             ),
@@ -466,7 +467,7 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
                 ),
                 IconLine(icon: Icons.info_outline, text: l10n.nameSavedAsTyped),
               ] else ...[
-                Text(
+                UserText(
                   original.enteredName,
                   key: const Key('medication-name-fixed'),
                   style: Theme.of(context).textTheme.titleLarge,

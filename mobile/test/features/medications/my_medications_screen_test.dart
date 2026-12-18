@@ -95,7 +95,7 @@ void main() {
     expect(findTime('8:00 AM · 8:00 PM'), findsNWidgets(2));
     expect(find.text('Every day · From Dec 1, 2026'), findsWidgets);
     expect(find.text('Stopped on Dec 10, 2026'), findsOneWidget);
-    expect(find.text('Reason: Replaced'), findsOneWidget);
+    expect(find.text('Reason: \u2068Replaced\u2069'), findsOneWidget);
 
     await scrollTo(tester, find.byKey(const Key('reminder-r2')));
     expect(find.text('My reminders (not prescriptions)'), findsOneWidget);

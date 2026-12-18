@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart' show formatDate;
@@ -53,12 +54,20 @@ class IconLine extends StatelessWidget {
     required this.text,
     this.color = AppColors.darkText,
     this.bold = false,
+    this.typed = false,
   });
 
   final IconData icon;
   final String text;
+
+  /// True when [text] was typed by a person (a dosage or a note), so it is
+  /// laid out in its own direction. See [UserText].
+  final bool typed;
   final Color color;
   final bool bold;
+
+  TextStyle get _style =>
+      TextStyle(color: color, fontWeight: bold ? FontWeight.w600 : null);
 
   @override
   Widget build(BuildContext context) {
@@ -70,13 +79,9 @@ class IconLine extends StatelessWidget {
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: color,
-                fontWeight: bold ? FontWeight.w600 : null,
-              ),
-            ),
+            child: typed
+                ? UserText(text, style: _style)
+                : Text(text, style: _style),
           ),
         ],
       ),
@@ -176,7 +181,7 @@ class MedicationCard extends StatelessWidget {
                 const Icon(prescribedIcon, color: AppColors.forestGreen),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: UserText(
                     medication.enteredName,
                     style: textTheme.titleMedium,
                   ),
@@ -202,13 +207,20 @@ class MedicationCard extends StatelessWidget {
             if (medication.stoppedReason != null)
               IconLine(
                 icon: Icons.notes,
-                text: l10n.stopReasonLabel(medication.stoppedReason!),
+                text: l10n.stopReasonLabel(
+                  isolatedPart(medication.stoppedReason!),
+                ),
               ),
-            IconLine(icon: Icons.medication_outlined, text: medication.dosage),
+            IconLine(
+              icon: Icons.medication_outlined,
+              text: medication.dosage,
+              typed: true,
+            ),
             if (medication.instructions != null)
               IconLine(
                 icon: Icons.info_outline,
                 text: medication.instructions!,
+                typed: true,
               ),
             ScheduleText(schedule: medication.schedule),
             IconLine(
@@ -255,7 +267,7 @@ class ReminderCard extends StatelessWidget {
                   const Icon(reminderIcon, color: AppColors.forestGreen),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: UserText(
                       reminder.medicationName,
                       style: textTheme.titleMedium,
                     ),
@@ -274,6 +286,7 @@ class ReminderCard extends StatelessWidget {
                 IconLine(
                   icon: Icons.medication_outlined,
                   text: reminder.dosageNote!,
+                  typed: true,
                 ),
               ScheduleText(schedule: reminder.schedule),
               if (!forDoctor)

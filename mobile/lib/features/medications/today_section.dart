@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../core/time/time_zones.dart';
@@ -146,11 +147,12 @@ class OccurrenceTile extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      UserText(
                         occurrence.medicationName,
                         style: textTheme.titleMedium,
                       ),
-                      if (occurrence.dosage != null) Text(occurrence.dosage!),
+                      if (occurrence.dosage != null)
+                        UserText(occurrence.dosage!),
                       // Where the dose comes from: an icon and words, so a
                       // reminder is never taken for a prescription (BR-006).
                       occurrence.isPrescribed
