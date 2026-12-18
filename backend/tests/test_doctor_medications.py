@@ -225,3 +225,18 @@ def test_doctor_without_the_medications_scope_is_refused(
     assert response.status_code == 403
     [row] = denials(audit_session, doctor.user.id)
     assert (row.details["reason"], row.details["scope"]) == ("scope_not_granted", "medications")
+
+
+@pytest.mark.parametrize("path", ["/medications", "/personal-reminders", "/adherence"])
+def test_no_data_when_the_read_cannot_be_audited(care, medication, monkeypatch, path):
+    """BR-015 for medications: the audit row is saved before the data is returned."""
+    from app.modules.medications import common
+
+    def broken_record(*args, **kwargs):
+        raise RuntimeError("audit storage unavailable")
+
+    monkeypatch.setattr(common.audit, "record", broken_record)
+    response = care.call(care.doctor, "GET", path)
+
+    assert response.status_code == 500
+    assert "items" not in response.text and "Synthetic" not in response.text
