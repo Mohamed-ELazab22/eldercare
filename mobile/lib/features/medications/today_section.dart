@@ -1,0 +1,324 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/error_messages.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/time/clock.dart';
+import '../../core/time/time_zones.dart';
+import '../../core/widgets/common.dart';
+import '../../l10n/app_localizations.dart';
+import 'answer_controller.dart';
+import 'medication_widgets.dart';
+import 'medications_models.dart';
+import 'today_provider.dart';
+
+/// "8:00 AM" for an instant, in [zone].
+String formatInstantTime(BuildContext context, DateTime instant, String zone) =>
+    DateFormat.jm(Localizations.localeOf(context).toLanguageTag())
+        .format(inZone(instant, zone));
+
+/// The patient's doses for today on the Home screen (FR-032, FR-034), with
+/// large Taken / Skipped buttons for every dose that can be answered now.
+class TodaySection extends ConsumerWidget {
+  const TodaySection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final today = ref.watch(todayOccurrencesProvider);
+    // Once the reloaded list arrives, saved answers come from the server.
+    ref.listen(todayOccurrencesProvider, (_, next) {
+      if (next is AsyncData) {
+        ref.read(answerControllerProvider.notifier).forgetSaved();
+      }
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.todayTitle,
+            key: const Key('today-title'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Keeps showing the old list while it reloads after an answer.
+        ...switch (today) {
+          AsyncValue(:final value?) when value.items.isEmpty => [
+            EmptyState(
+              icon: Icons.check_circle_outline,
+              message: l10n.todayEmpty,
+            ),
+          ],
+          AsyncValue(:final value?) => [
+            for (final occurrence in value.items)
+              OccurrenceTile(
+                key: Key('occurrence-${occurrence.key}'),
+                occurrence: occurrence,
+                list: value,
+              ),
+          ],
+          AsyncError(:final error) => [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ErrorMessage(errorMessage(l10n, error)),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: OutlinedButton.icon(
+                        key: const Key('today-retry'),
+                        onPressed: () =>
+                            ref.invalidate(todayOccurrencesProvider),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(l10n.retry),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          _ => [
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
+        },
+      ],
+    );
+  }
+}
+
+/// One dose: time, name, where it comes from, and its state or buttons.
+class OccurrenceTile extends ConsumerWidget {
+  const OccurrenceTile({
+    super.key,
+    required this.occurrence,
+    required this.list,
+  });
+
+  final Occurrence occurrence;
+  final TodayList list;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final zone = list.timezone;
+    final pending = ref.watch(
+      answerControllerProvider.select((m) => m[occurrence.key]),
+    );
+    final now = ref.watch(clockProvider)();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatInstantTime(context, occurrence.scheduledAt, zone),
+                      style: textTheme.titleLarge,
+                    ),
+                    if (!list.isToday(occurrence))
+                      Text(l10n.yesterday, style: textTheme.bodyMedium),
+                  ],
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        occurrence.medicationName,
+                        style: textTheme.titleMedium,
+                      ),
+                      if (occurrence.dosage != null) Text(occurrence.dosage!),
+                      // Where the dose comes from: an icon and words, so a
+                      // reminder is never taken for a prescription (BR-006).
+                      occurrence.isPrescribed
+                          ? IconLine(
+                              icon: prescribedIcon,
+                              text: l10n.labelFromDoctor,
+                            )
+                          : IconLine(
+                              icon: reminderIcon,
+                              text: l10n.labelYourReminder,
+                            ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ..._state(context, ref, l10n, pending, now),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _state(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    PendingAnswer? pending,
+    DateTime now,
+  ) {
+    final controller = ref.read(answerControllerProvider.notifier);
+    final zone = list.timezone;
+    final stoppedNote = occurrence.sourceState == SourceState.stopped
+        ? [IconLine(icon: Icons.block, text: l10n.statusMedicationStopped)]
+        : const <Widget>[];
+
+    // The server's answer wins over anything the phone is still holding.
+    switch (occurrence.status) {
+      case OccurrenceStatus.taken:
+        return [
+          IconLine(
+            icon: Icons.check_circle,
+            color: AppColors.statusOk,
+            bold: true,
+            text: l10n.statusTakenAt(
+              formatInstantTime(context, occurrence.respondedAt!, zone),
+            ),
+          ),
+        ];
+      case OccurrenceStatus.skipped:
+        return [
+          IconLine(icon: Icons.remove_circle_outline, text: l10n.statusSkipped),
+        ];
+      case OccurrenceStatus.notRecorded:
+        return [
+          IconLine(
+            icon: Icons.help_outline,
+            bold: true,
+            text: l10n.statusNotRecorded,
+          ),
+          IconLine(icon: Icons.info_outline, text: l10n.notRecordedHint),
+        ];
+      case OccurrenceStatus.due:
+        break;
+    }
+
+    if (pending != null) {
+      final label = pending.response == AnswerResponse.taken
+          ? l10n.buttonTaken
+          : l10n.buttonSkipped;
+      return switch (pending.stage) {
+        PendingStage.waiting => [
+          IconLine(
+            icon: pending.response == AnswerResponse.taken
+                ? Icons.check_circle
+                : Icons.remove_circle_outline,
+            bold: true,
+            text: label,
+          ),
+          IconLine(icon: Icons.timer_outlined, text: l10n.pendingHint),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 56,
+            child: OutlinedButton.icon(
+              key: Key('undo-${occurrence.key}'),
+              onPressed: () => controller.undo(occurrence.key),
+              icon: const Icon(Icons.undo),
+              label: Text(l10n.undo, style: const TextStyle(fontSize: 18)),
+            ),
+          ),
+        ],
+        PendingStage.sending => [
+          IconLine(icon: Icons.cloud_upload_outlined, text: l10n.answerSending),
+        ],
+        PendingStage.saved => [
+          IconLine(
+            icon: pending.response == AnswerResponse.taken
+                ? Icons.check_circle
+                : Icons.remove_circle_outline,
+            color: AppColors.statusOk,
+            bold: true,
+            text: '$label · ${l10n.saved}',
+          ),
+        ],
+        PendingStage.failed => [
+          ErrorMessage(l10n.answerNotSaved(errorMessage(l10n, pending.error!))),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              key: Key('retry-${occurrence.key}'),
+              onPressed: () => controller.retry(occurrence.key),
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.retry, style: const TextStyle(fontSize: 18)),
+            ),
+          ),
+        ],
+      };
+    }
+
+    if (occurrence.sourceState == SourceState.deleted) {
+      return [
+        IconLine(icon: Icons.delete_outline, text: l10n.statusReminderDeleted),
+      ];
+    }
+    if (!occurrence.canAnswerAt(now)) {
+      return [
+        ...stoppedNote,
+        IconLine(icon: Icons.schedule, text: l10n.statusUpcoming),
+      ];
+    }
+    return [
+      ...stoppedNote,
+      Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 56,
+              child: FilledButton.icon(
+                key: Key('taken-${occurrence.key}'),
+                onPressed: () =>
+                    controller.answer(occurrence, AnswerResponse.taken),
+                icon: const Icon(Icons.check),
+                label: Text(
+                  l10n.buttonTaken,
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SizedBox(
+              height: 56,
+              child: OutlinedButton.icon(
+                key: Key('skipped-${occurrence.key}'),
+                onPressed: () =>
+                    controller.answer(occurrence, AnswerResponse.skipped),
+                icon: const Icon(Icons.close),
+                label: Text(
+                  l10n.buttonSkipped,
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+}

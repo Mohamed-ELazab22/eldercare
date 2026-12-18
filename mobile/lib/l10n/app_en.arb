@@ -478,5 +478,52 @@
   "shareWithDoctorsHint": "Doctors you allowed to see your medications will see this reminder and your answers, marked \"patient-reported, unverified\".",
   "deleteReminder": "Delete reminder",
   "deleteReminderConfirm": "Delete this reminder? Its future reminders stop. Answers you already recorded are kept.",
-  "reminderDeleted": "Reminder deleted"
+  "reminderDeleted": "Reminder deleted",
+  "todayTitle": "Today's medications",
+  "todayEmpty": "Nothing to take today.",
+  "buttonTaken": "Taken",
+  "buttonSkipped": "Skipped",
+  "statusTakenAt": "Taken at {time}",
+  "@statusTakenAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "statusSkipped": "Marked as skipped",
+  "statusNotRecorded": "Not recorded",
+  "notRecordedHint": "No answer was recorded in the app. This does not mean the dose was missed.",
+  "statusUpcoming": "Upcoming",
+  "statusReminderDeleted": "This reminder was deleted.",
+  "statusMedicationStopped": "Your doctor stopped this medication.",
+  "labelFromDoctor": "From your doctor",
+  "labelYourReminder": "Your reminder (not a prescription)",
+  "yesterday": "Yesterday",
+  "pendingHint": "Saving in a few seconds. Tap Undo to cancel.",
+  "undo": "Undo",
+  "answerSending": "Saving…",
+  "answerNotSaved": "Not saved: {message}",
+  "@answerNotSaved": {
+    "placeholders": {
+      "message": {"type": "String"}
+    }
+  },
+  "adherenceTitle": "Adherence history",
+  "last7Days": "Last 7 days",
+  "last30Days": "Last 30 days",
+  "countTaken": "Taken",
+  "countSkipped": "Skipped",
+  "countNotRecorded": "Not recorded",
+  "countStillOpen": "Still open",
+  "adherenceBySource": "By medication",
+  "adherenceAllDoses": "Every dose",
+  "adherenceEmpty": "No doses in this period.",
+  "sourceDeleted": "Deleted",
+  "adherenceCountsLine": "Taken {taken} · Skipped {skipped} · Not recorded {notRecorded}",
+  "@adherenceCountsLine": {
+    "placeholders": {
+      "taken": {"type": "int"},
+      "skipped": {"type": "int"},
+      "notRecorded": {"type": "int"}
+    }
+  }
 }

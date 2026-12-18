@@ -1,0 +1,76 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_error.dart';
+import '../../core/time/clock.dart';
+import '../../core/time/time_zones.dart';
+import '../auth/auth_controller.dart';
+import 'medications_models.dart';
+import 'medications_repository.dart';
+
+/// The patient's doses for the Home screen.
+class TodayList {
+  const TodayList({
+    required this.items,
+    required this.timezone,
+    required this.today,
+  });
+
+  /// In time order: yesterday's doses that can still be answered, then
+  /// today's doses.
+  final List<Occurrence> items;
+
+  /// The profile time zone the server used.
+  final String timezone;
+
+  /// Today's date in [timezone].
+  final DateTime today;
+
+  /// Whether [occurrence] falls on [today] in the profile zone (otherwise it
+  /// is from yesterday).
+  bool isToday(Occurrence occurrence) {
+    final local = inZone(occurrence.scheduledAt, timezone);
+    return local.year == today.year &&
+        local.month == today.month &&
+        local.day == today.day;
+  }
+}
+
+/// Today's doses in the patient's profile time zone, plus yesterday's doses
+/// that are still inside their answer window (24 hours after the dose).
+///
+/// Asks the server for a little more than a day on each side (the zone is
+/// known only from the answer), then keeps the right local dates.
+final todayOccurrencesProvider = FutureProvider.autoDispose<TodayList>((
+  ref,
+) async {
+  if (ref.watch(authControllerProvider) is! SignedIn) {
+    throw const ApiError('not_authenticated');
+  }
+  final now = ref.read(clockProvider)().toUtc();
+  final list = await ref
+      .watch(medicationsRepositoryProvider)
+      .occurrences(
+        now.subtract(const Duration(hours: 38)),
+        now.add(const Duration(hours: 38)),
+      );
+  final local = inZone(now, list.timezone);
+  final today = DateTime(local.year, local.month, local.day);
+  final yesterday = DateTime(today.year, today.month, today.day - 1);
+  bool onDate(Occurrence o, DateTime date) {
+    final at = inZone(o.scheduledAt, list.timezone);
+    return at.year == date.year && at.month == date.month && at.day == date.day;
+  }
+
+  return TodayList(
+    items: [
+      for (final o in list.items)
+        if (onDate(o, today) ||
+            (onDate(o, yesterday) &&
+                o.status == OccurrenceStatus.due &&
+                o.canAnswerAt(now)))
+          o,
+    ],
+    timezone: list.timezone,
+    today: today,
+  );
+}, retry: (_, _) => null);

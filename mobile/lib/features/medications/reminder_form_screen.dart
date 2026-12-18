@@ -203,9 +203,7 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
                 today: today,
                 zone: zone,
                 now: _now,
-                errorText: _triedToSave
-                    ? _scheduleProblem(l10n, today)
-                    : null,
+                errorText: _triedToSave ? _scheduleProblem(l10n, today) : null,
                 onChanged: (s) => setState(() => _schedule = s),
               ),
               const SizedBox(height: 16),

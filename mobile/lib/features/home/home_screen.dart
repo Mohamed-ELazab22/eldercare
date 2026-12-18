@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
+import '../medications/today_section.dart';
 import '../profile/profile_models.dart';
 import '../profile/profile_repository.dart';
 import '../profile/profile_widgets.dart';
@@ -79,18 +80,31 @@ class HomeScreen extends ConsumerWidget {
               const ProfileIncompleteNotice(),
               const SizedBox(height: 16),
             ],
-            EmptyState(
-              icon: switch (role) {
-                UserRole.patient => Icons.medication_outlined,
-                UserRole.doctor => Icons.groups_outlined,
-                UserRole.physiotherapist => Icons.accessibility_new,
-              },
-              message: switch (role) {
-                UserRole.patient => l10n.patientHomeEmpty,
-                UserRole.doctor => l10n.doctorHomeEmpty,
-                UserRole.physiotherapist => l10n.physiotherapistHomeEmpty,
-              },
-            ),
+            // M4: the patient's home shows today's doses.
+            if (role == UserRole.patient) ...[
+              const TodaySection(),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const Key('open-adherence'),
+                  onPressed: () => context.push('/patient/adherence'),
+                  icon: const Icon(Icons.insights_outlined),
+                  label: Text(l10n.adherenceTitle),
+                ),
+              ),
+            ] else
+              EmptyState(
+                icon: switch (role) {
+                  UserRole.patient => Icons.medication_outlined,
+                  UserRole.doctor => Icons.groups_outlined,
+                  UserRole.physiotherapist => Icons.accessibility_new,
+                },
+                message: switch (role) {
+                  UserRole.patient => l10n.patientHomeEmpty,
+                  UserRole.doctor => l10n.doctorHomeEmpty,
+                  UserRole.physiotherapist => l10n.physiotherapistHomeEmpty,
+                },
+              ),
             if (role == UserRole.doctor) ...[
               const SizedBox(height: 24),
               SizedBox(
