@@ -8,6 +8,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
+import '../medications/reminder_setup.dart';
+import '../medications/today_section.dart';
 import '../profile/profile_models.dart';
 import '../profile/profile_repository.dart';
 import '../profile/profile_widgets.dart';
@@ -53,6 +55,8 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            // M4: the dose a tapped notification was for, at the very top.
+            if (role == UserRole.patient) const AskedNowCard(),
             if (profile != null) ...[
               Text(
                 l10n.helloName(profile.fullName),
@@ -79,18 +83,32 @@ class HomeScreen extends ConsumerWidget {
               const ProfileIncompleteNotice(),
               const SizedBox(height: 16),
             ],
-            EmptyState(
-              icon: switch (role) {
-                UserRole.patient => Icons.medication_outlined,
-                UserRole.doctor => Icons.groups_outlined,
-                UserRole.physiotherapist => Icons.accessibility_new,
-              },
-              message: switch (role) {
-                UserRole.patient => l10n.patientHomeEmpty,
-                UserRole.doctor => l10n.doctorHomeEmpty,
-                UserRole.physiotherapist => l10n.physiotherapistHomeEmpty,
-              },
-            ),
+            // M4: the patient's home shows today's doses.
+            if (role == UserRole.patient) ...[
+              const ReminderNotices(),
+              const TodaySection(),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const Key('open-adherence'),
+                  onPressed: () => context.push('/patient/adherence'),
+                  icon: const Icon(Icons.insights_outlined),
+                  label: Text(l10n.adherenceTitle),
+                ),
+              ),
+            ] else
+              EmptyState(
+                icon: switch (role) {
+                  UserRole.patient => Icons.medication_outlined,
+                  UserRole.doctor => Icons.groups_outlined,
+                  UserRole.physiotherapist => Icons.accessibility_new,
+                },
+                message: switch (role) {
+                  UserRole.patient => l10n.patientHomeEmpty,
+                  UserRole.doctor => l10n.doctorHomeEmpty,
+                  UserRole.physiotherapist => l10n.physiotherapistHomeEmpty,
+                },
+              ),
             if (role == UserRole.doctor) ...[
               const SizedBox(height: 24),
               SizedBox(
@@ -124,6 +142,19 @@ class HomeScreen extends ConsumerWidget {
                   icon: const Icon(Icons.medical_services_outlined),
                   label: Text(
                     l10n.careTeamTitle,
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('open-my-medications'),
+                  onPressed: () => context.push('/patient/medications'),
+                  icon: const Icon(Icons.medication_outlined),
+                  label: Text(
+                    l10n.myMedicationsTitle,
                     style: const TextStyle(fontSize: 18),
                   ),
                 ),

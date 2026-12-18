@@ -77,7 +77,7 @@ class RecordsOverview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final section in RecordSection.values)
-          _SectionTile(
+          SectionTile(
             key: Key('section-${section.name}'),
             icon: section.icon,
             label: section.label(l10n),
@@ -91,8 +91,10 @@ class RecordsOverview extends StatelessWidget {
   }
 }
 
-class _SectionTile extends StatelessWidget {
-  const _SectionTile({
+/// One section a viewer can open, or a locked "Not shared by the patient"
+/// tile when [shared] is false. Also used for the medications section (M4).
+class SectionTile extends StatelessWidget {
+  const SectionTile({
     super.key,
     required this.icon,
     required this.label,

@@ -389,5 +389,196 @@
   },
   "patientTitle": "Patient",
   "patientNoAccess": "You are no longer connected to this patient.",
-  "openPatientRecords": "Open medical records"
+  "openPatientRecords": "Open medical records",
+  "errorNotPrescriber": "Only the doctor who prescribed this medication can change it.",
+  "errorMedicationStopped": "This medication has been stopped. Prescribe it again to restart it.",
+  "errorMedicationNotFound": "This medication was not found.",
+  "errorReminderNotFound": "This reminder was not found.",
+  "errorEndDateInPast": "The end date cannot be in the past.",
+  "errorAlreadyAnswered": "This dose already has an answer, and an answer cannot be changed.",
+  "errorOutsideAnswerWindow": "An answer can be recorded from 1 hour before until 24 hours after the dose time.",
+  "errorDoseNotFound": "This dose is no longer in the schedule. Refresh the list.",
+  "myMedicationsTitle": "My medications",
+  "prescribedSectionTitle": "Prescribed by your doctor",
+  "prescribedSectionHint": "Only your doctor can change these.",
+  "remindersSectionTitle": "My reminders (not prescriptions)",
+  "remindersSectionHint": "Reminders you added yourself. No doctor has checked them.",
+  "noPrescribedMedications": "No medications from your doctors yet.",
+  "noPersonalReminders": "You have not added any reminders.",
+  "prescribedBy": "Prescribed by {name}",
+  "@prescribedBy": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "medicationStoppedOn": "Stopped on {date}",
+  "@medicationStoppedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "medicationCompleted": "Completed",
+  "stopReasonLabel": "Reason: {reason}",
+  "@stopReasonLabel": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "scheduleAsNeeded": "As needed (no reminders)",
+  "scheduleEveryDay": "Every day",
+  "scheduleFrom": "From {start}",
+  "@scheduleFrom": {
+    "placeholders": {
+      "start": {"type": "String"}
+    }
+  },
+  "scheduleFromTo": "{start} to {end}",
+  "@scheduleFromTo": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "sharedWithDoctors": "Shared with your doctors",
+  "notSharedWithDoctors": "Only you can see it",
+  "patientReportedUnverified": "Patient-reported, unverified",
+  "medicationStopped": "Stopped",
+  "scheduleKindFixed": "At set times",
+  "scheduleKindAsNeeded": "As needed",
+  "asNeededExplanation": "No reminders are sent for an as-needed medication.",
+  "scheduleTimesLabel": "Reminder times (up to 6)",
+  "addTime": "Add time",
+  "removeTime": "Remove {time}",
+  "@removeTime": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "scheduleDaysLabel": "Days",
+  "startDateLabel": "Start date",
+  "endDateLabel": "End date (optional)",
+  "noEndDate": "No end date",
+  "nextRemindersLabel": "Next reminders",
+  "timesInProfileZone": "Times follow your profile time zone ({zone}).",
+  "@timesInProfileZone": {
+    "placeholders": {
+      "zone": {"type": "String"}
+    }
+  },
+  "noUpcomingReminders": "No reminders are coming with this schedule.",
+  "errorNoTimes": "Add at least one time.",
+  "errorNoDays": "Choose at least one day.",
+  "errorEndBeforeStart": "The end date cannot be before the start date.",
+  "addReminderTitle": "Add reminder",
+  "editReminderTitle": "Edit reminder",
+  "reminderNotPrescriptionNotice": "This is your own reminder. It is not a prescription, and no doctor has checked it.",
+  "fieldMedicationName": "Medication name",
+  "fieldDosageNote": "Dose note (optional)",
+  "shareWithDoctorsLabel": "Share with my doctors",
+  "shareWithDoctorsHint": "Doctors you allowed to see your medications will see this reminder and your answers, marked \"patient-reported, unverified\".",
+  "deleteReminder": "Delete reminder",
+  "deleteReminderConfirm": "Delete this reminder? Its future reminders stop. Answers you already recorded are kept.",
+  "reminderDeleted": "Reminder deleted",
+  "todayTitle": "Today's medications",
+  "todayEmpty": "Nothing to take today.",
+  "buttonTaken": "Taken",
+  "buttonSkipped": "Skipped",
+  "statusTakenAt": "Taken at {time}",
+  "@statusTakenAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "statusSkipped": "Marked as skipped",
+  "statusNotRecorded": "Not recorded",
+  "notRecordedHint": "No answer was recorded in the app. This does not mean the dose was missed.",
+  "statusUpcoming": "Upcoming",
+  "statusReminderDeleted": "This reminder was deleted.",
+  "statusMedicationStopped": "Your doctor stopped this medication.",
+  "labelFromDoctor": "From your doctor",
+  "labelYourReminder": "Your reminder (not a prescription)",
+  "yesterday": "Yesterday",
+  "pendingHint": "Saving in a few seconds. Tap Undo to cancel.",
+  "undo": "Undo",
+  "answerSending": "Saving…",
+  "answerNotSaved": "Not saved: {message}",
+  "@answerNotSaved": {
+    "placeholders": {
+      "message": {"type": "String"}
+    }
+  },
+  "adherenceTitle": "Adherence history",
+  "last7Days": "Last 7 days",
+  "last30Days": "Last 30 days",
+  "countTaken": "Taken",
+  "countSkipped": "Skipped",
+  "countNotRecorded": "Not recorded",
+  "countStillOpen": "Still open",
+  "adherenceBySource": "By medication",
+  "adherenceAllDoses": "Every dose",
+  "adherenceEmpty": "No doses in this period.",
+  "sourceDeleted": "Deleted",
+  "adherenceCountsLine": "Taken {taken} · Skipped {skipped} · Not recorded {notRecorded}",
+  "@adherenceCountsLine": {
+    "placeholders": {
+      "taken": {"type": "String"},
+      "skipped": {"type": "String"},
+      "notRecorded": {"type": "String"}
+    }
+  },
+  "notificationTitle": "Time for your medication",
+  "notificationBody": "Tap to open ElderCare.",
+  "notificationChannelName": "Medication reminders",
+  "notificationChannelDescription": "Reminders at medication times. They never show medication names.",
+  "remindLater": "Remind me later",
+  "remindLaterSet": "We will remind you again at {time}.",
+  "@remindLaterSet": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "notificationPermissionText": "ElderCare needs permission to show notifications so it can remind you at medication times.",
+  "allowNotifications": "Allow notifications",
+  "exactAlarmNotice": "Reminders may come a few minutes late, because exact alarms are not allowed.",
+  "exactAlarmTitle": "Reminders on time",
+  "exactAlarmExplanation": "To remind you exactly at the medication time, Android needs the \"Alarms & reminders\" permission for ElderCare. It is used only for your medication reminders. Without it, reminders still come, but may be a few minutes late.",
+  "openSettings": "Open settings",
+  "reminderHelpTitle": "Help with reminders",
+  "reminderHelpBattery": "Some phones (for example Xiaomi and Redmi) stop apps in the background to save battery. This can delay or block reminders. To prevent it:",
+  "reminderHelpAutostart": "Settings → Apps → ElderCare → Autostart: turn it on.",
+  "reminderHelpBatterySaver": "Settings → Apps → ElderCare → Battery saver: choose \"No restrictions\".",
+  "reminderHelpNotifications": "Keep notifications for ElderCare turned on.",
+  "reminderHelpWindow": "The phone holds reminders for the next 3 days. Open ElderCare at least once every 3 days so reminders continue.",
+  "reminderHelpPrivacy": "Notifications never show medication names. Open the app to see which medication is due.",
+  "timezoneNotice": "Your phone's time zone ({phone}) is different from your profile ({profile}). Medication times follow your profile.",
+  "@timezoneNotice": {
+    "placeholders": {
+      "phone": {"type": "String"},
+      "profile": {"type": "String"}
+    }
+  },
+  "sectionMedications": "Medications",
+  "doctorMedsSectionTitle": "Doctor medications",
+  "doctorMedsSectionHint": "From every doctor of this patient. You can change only the ones you prescribed.",
+  "noDoctorMedications": "No medications yet.",
+  "sharedRemindersTitle": "Patient's own reminders",
+  "sharedRemindersHint": "Shared by the patient. Patient-reported and unverified; not prescriptions.",
+  "noSharedReminders": "The patient shares no reminders.",
+  "addMedication": "Add medication",
+  "editMedication": "Edit medication",
+  "stopMedication": "Stop",
+  "stopMedicationTitle": "Stop this medication?",
+  "stopMedicationText": "Reminders stop from now on. A stopped medication cannot be restarted; add it again if needed.",
+  "fieldStopReason": "Reason (optional)",
+  "medicationStoppedDone": "Medication stopped",
+  "fieldDosage": "Dosage",
+  "fieldInstructions": "Instructions (optional)",
+  "nameCannotChange": "The name cannot be changed. For a different medicine, add a new medication.",
+  "nameSavedAsTyped": "The name is saved as typed; it is not checked against a medication list yet.",
+  "scheduleInPatientZone": "Times are the patient's local times.",
+  "todayGroupNow": "Now",
+  "todayGroupUpcoming": "Upcoming",
+  "todayGroupDone": "Done",
+  "askedNowTitle": "Medication due now",
+  "close": "Close"
 }
