@@ -7,7 +7,8 @@ import '../../core/api/error_messages.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
-import '../care/care_models.dart' show CareRelationship;
+import '../care/care_models.dart' show CareRelationship, Scope;
+import '../medications/patient_medications_screen.dart';
 import '../care/care_repository.dart';
 import '../care/care_widgets.dart' show ScopeChips;
 import 'record_widgets.dart';
@@ -94,6 +95,22 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
             patientId: widget.patientId,
             viewer: RecordsViewer(userId: auth.user.id, role: auth.user.role),
             shared: relationship.scopes.toSet(),
+          ),
+          // M4: medications, shared reminders and adherence. Locked, and
+          // never requested, without the medications scope.
+          SectionTile(
+            key: const Key('section-medications'),
+            icon: Icons.medication_outlined,
+            label: l10n.sectionMedications,
+            shared: relationship.scopes.contains(Scope.medications),
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PatientMedicationsScreen(
+                  patientId: widget.patientId,
+                  doctorId: auth.user.id,
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -556,5 +556,24 @@
       "phone": {"type": "String"},
       "profile": {"type": "String"}
     }
-  }
+  },
+  "sectionMedications": "Medications",
+  "doctorMedsSectionTitle": "Doctor medications",
+  "doctorMedsSectionHint": "From every doctor of this patient. You can change only the ones you prescribed.",
+  "noDoctorMedications": "No medications yet.",
+  "sharedRemindersTitle": "Patient's own reminders",
+  "sharedRemindersHint": "Shared by the patient. Patient-reported and unverified; not prescriptions.",
+  "noSharedReminders": "The patient shares no reminders.",
+  "addMedication": "Add medication",
+  "editMedication": "Edit medication",
+  "stopMedication": "Stop",
+  "stopMedicationTitle": "Stop this medication?",
+  "stopMedicationText": "Reminders stop from now on. A stopped medication cannot be restarted; add it again if needed.",
+  "fieldStopReason": "Reason (optional)",
+  "medicationStoppedDone": "Medication stopped",
+  "fieldDosage": "Dosage",
+  "fieldInstructions": "Instructions (optional)",
+  "nameCannotChange": "The name cannot be changed. For a different medicine, add a new medication.",
+  "nameSavedAsTyped": "The name is saved as typed; it is not checked against a medication list yet.",
+  "scheduleInPatientZone": "Times are the patient's local times."
 }
