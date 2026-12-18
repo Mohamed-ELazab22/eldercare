@@ -3,6 +3,8 @@
 The reset is only tested inside the rolled-back test transaction; nothing is deleted
 for real."""
 
+import uuid
+
 import pytest
 from sqlalchemy import func, select, text
 
@@ -71,6 +73,38 @@ def test_reset_empties_activity_tables_and_keeps_users(
             mime_type="application/pdf",
             size_bytes=1,
             storage_key=key,
+        )
+    )
+    # M4: a reminder with its schedule version and one answer.
+    from app.modules.medications.models import MedicationAdherenceLog, PersonalReminder
+    from app.modules.scheduling.models import ScheduleVersion
+
+    reminder = PersonalReminder(
+        patient_id=patient.user.id,
+        medication_name="x",
+        schedule={"kind": "as_needed", "start_date": "2027-01-01"},
+    )
+    db_session.add(reminder)
+    db_session.flush()
+    db_session.add(
+        ScheduleVersion(
+            source_type="personal_reminder",
+            source_id=reminder.id,
+            version=1,
+            schedule=reminder.schedule,
+            timezone="Africa/Cairo",
+            effective_from=func.now(),
+        )
+    )
+    db_session.add(
+        MedicationAdherenceLog(
+            patient_id=patient.user.id,
+            personal_reminder_id=reminder.id,
+            scheduled_at=func.now(),
+            response="taken",
+            responded_at=func.now(),
+            client_operation_id=uuid.uuid4(),
+            schedule_version=1,
         )
     )
     db_session.flush()

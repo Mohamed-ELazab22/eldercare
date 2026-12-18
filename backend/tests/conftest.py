@@ -27,6 +27,11 @@ from app.modules.auth import service as auth_service
 from app.modules.auth.models import RefreshToken, User
 from app.modules.auth.schemas import RegisterRequest
 from app.modules.care.models import CareRelationship, ConnectionInvitation, ConsentRecord
+from app.modules.medications.models import (
+    DoctorMedication,
+    MedicationAdherenceLog,
+    PersonalReminder,
+)
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.records.models import (
     Allergy,
@@ -35,6 +40,7 @@ from app.modules.records.models import (
     MedicalHistoryEntry,
     VitalSign,
 )
+from app.modules.scheduling.models import ScheduleVersion
 from app.seed_demo import DEMO_EMAIL_DOMAIN
 
 PASSWORD = "test-password-1"
@@ -267,13 +273,28 @@ def empty_demo(db_session):
     """Remove demo users that may already be seeded in the local database. This happens
     inside the test transaction, so it is rolled back: the real demo users stay.
     After a live demo the local database also holds invitations and relationships of
-    these users (M2) and their medical records (M3); they are removed first because they
-    reference the users. Stored files are not touched (rows only, rolled back)."""
+    these users (M2), their medical records (M3) and their medications (M4); they are
+    removed first because they reference the users. Stored files are not touched (rows
+    only, rolled back)."""
     demo_ids = select(User.id).where(DEMO_EMAILS)
     demo_relationships = select(CareRelationship.id).where(
         CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)
     )
-    for model in (MedicalDocument, VitalSign, Allergy, Diagnosis, MedicalHistoryEntry):
+    demo_sources = select(DoctorMedication.id).where(DoctorMedication.patient_id.in_(demo_ids))
+    demo_sources = demo_sources.union(
+        select(PersonalReminder.id).where(PersonalReminder.patient_id.in_(demo_ids))
+    )
+    db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_id.in_(demo_sources)))
+    for model in (
+        MedicationAdherenceLog,
+        DoctorMedication,
+        PersonalReminder,
+        MedicalDocument,
+        VitalSign,
+        Allergy,
+        Diagnosis,
+        MedicalHistoryEntry,
+    ):
         db_session.execute(delete(model).where(model.patient_id.in_(demo_ids)))
     db_session.execute(
         delete(ConsentRecord).where(ConsentRecord.relationship_id.in_(demo_relationships))
