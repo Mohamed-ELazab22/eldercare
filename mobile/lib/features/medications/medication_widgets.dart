@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/text/bidi.dart';
@@ -7,11 +7,21 @@ import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart' show formatDate;
 import 'medications_models.dart';
 
-/// A count such as "24", written with the same digits as the times on screen
-/// (the phone's Arabic locale may use ٢٤).
-String formatCount(BuildContext context, int value) =>
-    NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag())
-        .format(value);
+/// A count such as "24", written with the same digits as the times on screen.
+/// Flutter's Arabic date symbols use Arabic-Indic digits (٢٤) while intl's
+/// Arabic number format uses Western ones, so the digits are taken from the
+/// date symbols: a count next to "٦:٢١ م" then reads "٢٤", not "24".
+String formatCount(BuildContext context, int value) {
+  final zero = DateFormat.d(Localizations.localeOf(context).toLanguageTag())
+      .dateSymbols
+      .ZERODIGIT;
+  final text = '$value';
+  if (zero == null || zero == '0') return text;
+  final shift = zero.codeUnitAt(0) - 0x30;
+  return String.fromCharCodes(
+    text.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? c + shift : c),
+  );
+}
 
 /// "8:00 AM" (or the Arabic form) for a schedule time "HH:MM".
 String formatScheduleTime(BuildContext context, String hhmm) {

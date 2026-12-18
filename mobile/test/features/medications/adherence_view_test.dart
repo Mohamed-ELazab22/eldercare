@@ -174,7 +174,7 @@ void main() {
       await tester.pumpWidget(
         Localizations(
           locale: locale,
-          delegates: const [DefaultWidgetsLocalizations.delegate],
+          delegates: GlobalMaterialLocalizations.delegates,
           child: Builder(
             builder: (context) {
               text = formatCount(context, 24);
@@ -186,7 +186,7 @@ void main() {
       return text;
     }
 
-    expect(await countIn(const Locale('ar', 'EG')), '٢٤');
+    expect(await countIn(const Locale('ar')), '\u0662\u0664');
     expect(await countIn(const Locale('en')), '24');
   });
 }
