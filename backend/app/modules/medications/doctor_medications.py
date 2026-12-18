@@ -21,6 +21,7 @@ from app.modules.auth.models import User
 from app.modules.medications.common import (
     audit_change,
     audit_read,
+    ensure_end_not_past,
     patient_today,
     provider_names,
 )
@@ -73,13 +74,6 @@ def to_out(db: Session, rows: Sequence[DoctorMedication]) -> list[MedicationOut]
     ]
 
 
-def _ensure_end_not_past(db: Session, patient_id: uuid.UUID, schedule: Schedule) -> None:
-    """A new or changed schedule must not have ended already (that would be a record of
-    the past, not a prescription)."""
-    if schedule.end_date is not None and schedule.end_date < patient_today(db, patient_id):
-        raise ApiError(422, "end_date_in_past", "The end date cannot be in the past.")
-
-
 def list_medications(db: Session, user: User, patient_id: uuid.UUID) -> MedicationList:
     """All of the patient's doctor-managed medications from every doctor, active ones
     first, newest first (SRS 6.3: doctors see active and stopped ones)."""
@@ -97,7 +91,7 @@ def list_medications(db: Session, user: User, patient_id: uuid.UUID) -> Medicati
 def add_medication(
     db: Session, user: User, patient_id: uuid.UUID, data: MedicationCreate
 ) -> MedicationOut:
-    _ensure_end_not_past(db, patient_id, data.schedule)
+    ensure_end_not_past(db, patient_id, data.schedule)
     now = clock.now()
     entry = DoctorMedication(
         patient_id=patient_id,
@@ -161,7 +155,7 @@ def edit_medication(
         setattr(entry, field, value)
 
     if data.schedule is not None and data.schedule.stored() != entry.schedule:
-        _ensure_end_not_past(db, patient_id, data.schedule)
+        ensure_end_not_past(db, patient_id, data.schedule)
         entry.version = replace_version(
             db,
             SOURCE,

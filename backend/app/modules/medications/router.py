@@ -1,4 +1,5 @@
-"""/patients/{patient_id}/medications (FR-027, FR-028).
+"""/patients/{patient_id}/medications (FR-027, FR-028), /personal-reminders (FR-029) and
+/patients/{patient_id}/personal-reminders (FR-030).
 
 Every route runs the central access policy first: the patient reaches their own data; a
 doctor needs an active relationship and the `medications` scope (FR-014). Only doctors
@@ -10,7 +11,7 @@ checked first: `user` must stay before `patient_id` in those functions.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.core.access import CurrentUser, patient_access, require_roles
@@ -18,17 +19,22 @@ from app.core.database import get_db
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.medications import doctor_medications
+from app.modules.medications import doctor_medications, personal_reminders
 from app.modules.medications.schemas import (
     MedicationCreate,
     MedicationList,
     MedicationOut,
     MedicationStop,
     MedicationUpdate,
+    ReminderCreate,
+    ReminderList,
+    ReminderOut,
+    ReminderUpdate,
 )
 
 Db = Annotated[Session, Depends(get_db)]
 Doctor = Annotated[User, Depends(require_roles(Role.DOCTOR))]
+Patient = Annotated[User, Depends(require_roles(Role.PATIENT))]
 ReadMedications = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICATIONS, "read"))]
 WriteMedications = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICATIONS, "write"))]
 
@@ -73,3 +79,42 @@ def stop_medication(
 ) -> MedicationOut:
     """Only the prescribing doctor. No reminders or occurrences after this moment."""
     return doctor_medications.stop_medication(db, user, patient_id, medication_id, body)
+
+
+@router.get("/personal-reminders")
+def list_shared_reminders(user: Doctor, patient_id: ReadMedications, db: Db) -> ReminderList:
+    """The reminders this patient chose to share, labelled "patient-reported, unverified".
+    A doctor with the medications scope only; the patient uses /personal-reminders."""
+    return personal_reminders.list_shared_reminders(db, user, patient_id)
+
+
+# --- the patient's own reminders: no patient id in the address, always the caller's own ---
+
+reminders_router = APIRouter(prefix="/personal-reminders", tags=["medications"])
+
+
+@reminders_router.get("")
+def list_own_reminders(user: Patient, db: Db) -> ReminderList:
+    """Your reminders (not prescriptions), newest first. Deleted ones are not listed."""
+    return personal_reminders.list_own_reminders(db, user)
+
+
+@reminders_router.post("", status_code=201)
+def add_reminder(user: Patient, body: ReminderCreate, db: Db) -> ReminderOut:
+    """A reminder for your own tracking. It is never a prescription."""
+    return personal_reminders.add_reminder(db, user, body)
+
+
+@reminders_router.patch("/{reminder_id}")
+def edit_reminder(
+    user: Patient, reminder_id: uuid.UUID, body: ReminderUpdate, db: Db
+) -> ReminderOut:
+    """Change the name, note, schedule or sharing. A schedule change applies from now on."""
+    return personal_reminders.edit_reminder(db, user, reminder_id, body)
+
+
+@reminders_router.delete("/{reminder_id}", status_code=204)
+def delete_reminder(user: Patient, reminder_id: uuid.UUID, db: Db) -> Response:
+    """Removes the reminder and its future reminders; answers already given are kept."""
+    personal_reminders.delete_reminder(db, user, reminder_id)
+    return Response(status_code=204)

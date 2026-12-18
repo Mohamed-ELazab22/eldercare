@@ -12,8 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import audit, clock
+from app.core.errors import ApiError
 from app.modules.auth.models import User
 from app.modules.profiles.models import ProviderProfile
+from app.modules.scheduling.schemas import Schedule
 from app.modules.scheduling.versions import patient_timezone
 
 
@@ -52,6 +54,13 @@ def audit_change(db: Session, user: User, action: str, entry: Any) -> None:
 def patient_today(db: Session, patient_id: uuid.UUID) -> date:
     """Today's date in the patient's time zone."""
     return clock.now().astimezone(ZoneInfo(patient_timezone(db, patient_id))).date()
+
+
+def ensure_end_not_past(db: Session, patient_id: uuid.UUID, schedule: Schedule) -> None:
+    """A new or changed schedule must not have ended already: that would describe the
+    past, not something to remind about."""
+    if schedule.end_date is not None and schedule.end_date < patient_today(db, patient_id):
+        raise ApiError(422, "end_date_in_past", "The end date cannot be in the past.")
 
 
 def provider_names(db: Session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:

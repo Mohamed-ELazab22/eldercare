@@ -81,3 +81,53 @@ def medication_state(status: str, end_date: date | None, today: date) -> str:
     if status == "active" and end_date is not None and end_date < today:
         return "completed"
     return status
+
+
+# --- personal reminders (FR-029, FR-030) ---------------------------------------------
+
+DosageNote = _text(200)
+
+
+class ReminderCreate(StrictModel):
+    medication_name: MedicationName
+    dosage_note: DosageNote | None = None
+    schedule: Schedule
+    shared_with_doctors: bool = Field(
+        default=False,
+        description="Linked doctors with the medications scope will see it, labelled "
+        '"patient-reported, unverified".',
+    )
+
+
+class ReminderUpdate(RecordUpdate):
+    """A schedule change starts a new schedule version."""
+
+    NOT_NULLABLE: ClassVar[tuple[str, ...]] = (
+        "medication_name",
+        "schedule",
+        "shared_with_doctors",
+    )
+
+    medication_name: MedicationName | None = None
+    dosage_note: DosageNote | None = None
+    schedule: Schedule | None = None
+    shared_with_doctors: bool | None = None
+
+
+class ReminderOut(BaseModel):
+    record_type: Literal["personal_reminder"] = "personal_reminder"
+    # Always the same label: the patient entered it and no doctor has checked it (FR-030).
+    verification: Literal["patient_reported_unverified"] = "patient_reported_unverified"
+    id: uuid.UUID
+    patient_id: uuid.UUID
+    medication_name: str
+    dosage_note: str | None
+    schedule: Schedule
+    shared_with_doctors: bool
+    version: int
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class ReminderList(BaseModel):
+    items: list[ReminderOut]

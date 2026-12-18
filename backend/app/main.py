@@ -15,6 +15,7 @@ from app.modules.account.router import router as account_router
 from app.modules.auth.router import router as auth_router
 from app.modules.care.router import invitations_router, relationships_router
 from app.modules.health.router import router as health_router
+from app.modules.medications.router import reminders_router
 from app.modules.medications.router import router as medications_router
 from app.modules.patients.router import router as patients_router
 from app.modules.profiles.router import router as profiles_router
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     api.include_router(records_router)
     api.include_router(documents_router)
     api.include_router(medications_router)
+    api.include_router(reminders_router)
     app.include_router(api)
     return app
 
