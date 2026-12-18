@@ -525,5 +525,16 @@
       "skipped": {"type": "int"},
       "notRecorded": {"type": "int"}
     }
+  },
+  "notificationTitle": "Time for your medication",
+  "notificationBody": "Tap to open ElderCare.",
+  "notificationChannelName": "Medication reminders",
+  "notificationChannelDescription": "Reminders at medication times. They never show medication names.",
+  "remindLater": "Remind me later",
+  "remindLaterSet": "We will remind you again at {time}.",
+  "@remindLaterSet": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
   }
 }

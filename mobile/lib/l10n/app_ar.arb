@@ -349,5 +349,11 @@
   "adherenceAllDoses": "كل الجرعات",
   "adherenceEmpty": "لا توجد جرعات في هذه الفترة.",
   "sourceDeleted": "محذوف",
-  "adherenceCountsLine": "أُخذ {taken} · لم يُؤخذ {skipped} · لم يُسجَّل {notRecorded}"
+  "adherenceCountsLine": "أُخذ {taken} · لم يُؤخذ {skipped} · لم يُسجَّل {notRecorded}",
+  "notificationTitle": "حان موعد دوائك",
+  "notificationBody": "اضغط لفتح ElderCare.",
+  "notificationChannelName": "تذكيرات الأدوية",
+  "notificationChannelDescription": "تذكيرات في مواعيد الأدوية، لا تظهر فيها أسماء الأدوية أبدًا.",
+  "remindLater": "ذكّرني لاحقًا",
+  "remindLaterSet": "سنذكّرك مرة أخرى الساعة {time}."
 }

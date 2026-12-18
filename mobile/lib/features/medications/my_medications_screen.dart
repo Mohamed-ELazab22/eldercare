@@ -9,6 +9,7 @@ import 'medication_widgets.dart';
 import 'medications_models.dart';
 import 'medications_repository.dart';
 import 'reminder_form_screen.dart';
+import 'reminder_sync.dart';
 
 /// The patient's "My medications" screen (FR-031): two clearly separate
 /// sections, each with its own icon, title and explanation, so a personal
@@ -31,6 +32,8 @@ class MyMedicationsScreen extends ConsumerWidget {
     Future<void> openForm([PersonalReminder? reminder]) async {
       if (await openReminderForm(context, reminder: reminder)) {
         ref.invalidate(myRemindersProvider);
+        // The phone's reminders follow the new or changed schedule.
+        await ref.read(reminderSyncProvider.notifier).sync();
       }
     }
 

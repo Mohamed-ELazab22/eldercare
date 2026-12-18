@@ -7,7 +7,10 @@ import 'package:uuid/uuid.dart';
 import '../../core/api/api_error.dart';
 import '../auth/auth_controller.dart';
 import 'medications_models.dart';
+import 'local_reminders.dart';
 import 'medications_repository.dart';
+import 'reminder_planner.dart';
+import 'reminder_sync.dart';
 import 'today_provider.dart';
 
 /// How long the app waits before sending an answer, so the patient can tap
@@ -160,6 +163,10 @@ class AnswerController extends Notifier<Map<String, PendingAnswer>> {
       if (!ref.mounted) return;
       _put(key, pending.copyWith(stage: PendingStage.saved));
       ref.invalidate(todayOccurrencesProvider);
+      // The answered dose needs no reminder any more (also not a "Remind
+      // me later" one).
+      unawaited(ref.read(localRemindersProvider).cancel(remindLaterId(key)));
+      unawaited(ref.read(reminderSyncProvider.notifier).sync());
     } on ApiError catch (e) {
       if (!ref.mounted) return;
       if (e.code == 'already_answered') {

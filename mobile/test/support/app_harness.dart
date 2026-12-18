@@ -15,6 +15,7 @@ Future<void> pumpApp(
   required FakeBackend backend,
   MemoryTokenStorage? storage,
   FakeDocumentFiles? documentFiles,
+  FakeLocalReminders? reminders,
   List<Override> overrides = const [],
   double textScale = 1.0,
 }) async {
@@ -31,6 +32,7 @@ Future<void> pumpApp(
           backend,
           storage ?? MemoryTokenStorage(),
           documentFiles: documentFiles,
+          reminders: reminders,
         ),
         ...overrides,
       ],

@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
+import 'package:eldercare/features/medications/local_reminders.dart';
 import 'package:eldercare/features/records/document_files.dart';
 import 'package:eldercare/features/records/records_models.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -161,15 +162,76 @@ class FakeDocumentFiles implements DocumentFiles {
   Future<void> clearPicked() async => pickedCleared++;
 }
 
+/// The phone's notifications for tests: scheduled reminders are kept in
+/// [scheduled] (id -> time) instead of the real system.
+class FakeLocalReminders implements LocalReminders {
+  final scheduled = <int, DateTime>{};
+  final texts = <int, ReminderText>{};
+  final exactFlags = <int, bool>{};
+  var cancelAllCalls = 0;
+  var exactAllowed = true;
+  var notificationsAllowed = true;
+
+  /// What the permission requests answer.
+  var grantNotifications = true;
+  var grantExact = true;
+  var notificationRequests = 0;
+  var exactRequests = 0;
+
+  @override
+  Future<void> schedule(
+    int id,
+    DateTime at,
+    ReminderText text, {
+    required bool exact,
+  }) async {
+    scheduled[id] = at;
+    texts[id] = text;
+    exactFlags[id] = exact;
+  }
+
+  @override
+  Future<void> cancel(int id) async => scheduled.remove(id);
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+    scheduled.clear();
+  }
+
+  @override
+  Future<Set<int>> pendingIds() async => scheduled.keys.toSet();
+
+  @override
+  Future<bool> canScheduleExact() async => exactAllowed;
+
+  @override
+  Future<bool> notificationsEnabled() async => notificationsAllowed;
+
+  @override
+  Future<bool> requestNotificationPermission() async {
+    notificationRequests++;
+    return notificationsAllowed = grantNotifications;
+  }
+
+  @override
+  Future<bool> requestExactAlarmPermission() async {
+    exactRequests++;
+    return exactAllowed = grantExact;
+  }
+}
+
 /// Provider overrides that point the whole app at [backend] and [storage].
 List<Override> fakeServer(
   FakeBackend backend,
   TokenStorage storage, {
   DocumentFiles? documentFiles,
+  LocalReminders? reminders,
 }) => [
   httpAdapterProvider.overrideWithValue(backend),
   tokenStorageProvider.overrideWithValue(storage),
   documentFilesProvider.overrideWithValue(documentFiles ?? FakeDocumentFiles()),
+  localRemindersProvider.overrideWithValue(reminders ?? FakeLocalReminders()),
 ];
 
 Map<String, dynamic> userJson(UserRole role, {String id = 'u1'}) => {

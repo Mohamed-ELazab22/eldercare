@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import 'answer_controller.dart';
 import 'medication_widgets.dart';
 import 'medications_models.dart';
+import 'reminder_sync.dart';
 import 'today_provider.dart';
 
 /// "8:00 AM" for an instant, in [zone].
@@ -319,6 +320,35 @@ class OccurrenceTile extends ConsumerWidget {
           ),
         ],
       ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: Key('later-${occurrence.key}'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: () => _remindLater(context, ref, l10n),
+          icon: const Icon(Icons.snooze),
+          label: Text(l10n.remindLater),
+        ),
+      ),
     ];
+  }
+
+  /// One more notification in 15 minutes; nothing changes on the server.
+  Future<void> _remindLater(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
+    // Read from the context before waiting: it may be gone afterwards.
+    final messenger = ScaffoldMessenger.of(context);
+    final format = DateFormat.jm(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    final at = await ref
+        .read(reminderSyncProvider.notifier)
+        .remindLater(occurrence);
+    final time = format.format(inZone(at, list.timezone));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.remindLaterSet(time))));
   }
 }

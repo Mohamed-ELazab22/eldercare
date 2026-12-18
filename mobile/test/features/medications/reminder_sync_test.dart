@@ -1,0 +1,228 @@
+import 'package:eldercare/app.dart';
+import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/time/clock.dart';
+import 'package:eldercare/features/auth/auth_controller.dart';
+import 'package:eldercare/features/medications/answer_controller.dart';
+import 'package:eldercare/features/medications/reminder_planner.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/app_harness.dart';
+import '../../support/fake_backend.dart';
+import '../../support/medications_fixtures.dart';
+
+/// Friday 18 December 2026, 11:00 in Cairo (09:00 UTC).
+final _now = DateTime.utc(2026, 12, 18, 9);
+final _past = DateTime.utc(2026, 12, 18, 6); // 08:00 Cairo, answerable
+final _evening = DateTime.utc(2026, 12, 18, 18); // 20:00 Cairo
+final _tomorrow = DateTime.utc(2026, 12, 19, 6);
+final _farAway = DateTime.utc(2026, 12, 22, 6); // beyond 72 hours
+
+String keyOf(String id, DateTime at, [String type = 'doctor_medication']) =>
+    '$type:$id:${at.toIso8601String()}';
+
+class SyncBackend {
+  SyncBackend() {
+    backend
+      ..on(
+        'GET',
+        '/profiles/me',
+        (_) => FakeResponse(200, patientProfileJson()),
+      )
+      ..on(
+        'GET',
+        '/me/occurrences',
+        (_) => FakeResponse(200, occurrenceListJson(occurrences)),
+      )
+      ..on('POST', '/auth/logout', (_) => const FakeResponse(204))
+      ..on(
+        'POST',
+        '/adherence/medications',
+        (r) => FakeResponse(
+          201,
+          answerJson(
+            at: _past,
+            operationId: (r.data as Map)['client_operation_id'] as String,
+          ),
+        ),
+      );
+  }
+
+  final backend = FakeBackend();
+  final reminders = FakeLocalReminders();
+  final occurrences = [
+    occurrenceJson(at: _past),
+    occurrenceJson(at: _evening),
+    occurrenceJson(
+      sourceType: 'personal_reminder',
+      sourceId: 'r1',
+      name: 'Vitamin D',
+      at: _tomorrow,
+    ),
+    occurrenceJson(at: _farAway),
+  ];
+}
+
+Future<void> start(
+  WidgetTester tester,
+  SyncBackend sync, {
+  UserRole role = UserRole.patient,
+  String language = 'en',
+}) async {
+  await pumpApp(
+    tester,
+    backend: sync.backend,
+    storage: MemoryTokenStorage(session('a', 'r', role: role)),
+    reminders: sync.reminders,
+    overrides: [clockProvider.overrideWithValue(() => _now)],
+  );
+  if (language != 'en') await setLanguage(tester, language);
+}
+
+ProviderContainer containerOf(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(ElderCareApp)));
+
+void main() {
+  testWidgets('a signed-in patient gets reminders for the next 72 hours', (
+    tester,
+  ) async {
+    final sync = SyncBackend();
+    await start(tester, sync);
+
+    expect(sync.reminders.scheduled, {
+      reminderId(keyOf('m1', _evening)): _evening,
+      reminderId(keyOf('r1', _tomorrow, 'personal_reminder')): _tomorrow,
+    });
+    // The window asked for: from now, 72 hours on.
+    final windowCall = sync.backend
+        .calls('/me/occurrences')
+        .firstWhere((r) => r.queryParameters['from'] == _now.toIso8601String());
+    expect(
+      windowCall.queryParameters['to'],
+      _now.add(reminderWindow).toIso8601String(),
+    );
+  });
+
+  testWidgets('the notification text is generic, never a medication name', (
+    tester,
+  ) async {
+    final sync = SyncBackend();
+    await start(tester, sync);
+
+    for (final text in sync.reminders.texts.values) {
+      expect(text.title, 'Time for your medication');
+      expect(text.body, 'Tap to open ElderCare.');
+      expect('${text.title} ${text.body}', isNot(contains('Amlodipine')));
+      expect('${text.title} ${text.body}', isNot(contains('Vitamin')));
+    }
+  });
+
+  testWidgets('Arabic app language: Arabic notification text', (tester) async {
+    final sync = SyncBackend();
+    await start(tester, sync, language: 'ar');
+    // A refresh after the language change (for example on resume).
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(sync.reminders.texts.values.last.title, 'حان موعد دوائك');
+  });
+
+  testWidgets('exact alarms refused: reminders are scheduled inexact', (
+    tester,
+  ) async {
+    final sync = SyncBackend()..reminders.exactAllowed = false;
+    await start(tester, sync);
+
+    expect(sync.reminders.scheduled, isNotEmpty);
+    expect(sync.reminders.exactFlags.values, everyElement(isFalse));
+  });
+
+  testWidgets('on resume, a dose no longer due loses its reminder', (
+    tester,
+  ) async {
+    final sync = SyncBackend();
+    await start(tester, sync);
+    final evening = reminderId(keyOf('m1', _evening));
+    expect(sync.reminders.scheduled, contains(evening));
+
+    // The doctor stopped the medication (no more occurrences after now).
+    sync.occurrences.removeWhere(
+      (o) => o['scheduled_at'] == _evening.toIso8601String(),
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(sync.reminders.scheduled, isNot(contains(evening)));
+    expect(sync.reminders.scheduled, hasLength(1));
+  });
+
+  testWidgets('logout cancels every reminder', (tester) async {
+    final sync = SyncBackend();
+    await start(tester, sync);
+    expect(sync.reminders.scheduled, isNotEmpty);
+
+    await containerOf(tester).read(authControllerProvider.notifier).logout();
+    await tester.pumpAndSettle();
+
+    expect(sync.reminders.cancelAllCalls, greaterThanOrEqualTo(1));
+    expect(sync.reminders.scheduled, isEmpty);
+  });
+
+  testWidgets('a doctor gets no reminders', (tester) async {
+    final sync = SyncBackend();
+    sync.backend.on('GET', '/profiles/me', (_) => FakeResponse.error(404, 'x'));
+    await start(tester, sync, role: UserRole.doctor);
+
+    expect(sync.reminders.scheduled, isEmpty);
+    expect(sync.backend.calls('/me/occurrences'), isEmpty);
+  });
+
+  testWidgets('Remind me later: one notification 15 minutes later, '
+      'nothing sent to the server', (tester) async {
+    final sync = SyncBackend();
+    await start(tester, sync);
+    final key = keyOf('m1', _past);
+
+    await tester.tap(find.byKey(Key('later-$key')));
+    await tester.pumpAndSettle();
+
+    expect(
+      sync.reminders.scheduled[remindLaterId(key)],
+      _now.add(remindLaterDelay),
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.data?.replaceAll(' ', ' ') ==
+                'We will remind you again at 11:15 AM.',
+      ),
+      findsOneWidget,
+    );
+    expect(sync.backend.calls('/adherence/medications'), isEmpty);
+    // A later refresh keeps it.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(sync.reminders.scheduled, contains(remindLaterId(key)));
+  });
+
+  testWidgets('answering cancels that dose\'s "Remind me later"', (
+    tester,
+  ) async {
+    final sync = SyncBackend();
+    await start(tester, sync);
+    final key = keyOf('m1', _past);
+    await tester.tap(find.byKey(Key('later-$key')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(Key('taken-$key')));
+    await tester.pump(undoPeriod);
+    await tester.pumpAndSettle();
+
+    expect(sync.reminders.scheduled, isNot(contains(remindLaterId(key))));
+  });
+}
