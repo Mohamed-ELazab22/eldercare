@@ -34,6 +34,15 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'unsupported_file_type' => l10n.errorUnsupportedFileType,
     'document_limit_reached' => l10n.errorDocumentLimitReached,
     'file_unavailable' => l10n.errorFileUnavailable,
+    // M4: medications, reminders and answers.
+    'not_prescriber' => l10n.errorNotPrescriber,
+    'medication_stopped' => l10n.errorMedicationStopped,
+    'medication_not_found' => l10n.errorMedicationNotFound,
+    'reminder_not_found' => l10n.errorReminderNotFound,
+    'end_date_in_past' => l10n.errorEndDateInPast,
+    'already_answered' => l10n.errorAlreadyAnswered,
+    'outside_answer_window' => l10n.errorOutsideAnswerWindow,
+    'not_an_occurrence' || 'source_not_found' => l10n.errorDoseNotFound,
     _ => l10n.errorUnknown,
   };
 }

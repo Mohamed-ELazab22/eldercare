@@ -6,12 +6,18 @@ plugins {
 
 android {
     namespace = "com.eldercare.eldercare"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications (M4 reminders) needs at least API 37 to compile.
+    // This only sets the API the code is compiled against; targetSdk (how the app
+    // behaves on the phone) is unchanged.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Lets the notification plugin use newer Java date/time APIs on older
+        // Android versions ("core library desugaring"); required by the plugin.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -46,4 +52,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // The library behind core library desugaring (see compileOptions above).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

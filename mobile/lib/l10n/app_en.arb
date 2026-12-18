@@ -389,5 +389,13 @@
   },
   "patientTitle": "Patient",
   "patientNoAccess": "You are no longer connected to this patient.",
-  "openPatientRecords": "Open medical records"
+  "openPatientRecords": "Open medical records",
+  "errorNotPrescriber": "Only the doctor who prescribed this medication can change it.",
+  "errorMedicationStopped": "This medication has been stopped. Prescribe it again to restart it.",
+  "errorMedicationNotFound": "This medication was not found.",
+  "errorReminderNotFound": "This reminder was not found.",
+  "errorEndDateInPast": "The end date cannot be in the past.",
+  "errorAlreadyAnswered": "This dose already has an answer, and an answer cannot be changed.",
+  "errorOutsideAnswerWindow": "An answer can be recorded from 1 hour before until 24 hours after the dose time.",
+  "errorDoseNotFound": "This dose is no longer in the schedule. Refresh the list."
 }
