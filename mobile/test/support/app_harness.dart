@@ -16,6 +16,7 @@ Future<void> pumpApp(
   MemoryTokenStorage? storage,
   FakeDocumentFiles? documentFiles,
   FakeLocalReminders? reminders,
+  MemoryLanguageStore? languageStore,
   String phoneZone = 'Africa/Cairo',
   List<Override> overrides = const [],
   double textScale = 1.0,
@@ -34,8 +35,12 @@ Future<void> pumpApp(
           storage ?? MemoryTokenStorage(),
           documentFiles: documentFiles,
           reminders: reminders,
+          languageStore: languageStore,
           phoneZone: phoneZone,
         ),
+        // As main() does: the app starts in the language saved on the phone.
+        if (languageStore?.code case final code?)
+          savedLocaleProvider.overrideWithValue(Locale(code)),
         ...overrides,
       ],
       child: const ElderCareApp(),
