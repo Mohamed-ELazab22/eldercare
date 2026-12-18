@@ -131,7 +131,7 @@ Finder textContaining(String part) => find.byWidgetPredicate(
 );
 
 void main() {
-  testWidgets("today's doses in time order, with yesterday's open dose", (
+  testWidgets("yesterday's open dose is listed, its answered one is not", (
     tester,
   ) async {
     await openHome(tester, TodayBackend());
@@ -144,14 +144,7 @@ void main() {
     );
     final yesterday = keyOf('doctor_medication', 'm1', _yesterdayEvening);
     expect(inTile(yesterday, find.text('Yesterday')), findsOneWidget);
-
-    final tops = [
-      yesterday,
-      _morningKey,
-      keyOf('doctor_medication', 'm2', _nine),
-      keyOf('personal_reminder', 'r1', _afternoon),
-    ].map((k) => tester.getTopLeft(tile(k)).dy).toList();
-    expect(tops, orderedEquals([...tops]..sort()));
+    // The order (Now, Upcoming, Done) is checked in its own test below.
   });
 
   testWidgets('each dose shows where it comes from and its state', (
@@ -218,6 +211,9 @@ void main() {
 
     await tester.tap(find.byKey(Key('skipped-$_morningKey')));
     await tester.pump(const Duration(seconds: 2));
+    // The group headings put half of this button below the test screen.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pump();
     await tester.tap(find.byKey(Key('undo-$_morningKey')));
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();
@@ -247,6 +243,63 @@ void main() {
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();
     expect(today.answers, hasLength(1)); // not sent a second time
+  });
+
+  testWidgets('Now, Upcoming and Done, in that order; Now is highlighted', (
+    tester,
+  ) async {
+    await openHome(tester, TodayBackend());
+
+    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+    final yesterday =
+        'occurrence-${keyOf('doctor_medication', 'm1', _yesterdayEvening)}';
+    final morning = 'occurrence-$_morningKey';
+    final afternoon =
+        'occurrence-${keyOf('personal_reminder', 'r1', _afternoon)}';
+    final nine = 'occurrence-${keyOf('doctor_medication', 'm2', _nine)}';
+    final order = [
+      top('today-group-now'),
+      top(yesterday),
+      top(morning),
+      top('today-group-upcoming'),
+      top(afternoon),
+      top('today-group-done'),
+      top(nine),
+    ];
+    expect(order, [...order]..sort());
+    Finder heading(String name, String text) => find.descendant(
+      of: find.byKey(Key('today-group-$name')),
+      matching: find.text(text),
+    );
+    expect(heading('now', 'Now'), findsOneWidget);
+    expect(heading('upcoming', 'Upcoming'), findsOneWidget);
+    expect(heading('done', 'Done'), findsOneWidget);
+
+    BorderSide? side(String key) {
+      final card = tester.widget<Card>(
+        find.descendant(of: find.byKey(Key(key)), matching: find.byType(Card)),
+      );
+      return (card.shape as RoundedRectangleBorder?)?.side;
+    }
+
+    expect(side(morning)?.width, 2);
+    expect(side(afternoon), isNull);
+    expect(side(nine), isNull);
+  });
+
+  testWidgets('Arabic group headings', (tester) async {
+    await openHome(tester, TodayBackend(), language: 'ar');
+    expect(find.text('الآن'), findsOneWidget);
+    expect(find.text('القادمة'), findsOneWidget);
+    expect(find.text('تمّت'), findsOneWidget);
+  });
+
+  testWidgets('an empty group has no heading', (tester) async {
+    final today = TodayBackend();
+    today.occurrences.removeWhere((o) => o['status'] != 'due');
+    await openHome(tester, today);
+    expect(find.byKey(const Key('today-group-now')), findsOneWidget);
+    expect(find.byKey(const Key('today-group-done')), findsNothing);
   });
 
   // Found on the Redmi: a reminder added after Home was loaded was missing

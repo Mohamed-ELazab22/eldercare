@@ -56,14 +56,7 @@ class TodaySection extends ConsumerWidget {
               message: l10n.todayEmpty,
             ),
           ],
-          AsyncValue(:final value?) => [
-            for (final occurrence in value.items)
-              OccurrenceTile(
-                key: Key('occurrence-${occurrence.key}'),
-                occurrence: occurrence,
-                list: value,
-              ),
-          ],
+          AsyncValue(:final value?) => _groups(context, ref, value),
           AsyncError(:final error) => [
             Card(
               child: Padding(
@@ -100,16 +93,110 @@ class TodaySection extends ConsumerWidget {
   }
 }
 
+/// Now (doses to answer, highlighted), Upcoming, then Done; an empty group
+/// is left out.
+List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
+  final l10n = AppLocalizations.of(context);
+  final groups = groupToday(list.items, ref.watch(clockProvider)());
+  List<Widget> group(
+    String name,
+    IconData icon,
+    String title,
+    List<Occurrence> items, {
+    bool highlight = false,
+  }) => [
+    if (items.isNotEmpty) ...[
+      _GroupHeading(
+        key: Key('today-group-$name'),
+        icon: icon,
+        title: title,
+        highlight: highlight,
+      ),
+      for (final occurrence in items)
+        OccurrenceTile(
+          key: Key('occurrence-${occurrence.key}'),
+          occurrence: occurrence,
+          list: list,
+          highlight: highlight,
+        ),
+    ],
+  ];
+
+  return [
+    ...group(
+      'now',
+      Icons.notifications_active_outlined,
+      l10n.todayGroupNow,
+      groups.now,
+      highlight: true,
+    ),
+    ...group(
+      'upcoming',
+      Icons.schedule,
+      l10n.todayGroupUpcoming,
+      groups.upcoming,
+    ),
+    ...group(
+      'done',
+      Icons.check_circle_outline,
+      l10n.todayGroupDone,
+      groups.done,
+    ),
+  ];
+}
+
+class _GroupHeading extends StatelessWidget {
+  const _GroupHeading({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.highlight,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = highlight ? AppColors.forestGreen : AppColors.darkText;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: color,
+                  fontWeight: highlight ? FontWeight.bold : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// One dose: time, name, where it comes from, and its state or buttons.
+/// [highlight] gives the "Now" doses a green border.
 class OccurrenceTile extends ConsumerWidget {
   const OccurrenceTile({
     super.key,
     required this.occurrence,
     required this.list,
+    this.highlight = false,
   });
 
   final Occurrence occurrence;
   final TodayList list;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -123,6 +210,12 @@ class OccurrenceTile extends ConsumerWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      shape: highlight
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: AppColors.forestGreen, width: 2),
+            )
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

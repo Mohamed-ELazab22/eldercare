@@ -88,3 +88,36 @@ final todayOccurrencesProvider = FutureProvider.autoDispose<TodayList>((
     today: today,
   );
 }, retry: (_, _) => null);
+
+/// Home's three groups, each in time order (see [groupToday]).
+typedef TodayGroups = ({
+  List<Occurrence> now,
+  List<Occurrence> upcoming,
+  List<Occurrence> done,
+});
+
+/// Sorts today's doses by what the patient should do first:
+/// - now: can be answered now (including yesterday's still-open doses);
+/// - upcoming: everything else not answered yet, mostly doses not open yet;
+/// - done: answered Taken or Skipped.
+///
+/// The group comes from the server's status, so a dose stays in "now" during
+/// its 5-second Undo period and moves to "done" only after the list reloads.
+TodayGroups groupToday(List<Occurrence> items, DateTime now) {
+  final groups = (
+    now: <Occurrence>[],
+    upcoming: <Occurrence>[],
+    done: <Occurrence>[],
+  );
+  for (final o in items) {
+    if (o.status == OccurrenceStatus.taken ||
+        o.status == OccurrenceStatus.skipped) {
+      groups.done.add(o);
+    } else if (o.canAnswerAt(now)) {
+      groups.now.add(o);
+    } else {
+      groups.upcoming.add(o);
+    }
+  }
+  return groups;
+}

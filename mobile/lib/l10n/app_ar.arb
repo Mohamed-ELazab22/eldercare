@@ -388,5 +388,8 @@
   "fieldInstructions": "التعليمات (اختياري)",
   "nameCannotChange": "لا يمكن تغيير الاسم. لدواء مختلف، أضِف دواءً جديدًا.",
   "nameSavedAsTyped": "يُحفظ الاسم كما كُتب، ولا تتم مطابقته مع قائمة أدوية بعد.",
-  "scheduleInPatientZone": "المواعيد بالتوقيت المحلي للمريض."
+  "scheduleInPatientZone": "المواعيد بالتوقيت المحلي للمريض.",
+  "todayGroupNow": "الآن",
+  "todayGroupUpcoming": "القادمة",
+  "todayGroupDone": "تمّت"
 }
