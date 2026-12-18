@@ -168,6 +168,7 @@ class FakeDocumentFiles implements DocumentFiles {
 class FakeLocalReminders implements LocalReminders {
   final scheduled = <int, DateTime>{};
   final texts = <int, ReminderText>{};
+  final payloads = <int, String?>{};
   final exactFlags = <int, bool>{};
   var cancelAllCalls = 0;
   var exactAllowed = true;
@@ -185,9 +186,11 @@ class FakeLocalReminders implements LocalReminders {
     DateTime at,
     ReminderText text, {
     required bool exact,
+    String? payload,
   }) async {
     scheduled[id] = at;
     texts[id] = text;
+    payloads[id] = payload;
     exactFlags[id] = exact;
   }
 
@@ -221,13 +224,23 @@ class FakeLocalReminders implements LocalReminders {
     return exactAllowed = grantExact;
   }
 
-  final _taps = StreamController<void>.broadcast();
+  final _taps = StreamController<String?>.broadcast();
 
-  /// Acts as if the patient tapped one of the app's notifications.
-  void tapNotification() => _taps.add(null);
+  /// Acts as if the patient tapped a notification carrying [payload].
+  void tapNotification([String? payload]) => _taps.add(payload);
 
   @override
-  Stream<void> get taps => _taps.stream;
+  Stream<String?> get taps => _taps.stream;
+
+  /// The payload of the notification that "started" the app, answered once.
+  String? launchedWith;
+
+  @override
+  Future<String?> launchPayload() async {
+    final payload = launchedWith;
+    launchedWith = null;
+    return payload;
+  }
 }
 
 /// Provider overrides that point the whole app at [backend] and [storage].

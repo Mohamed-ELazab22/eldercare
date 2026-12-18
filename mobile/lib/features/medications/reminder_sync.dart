@@ -119,6 +119,7 @@ class ReminderSync extends Notifier<ReminderSyncState> {
     if (!ref.mounted || !_isPatient) return;
     final planned = planReminders(list.items, now);
     final wanted = {for (final p in planned) p.id};
+    final keys = {for (final o in list.items) reminderId(o.key): o.key};
     final exact = await _local.canScheduleExact();
     final notifications = await _local.notificationsEnabled();
     final text = _text();
@@ -131,7 +132,15 @@ class ReminderSync extends Notifier<ReminderSyncState> {
     }
     for (final reminder in planned) {
       // Scheduling an id again replaces it, so a moved time is updated.
-      await _local.schedule(reminder.id, reminder.at, text, exact: exact);
+      // The occurrence key travels with the notification, so a tap can show
+      // which dose it was for (the text itself stays generic).
+      await _local.schedule(
+        reminder.id,
+        reminder.at,
+        text,
+        exact: exact,
+        payload: keys[reminder.id],
+      );
     }
     if (ref.mounted) {
       state = ReminderSyncState(
@@ -166,6 +175,7 @@ class ReminderSync extends Notifier<ReminderSyncState> {
       at,
       _text(),
       exact: exact,
+      payload: occurrence.key,
     );
     return at;
   }

@@ -94,6 +94,12 @@ void main() {
       reminderId(keyOf('m1', _evening)): _evening,
       reminderId(keyOf('r1', _tomorrow, 'personal_reminder')): _tomorrow,
     });
+    // Each notification carries its dose (never shown), so a tap can show
+    // which dose it was for.
+    expect(
+      sync.reminders.payloads[reminderId(keyOf('m1', _evening))],
+      keyOf('m1', _evening),
+    );
     // The window asked for: from now, 72 hours on.
     final windowCall = sync.backend
         .calls('/me/occurrences')
@@ -193,6 +199,7 @@ void main() {
       sync.reminders.scheduled[remindLaterId(key)],
       _now.add(remindLaterDelay),
     );
+    expect(sync.reminders.payloads[remindLaterId(key)], key);
     expect(
       find.byWidgetPredicate(
         (w) =>

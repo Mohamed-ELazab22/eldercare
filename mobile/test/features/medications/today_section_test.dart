@@ -344,6 +344,140 @@ void main() {
     expect(find.text('Iron'), findsOneWidget);
   });
 
+  group('a tapped notification shows its dose at the top', () {
+    Finder inCard(Finder finder) => find.descendant(
+      of: find.byKey(const Key('asked-now')),
+      matching: finder,
+    );
+
+    testWidgets('only that dose, with its buttons, and not listed twice', (
+      tester,
+    ) async {
+      final reminders = FakeLocalReminders();
+      await openHome(tester, TodayBackend(), reminders: reminders);
+      expect(find.byKey(const Key('asked-now')), findsNothing);
+
+      reminders.tapNotification(_morningKey);
+      await tester.pumpAndSettle();
+
+      expect(inCard(find.text('Medication due now')), findsOneWidget);
+      expect(inCard(find.byKey(Key('taken-$_morningKey'))), findsOneWidget);
+      expect(inCard(find.byKey(Key('skipped-$_morningKey'))), findsOneWidget);
+      expect(inCard(find.byKey(Key('later-$_morningKey'))), findsOneWidget);
+      // Yesterday's open dose is at another time: it stays under "Now".
+      final yesterday = keyOf('doctor_medication', 'm1', _yesterdayEvening);
+      expect(inCard(tile(yesterday)), findsNothing);
+      expect(tile(yesterday), findsOneWidget);
+      expect(tile(_morningKey), findsOneWidget); // only in the card
+      // The card is above everything else on Home.
+      expect(
+        tester.getTopLeft(find.byKey(const Key('asked-now'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('greeting'))).dy),
+      );
+    });
+
+    testWidgets('doses at exactly the same time are shown together', (
+      tester,
+    ) async {
+      final today = TodayBackend();
+      today.occurrences.add(
+        occurrenceJson(sourceId: 'm3', name: 'Aspirin', at: _morning),
+      );
+      final reminders = FakeLocalReminders();
+      await openHome(tester, today, reminders: reminders);
+
+      reminders.tapNotification(_morningKey);
+      await tester.pumpAndSettle();
+
+      expect(inCard(find.text('Amlodipine 5 mg')), findsOneWidget);
+      expect(inCard(find.text('Aspirin')), findsOneWidget);
+    });
+
+    testWidgets('an answered or unknown dose: Home as usual', (tester) async {
+      final reminders = FakeLocalReminders();
+      await openHome(tester, TodayBackend(), reminders: reminders);
+
+      reminders.tapNotification(keyOf('doctor_medication', 'm2', _nine));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('asked-now')), findsNothing);
+
+      reminders.tapNotification('doctor_medication:gone:2026-12-18T06:00:00Z');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('asked-now')), findsNothing);
+      expect(find.byKey(const Key('today-group-now')), findsOneWidget);
+    });
+
+    testWidgets('answering in the card moves the dose to Done', (tester) async {
+      final today = TodayBackend();
+      final reminders = FakeLocalReminders();
+      await openHome(tester, today, reminders: reminders);
+      reminders.tapNotification(_morningKey);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(Key('taken-$_morningKey')));
+      await tester.pump(undoPeriod);
+      await tester.pumpAndSettle();
+
+      expect(today.answers, hasLength(1));
+      expect(find.byKey(const Key('asked-now')), findsNothing);
+      expect(
+        tester.getTopLeft(tile(_morningKey)).dy,
+        greaterThan(
+          tester.getTopLeft(find.byKey(const Key('today-group-done'))).dy,
+        ),
+      );
+    });
+
+    testWidgets('the close button hides the card', (tester) async {
+      final reminders = FakeLocalReminders();
+      await openHome(tester, TodayBackend(), reminders: reminders);
+      reminders.tapNotification(_morningKey);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('asked-now-close')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('asked-now')), findsNothing);
+      expect(tile(_morningKey), findsOneWidget); // back under "Now"
+    });
+
+    testWidgets('the app started by a notification shows the card', (
+      tester,
+    ) async {
+      final reminders = FakeLocalReminders()..launchedWith = _morningKey;
+      await openHome(tester, TodayBackend(), reminders: reminders);
+      await tester.pumpAndSettle();
+
+      expect(inCard(find.byKey(Key('taken-$_morningKey'))), findsOneWidget);
+    });
+
+    testWidgets('a tap on another screen leads back to Home', (tester) async {
+      final reminders = FakeLocalReminders();
+      await openHome(tester, TodayBackend(), reminders: reminders);
+      await tester.tap(find.byKey(const Key('open-profile')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('greeting')), findsNothing);
+
+      reminders.tapNotification(_morningKey);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('asked-now')), findsOneWidget);
+    });
+
+    testWidgets('Arabic title', (tester) async {
+      final reminders = FakeLocalReminders();
+      await openHome(
+        tester,
+        TodayBackend(),
+        language: 'ar',
+        reminders: reminders,
+      );
+      reminders.tapNotification(_morningKey);
+      await tester.pumpAndSettle();
+      expect(inCard(find.text('الدواء المطلوب الآن')), findsOneWidget);
+    });
+  });
+
   testWidgets('a failed answer is retried with the same operation id', (
     tester,
   ) async {

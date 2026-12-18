@@ -24,12 +24,14 @@ typedef ReminderText = ({
 abstract class LocalReminders {
   /// Shows a notification at [at] (an instant). [exact] uses an exact alarm
   /// (needs the exact-alarm permission); otherwise Android may deliver it
-  /// a few minutes late.
+  /// a few minutes late. [payload] is the dose's occurrence key; it is never
+  /// shown, and comes back through [taps] when the notification is tapped.
   Future<void> schedule(
     int id,
     DateTime at,
     ReminderText text, {
     required bool exact,
+    String? payload,
   });
 
   Future<void> cancel(int id);
@@ -51,16 +53,23 @@ abstract class LocalReminders {
   /// Opens the system setting for exact alarms; true if allowed afterwards.
   Future<bool> requestExactAlarmPermission();
 
-  /// Fires each time the patient taps one of the app's notifications while
-  /// the app is running, so Home can reload today's doses.
-  Stream<void> get taps;
+  /// The payload of each notification the patient taps while the app is
+  /// running (null for a notification without one), so Home can reload
+  /// today's doses and show the tapped dose.
+  Stream<String?> get taps;
+
+  /// The payload of the notification that started the app, if it was started
+  /// by tapping one. Answers only the first time it is asked, so the same tap
+  /// is not used again after logging out and in.
+  Future<String?> launchPayload();
 }
 
 /// Local notifications through `flutter_local_notifications`.
 class PluginLocalReminders implements LocalReminders {
   final _plugin = FlutterLocalNotificationsPlugin();
-  final _taps = StreamController<void>.broadcast();
+  final _taps = StreamController<String?>.broadcast();
   Future<void>? _ready;
+  var _launchAsked = false;
 
   static const _channelId = 'medication_reminders';
 
@@ -78,12 +87,23 @@ class PluginLocalReminders implements LocalReminders {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
-      onDidReceiveNotificationResponse: (_) => _taps.add(null),
+      onDidReceiveNotificationResponse: (response) =>
+          _taps.add(response.payload),
     );
   }();
 
   @override
-  Stream<void> get taps => _taps.stream;
+  Stream<String?> get taps => _taps.stream;
+
+  @override
+  Future<String?> launchPayload() async {
+    if (_launchAsked || !_isAndroid) return null;
+    _launchAsked = true;
+    await _init();
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return null;
+    return details.notificationResponse?.payload;
+  }
 
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
@@ -93,6 +113,7 @@ class PluginLocalReminders implements LocalReminders {
     DateTime at,
     ReminderText text, {
     required bool exact,
+    String? payload,
   }) async {
     await _init();
     await _plugin.zonedSchedule(
@@ -116,6 +137,7 @@ class PluginLocalReminders implements LocalReminders {
       androidScheduleMode: exact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: payload,
     );
   }
 

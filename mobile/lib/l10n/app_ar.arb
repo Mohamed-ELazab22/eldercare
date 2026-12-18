@@ -391,5 +391,7 @@
   "scheduleInPatientZone": "المواعيد بالتوقيت المحلي للمريض.",
   "todayGroupNow": "الآن",
   "todayGroupUpcoming": "القادمة",
-  "todayGroupDone": "تمّت"
+  "todayGroupDone": "تمّت",
+  "askedNowTitle": "الدواء المطلوب الآن",
+  "close": "إغلاق"
 }

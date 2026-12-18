@@ -55,6 +55,8 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            // M4: the dose a tapped notification was for, at the very top.
+            if (role == UserRole.patient) const AskedNowCard(),
             if (profile != null) ...[
               Text(
                 l10n.helloName(profile.fullName),

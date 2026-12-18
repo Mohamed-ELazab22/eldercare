@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import 'answer_controller.dart';
 import 'medication_widgets.dart';
 import 'medications_models.dart';
+import 'notification_focus.dart';
 import 'reminder_sync.dart';
 import 'today_provider.dart';
 
@@ -97,7 +98,12 @@ class TodaySection extends ConsumerWidget {
 /// is left out.
 List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
   final l10n = AppLocalizations.of(context);
-  final groups = groupToday(list.items, ref.watch(clockProvider)());
+  // Doses in the "Medication due now" card are not listed twice.
+  final asked = ref.watch(askedNowProvider).map((o) => o.key).toSet();
+  final groups = groupToday([
+    for (final o in list.items)
+      if (!asked.contains(o.key)) o,
+  ], ref.watch(clockProvider)());
   List<Widget> group(
     String name,
     IconData icon,
@@ -143,6 +149,83 @@ List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
       groups.done,
     ),
   ];
+}
+
+/// The dose(s) the tapped notification was for, at the top of Home with the
+/// usual buttons. Hidden when there is nothing to ask (see [askedNowProvider]).
+class AskedNowCard extends ConsumerStatefulWidget {
+  const AskedNowCard({super.key});
+
+  @override
+  ConsumerState<AskedNowCard> createState() => _AskedNowCardState();
+}
+
+class _AskedNowCardState extends ConsumerState<AskedNowCard> {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final asked = ref.watch(askedNowProvider);
+    final list = ref.watch(todayOccurrencesProvider).value;
+    // When a new card appears, scroll Home back to the top to show it.
+    ref.listen(askedNowProvider, (previous, next) {
+      if (next.isNotEmpty && (previous == null || previous.isEmpty)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) Scrollable.ensureVisible(context);
+        });
+      }
+    });
+    if (asked.isEmpty || list == null) return const SizedBox.shrink();
+
+    return Container(
+      key: const Key('asked-now'),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+      decoration: BoxDecoration(
+        color: AppColors.softSage,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.forestGreen, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.notifications_active,
+                color: AppColors.forestGreen,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.askedNowTitle,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.forestGreen,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('asked-now-close'),
+                tooltip: l10n.close,
+                onPressed: () => ref.read(focusedDoseProvider.notifier).clear(),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          for (final occurrence in asked)
+            OccurrenceTile(
+              key: Key('occurrence-${occurrence.key}'),
+              occurrence: occurrence,
+              list: list,
+              highlight: true,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _GroupHeading extends StatelessWidget {

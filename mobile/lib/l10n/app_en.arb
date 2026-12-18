@@ -578,5 +578,7 @@
   "scheduleInPatientZone": "Times are the patient's local times.",
   "todayGroupNow": "Now",
   "todayGroupUpcoming": "Upcoming",
-  "todayGroupDone": "Done"
+  "todayGroupDone": "Done",
+  "askedNowTitle": "Medication due now",
+  "close": "Close"
 }
