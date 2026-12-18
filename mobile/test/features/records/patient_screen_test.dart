@@ -313,7 +313,14 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       if (language == 'ar') {
-        expect(find.text('لم يشاركه المريض'), findsOneWidget);
+        // Documents (and, since M4, medications) are not shared here.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('section-documents')),
+            matching: find.text('لم يشاركه المريض'),
+          ),
+          findsOneWidget,
+        );
       }
     });
   }
