@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/text/bidi.dart';
@@ -6,6 +6,12 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart' show formatDate;
 import 'medications_models.dart';
+
+/// A count such as "24", written with the same digits as the times on screen
+/// (the phone's Arabic locale may use ٢٤).
+String formatCount(BuildContext context, int value) =>
+    NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag())
+        .format(value);
 
 /// "8:00 AM" (or the Arabic form) for a schedule time "HH:MM".
 String formatScheduleTime(BuildContext context, String hhmm) {

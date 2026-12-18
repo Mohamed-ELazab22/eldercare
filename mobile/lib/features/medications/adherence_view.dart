@@ -140,9 +140,9 @@ class _AdherenceViewState extends ConsumerState<AdherenceView> {
                   const SizedBox(height: 4),
                   Text(
                     l10n.adherenceCountsLine(
-                      source.counts.taken,
-                      source.counts.skipped,
-                      source.counts.notRecorded,
+                      formatCount(context, source.counts.taken),
+                      formatCount(context, source.counts.skipped),
+                      formatCount(context, source.counts.notRecorded),
                     ),
                   ),
                 ],
@@ -187,7 +187,7 @@ class _Count extends StatelessWidget {
                 Icon(icon, color: AppColors.forestGreen),
                 const SizedBox(width: 6),
                 Text(
-                  '$value',
+                  formatCount(context, value),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ],

@@ -521,9 +521,9 @@
   "adherenceCountsLine": "Taken {taken} · Skipped {skipped} · Not recorded {notRecorded}",
   "@adherenceCountsLine": {
     "placeholders": {
-      "taken": {"type": "int"},
-      "skipped": {"type": "int"},
-      "notRecorded": {"type": "int"}
+      "taken": {"type": "String"},
+      "skipped": {"type": "String"},
+      "notRecorded": {"type": "String"}
     }
   },
   "notificationTitle": "Time for your medication",

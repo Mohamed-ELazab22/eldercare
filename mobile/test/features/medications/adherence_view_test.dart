@@ -1,4 +1,5 @@
 import 'package:eldercare/core/time/clock.dart';
+import 'package:eldercare/features/medications/medication_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -165,5 +166,27 @@ void main() {
     await openAdherence(tester, adherenceBackend());
 
     await expectAccessibleTapTargets(tester);
+  });
+
+  testWidgets('counts use the digits of the screen locale', (tester) async {
+    Future<String> countIn(Locale locale) async {
+      late String text;
+      await tester.pumpWidget(
+        Localizations(
+          locale: locale,
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: Builder(
+            builder: (context) {
+              text = formatCount(context, 24);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return text;
+    }
+
+    expect(await countIn(const Locale('ar', 'EG')), '٢٤');
+    expect(await countIn(const Locale('en')), '24');
   });
 }
