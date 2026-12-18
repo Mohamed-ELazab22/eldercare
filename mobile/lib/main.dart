@@ -5,10 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/l10n/language_store.dart';
+import 'core/l10n/locale_provider.dart';
 
-void main() {
+Future<void> main() async {
+  // Needed before reading the phone's storage ahead of runApp.
+  WidgetsFlutterBinding.ensureInitialized();
   registerFontLicence();
-  runApp(const ProviderScope(child: ElderCareApp()));
+  final saved = await loadSavedLocale(SecureLanguageStore());
+  runApp(
+    ProviderScope(
+      overrides: [savedLocaleProvider.overrideWithValue(saved)],
+      child: const ElderCareApp(),
+    ),
+  );
 }
 
 /// Adds the Cairo font licence (OFL) to the app's licences page.

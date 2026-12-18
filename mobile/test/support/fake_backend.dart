@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
+import 'package:eldercare/core/l10n/language_store.dart';
 import 'package:eldercare/features/medications/local_reminders.dart';
 import 'package:eldercare/features/medications/reminder_setup.dart';
 import 'package:eldercare/features/records/document_files.dart';
@@ -94,6 +95,18 @@ class MemoryTokenStorage implements TokenStorage {
 
   @override
   Future<void> clear() async => session = null;
+}
+
+/// The saved app language kept in memory instead of the phone's storage.
+class MemoryLanguageStore implements LanguageStore {
+  MemoryLanguageStore([this.code]);
+  String? code;
+
+  @override
+  Future<String?> read() async => code;
+
+  @override
+  Future<void> save(String languageCode) async => code = languageCode;
 }
 
 /// Document files for widget tests. Only synchronous file calls are used:
@@ -249,10 +262,14 @@ List<Override> fakeServer(
   TokenStorage storage, {
   DocumentFiles? documentFiles,
   LocalReminders? reminders,
+  LanguageStore? languageStore,
   String phoneZone = 'Africa/Cairo',
 }) => [
   httpAdapterProvider.overrideWithValue(backend),
   tokenStorageProvider.overrideWithValue(storage),
+  languageStoreProvider.overrideWithValue(
+    languageStore ?? MemoryLanguageStore(),
+  ),
   documentFilesProvider.overrideWithValue(documentFiles ?? FakeDocumentFiles()),
   localRemindersProvider.overrideWithValue(reminders ?? FakeLocalReminders()),
   // The phone's zone is the same as the test patient's profile zone unless

@@ -181,7 +181,8 @@ and start the backend with `--host 0.0.0.0` so the phone can reach it.
 Trying the app (backend running, demo users seeded):
 
 1. Log in as `patient1@eldercare.example` with the `SEED_DEMO_PASSWORD` from `.env`.
-   The patient home opens in the language saved in the profile.
+   The patient home opens in the language saved in the profile. The phone also remembers
+   the last chosen language, so the app keeps it when the server cannot be reached.
 2. **Profile** (top bar): edit the details, change the password, log out, or deactivate the account.
 3. Log in as `doctor1@eldercare.example`: the home shows the "Demo account" badge and
    **Find a physiotherapist** (search by name, filter by specialty).
