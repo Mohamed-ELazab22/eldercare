@@ -11,6 +11,7 @@ import '../../features/care/invite_screen.dart';
 import '../../features/directory/directory_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/medications/my_medications_screen.dart';
 import '../../features/profile/account_screens.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -73,6 +74,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'records',
                 builder: (_, _) => const MyRecordsScreen(),
+              ),
+            // M4: the patient's medications and personal reminders.
+            if (role == UserRole.patient)
+              GoRoute(
+                path: 'medications',
+                builder: (_, _) => const MyMedicationsScreen(),
               ),
             if (role == UserRole.doctor)
               GoRoute(

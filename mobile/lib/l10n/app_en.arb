@@ -397,5 +397,50 @@
   "errorEndDateInPast": "The end date cannot be in the past.",
   "errorAlreadyAnswered": "This dose already has an answer, and an answer cannot be changed.",
   "errorOutsideAnswerWindow": "An answer can be recorded from 1 hour before until 24 hours after the dose time.",
-  "errorDoseNotFound": "This dose is no longer in the schedule. Refresh the list."
+  "errorDoseNotFound": "This dose is no longer in the schedule. Refresh the list.",
+  "myMedicationsTitle": "My medications",
+  "prescribedSectionTitle": "Prescribed by your doctor",
+  "prescribedSectionHint": "Only your doctor can change these.",
+  "remindersSectionTitle": "My reminders (not prescriptions)",
+  "remindersSectionHint": "Reminders you added yourself. No doctor has checked them.",
+  "noPrescribedMedications": "No medications from your doctors yet.",
+  "noPersonalReminders": "You have not added any reminders.",
+  "prescribedBy": "Prescribed by {name}",
+  "@prescribedBy": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "medicationStoppedOn": "Stopped on {date}",
+  "@medicationStoppedOn": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "medicationCompleted": "Completed",
+  "stopReasonLabel": "Reason: {reason}",
+  "@stopReasonLabel": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "scheduleAsNeeded": "As needed (no reminders)",
+  "scheduleEveryDay": "Every day",
+  "scheduleFrom": "From {start}",
+  "@scheduleFrom": {
+    "placeholders": {
+      "start": {"type": "String"}
+    }
+  },
+  "scheduleFromTo": "{start} to {end}",
+  "@scheduleFromTo": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "sharedWithDoctors": "Shared with your doctors",
+  "notSharedWithDoctors": "Only you can see it",
+  "patientReportedUnverified": "Patient-reported, unverified",
+  "medicationStopped": "Stopped"
 }
