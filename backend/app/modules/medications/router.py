@@ -1,5 +1,6 @@
 """/patients/{patient_id}/medications (FR-027, FR-028), /personal-reminders (FR-029) and
-/patients/{patient_id}/personal-reminders (FR-030) and /me/occurrences (FR-032, FR-035).
+/patients/{patient_id}/personal-reminders (FR-030), /me/occurrences (FR-032, FR-035),
+/adherence/medications (FR-034, FR-037) and /patients/{patient_id}/adherence (FR-036).
 
 Every route runs the central access policy first: the patient reaches their own data; a
 doctor needs an active relationship and the `medications` scope (FR-014). Only doctors
@@ -20,8 +21,16 @@ from app.core.database import get_db
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.medications import doctor_medications, occurrence_listing, personal_reminders
+from app.modules.medications import (
+    adherence,
+    doctor_medications,
+    occurrence_listing,
+    personal_reminders,
+)
 from app.modules.medications.schemas import (
+    AdherenceSummary,
+    AnswerCreate,
+    AnswerOut,
     MedicationCreate,
     MedicationList,
     MedicationOut,
@@ -137,3 +146,36 @@ def my_occurrences(
     """Your medication and reminder occurrences in the range, in time order, each with its
     status and answer window. The phone schedules its reminders from this list."""
     return occurrence_listing.my_occurrences(db, user, start, end)
+
+
+# --- adherence --------------------------------------------------------------------------
+
+
+@router.get("/adherence")
+def adherence_summary(
+    patient_id: ReadMedications,
+    user: CurrentUser,
+    db: Db,
+    days: Annotated[int, Query(description="7 or 30")] = 7,
+) -> AdherenceSummary:
+    """Taken, Skipped and Not Recorded for the last 7 or 30 days, kept separate. Not
+    Recorded means no answer was given in the app, never "missed". Doctors see shared
+    personal reminders only, labelled unverified."""
+    return adherence.adherence_summary(db, user, patient_id, days)
+
+
+adherence_router = APIRouter(prefix="/adherence", tags=["medications"])
+
+
+@adherence_router.post(
+    "/medications",
+    status_code=201,
+    responses={200: {"description": "The same request again: the saved answer, unchanged."}},
+)
+def record_answer(user: Patient, body: AnswerCreate, db: Db, response: Response) -> AnswerOut:
+    """Taken or Skipped for one occurrence, from 1 hour before until 24 hours after its
+    time. An answer is final: a different second answer gets 409 with the saved one."""
+    answer, created = adherence.record_answer(db, user, body)
+    if not created:
+        response.status_code = 200
+    return answer

@@ -9,7 +9,7 @@ import uuid
 from datetime import date
 from typing import ClassVar, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from app.modules.auth.schemas import StrictModel
 from app.modules.records.schemas import RecordUpdate, UtcDatetime, _text
@@ -169,3 +169,54 @@ class OccurrenceList(BaseModel):
     items: list[OccurrenceOut]
     timezone: str = Field(description="The patient's profile time zone (it wins over the phone's).")
     server_time: UtcDatetime
+
+
+# --- adherence (FR-034, FR-036, FR-037; BR-017) ---------------------------------------
+
+
+class AnswerCreate(StrictModel):
+    source_type: Literal["doctor_medication", "personal_reminder"]
+    source_id: uuid.UUID
+    scheduled_at: AwareDatetime = Field(description="The occurrence time from /me/occurrences.")
+    response: Literal["taken", "skipped"]
+    client_operation_id: uuid.UUID = Field(
+        description="Made by the app once per answer and reused when the same request is "
+        "retried, so a retry never creates a second answer."
+    )
+
+
+class AnswerOut(BaseModel):
+    id: uuid.UUID
+    source_type: Literal["doctor_medication", "personal_reminder"]
+    source_id: uuid.UUID
+    scheduled_at: UtcDatetime
+    response: Literal["taken", "skipped"]
+    responded_at: UtcDatetime
+    client_operation_id: uuid.UUID
+    schedule_version: int
+
+
+class AdherenceCounts(BaseModel):
+    taken: int = 0
+    skipped: int = 0
+    not_recorded: int = 0
+    # Not part of the summary yet: these can still be answered.
+    due: int = 0
+
+
+class SourceSummary(AdherenceCounts):
+    source_type: Literal["doctor_medication", "personal_reminder"]
+    source_id: uuid.UUID
+    medication_name: str
+    source_state: Literal["active", "stopped", "deleted"]
+    verification: Literal["prescribed", "patient_reported_unverified"]
+
+
+class AdherenceSummary(BaseModel):
+    days: Literal[7, 30]
+    period_start: UtcDatetime = Field(description="Local midnight, days - 1 days ago.")
+    period_end: UtcDatetime = Field(description="Now; occurrences still to come are left out.")
+    timezone: str
+    totals: AdherenceCounts
+    by_source: list[SourceSummary]
+    items: list[OccurrenceOut] = Field(description="Every occurrence in the period, newest first.")
