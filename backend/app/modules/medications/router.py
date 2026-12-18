@@ -1,5 +1,5 @@
 """/patients/{patient_id}/medications (FR-027, FR-028), /personal-reminders (FR-029) and
-/patients/{patient_id}/personal-reminders (FR-030).
+/patients/{patient_id}/personal-reminders (FR-030) and /me/occurrences (FR-032, FR-035).
 
 Every route runs the central access policy first: the patient reaches their own data; a
 doctor needs an active relationship and the `medications` scope (FR-014). Only doctors
@@ -11,7 +11,8 @@ checked first: `user` must stay before `patient_id` in those functions.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from app.core.access import CurrentUser, patient_access, require_roles
@@ -19,13 +20,14 @@ from app.core.database import get_db
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.medications import doctor_medications, personal_reminders
+from app.modules.medications import doctor_medications, occurrence_listing, personal_reminders
 from app.modules.medications.schemas import (
     MedicationCreate,
     MedicationList,
     MedicationOut,
     MedicationStop,
     MedicationUpdate,
+    OccurrenceList,
     ReminderCreate,
     ReminderList,
     ReminderOut,
@@ -118,3 +120,20 @@ def delete_reminder(user: Patient, reminder_id: uuid.UUID, db: Db) -> Response:
     """Removes the reminder and its future reminders; answers already given are kept."""
     personal_reminders.delete_reminder(db, user, reminder_id)
     return Response(status_code=204)
+
+
+# --- the patient's occurrences ----------------------------------------------------------
+
+me_router = APIRouter(prefix="/me", tags=["medications"])
+
+
+@me_router.get("/occurrences")
+def my_occurrences(
+    user: Patient,
+    db: Db,
+    start: Annotated[AwareDatetime, Query(alias="from", description="Inclusive, with offset")],
+    end: Annotated[AwareDatetime, Query(alias="to", description="Exclusive, at most 31 days on")],
+) -> OccurrenceList:
+    """Your medication and reminder occurrences in the range, in time order, each with its
+    status and answer window. The phone schedules its reminders from this list."""
+    return occurrence_listing.my_occurrences(db, user, start, end)

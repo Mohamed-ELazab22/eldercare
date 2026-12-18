@@ -131,3 +131,41 @@ class ReminderOut(BaseModel):
 
 class ReminderList(BaseModel):
     items: list[ReminderOut]
+
+
+# --- occurrences (FR-032, FR-035; SRS 6.5 rule 3) ------------------------------------
+
+OccurrenceStatus = Literal["taken", "skipped", "due", "not_recorded"]
+
+
+class AnswerWindow(BaseModel):
+    """When an answer is accepted: from 1 hour before until 24 hours after (rule 4)."""
+
+    opens_at: UtcDatetime
+    closes_at: UtcDatetime
+
+
+class OccurrenceOut(BaseModel):
+    source_type: Literal["doctor_medication", "personal_reminder"]
+    source_id: uuid.UUID
+    # Shown in the app after tapping a notification; never put in notification text.
+    medication_name: str
+    dosage: str | None
+    scheduled_at: UtcDatetime
+    schedule_version: int
+    # taken/skipped if answered; otherwise due until 24 hours after, then not_recorded.
+    # not_recorded is derived and never means missed or not taken (BR-010).
+    status: OccurrenceStatus
+    answer_window: AnswerWindow
+    responded_at: UtcDatetime | None = None
+    # active, stopped (doctor medication) or deleted (personal reminder). An occurrence
+    # from before a stop can still be answered; a deleted reminder's cannot.
+    source_state: Literal["active", "stopped", "deleted"]
+    # Personal reminders are patient-reported and unverified (FR-030).
+    verification: Literal["prescribed", "patient_reported_unverified"]
+
+
+class OccurrenceList(BaseModel):
+    items: list[OccurrenceOut]
+    timezone: str = Field(description="The patient's profile time zone (it wins over the phone's).")
+    server_time: UtcDatetime
