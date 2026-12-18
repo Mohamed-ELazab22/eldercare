@@ -6,7 +6,9 @@ import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import 'medication_widgets.dart';
+import 'medications_models.dart';
 import 'medications_repository.dart';
+import 'reminder_form_screen.dart';
 
 /// The patient's "My medications" screen (FR-031): two clearly separate
 /// sections, each with its own icon, title and explanation, so a personal
@@ -26,8 +28,20 @@ class MyMedicationsScreen extends ConsumerWidget {
     final medications = ref.watch(medicationsProvider(patientId));
     final reminders = ref.watch(myRemindersProvider);
 
+    Future<void> openForm([PersonalReminder? reminder]) async {
+      if (await openReminderForm(context, reminder: reminder)) {
+        ref.invalidate(myRemindersProvider);
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.myMedicationsTitle)),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('add-reminder'),
+        onPressed: openForm,
+        icon: const Icon(Icons.add_alarm),
+        label: Text(l10n.addReminderTitle),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -88,6 +102,7 @@ class MyMedicationsScreen extends ConsumerWidget {
                     ReminderCard(
                       key: Key('reminder-${reminder.id}'),
                       reminder: reminder,
+                      onTap: () => openForm(reminder),
                     ),
                 ],
                 AsyncError(:final error) => [
@@ -99,6 +114,8 @@ class MyMedicationsScreen extends ConsumerWidget {
                 ],
                 _ => [const _SectionLoading()],
               },
+              // Room for the add button, so it never covers the last card.
+              const SizedBox(height: 80),
             ],
           ),
         ),

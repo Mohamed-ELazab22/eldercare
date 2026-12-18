@@ -177,3 +177,16 @@ Map<String, dynamic> sourceSummaryJson({
     due: due,
   ),
 };
+
+/// The signed-in test patient's profile (time zone Africa/Cairo).
+Map<String, dynamic> patientProfileJson({String timezone = 'Africa/Cairo'}) => {
+  'user_id': 'u1',
+  'email': 'patient@example.test',
+  'role': 'patient',
+  'full_name': 'Sara Ali',
+  'date_of_birth': '1950-03-01',
+  'gender': 'female',
+  'preferred_language': 'en',
+  'timezone': timezone,
+  'emergency_contact': null,
+};

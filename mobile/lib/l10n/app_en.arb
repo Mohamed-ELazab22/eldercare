@@ -442,5 +442,41 @@
   "sharedWithDoctors": "Shared with your doctors",
   "notSharedWithDoctors": "Only you can see it",
   "patientReportedUnverified": "Patient-reported, unverified",
-  "medicationStopped": "Stopped"
+  "medicationStopped": "Stopped",
+  "scheduleKindFixed": "At set times",
+  "scheduleKindAsNeeded": "As needed",
+  "asNeededExplanation": "No reminders are sent for an as-needed medication.",
+  "scheduleTimesLabel": "Reminder times (up to 6)",
+  "addTime": "Add time",
+  "removeTime": "Remove {time}",
+  "@removeTime": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "scheduleDaysLabel": "Days",
+  "startDateLabel": "Start date",
+  "endDateLabel": "End date (optional)",
+  "noEndDate": "No end date",
+  "nextRemindersLabel": "Next reminders",
+  "timesInProfileZone": "Times follow your profile time zone ({zone}).",
+  "@timesInProfileZone": {
+    "placeholders": {
+      "zone": {"type": "String"}
+    }
+  },
+  "noUpcomingReminders": "No reminders are coming with this schedule.",
+  "errorNoTimes": "Add at least one time.",
+  "errorNoDays": "Choose at least one day.",
+  "errorEndBeforeStart": "The end date cannot be before the start date.",
+  "addReminderTitle": "Add reminder",
+  "editReminderTitle": "Edit reminder",
+  "reminderNotPrescriptionNotice": "This is your own reminder. It is not a prescription, and no doctor has checked it.",
+  "fieldMedicationName": "Medication name",
+  "fieldDosageNote": "Dose note (optional)",
+  "shareWithDoctorsLabel": "Share with my doctors",
+  "shareWithDoctorsHint": "Doctors you allowed to see your medications will see this reminder and your answers, marked \"patient-reported, unverified\".",
+  "deleteReminder": "Delete reminder",
+  "deleteReminderConfirm": "Delete this reminder? Its future reminders stop. Answers you already recorded are kept.",
+  "reminderDeleted": "Reminder deleted"
 }
