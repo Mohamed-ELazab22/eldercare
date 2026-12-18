@@ -53,6 +53,7 @@ pip install -e ".[dev]"
 alembic upgrade head
 python -m app.seed_demo      # demo users (safe to run again)
 python -m app.seed_records   # optional: synthetic records for patient1 (M3)
+python -m app.seed_medications  # optional: medications, reminders, answers for patient1 (M4)
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -89,6 +90,35 @@ downloaded with `GET /api/v1/documents/{id}/download` and deleted with `DELETE /
 - The audit log records every create, edit, delete and download, and each section a doctor reads,
   without any medical content.
 
+Medications and reminders (M4):
+
+- `GET/POST /api/v1/patients/{patient_id}/medications`, `PATCH .../medications/{id}` and
+  `POST .../medications/{id}/stop`: doctor-managed medications. Only doctors with the `medications`
+  scope add them; only the prescribing doctor edits or stops one; other linked doctors with the
+  scope read it; the patient never changes it. The name is free text (`unmapped`) until M5.
+- `GET/POST /api/v1/personal-reminders`, `PATCH/DELETE /api/v1/personal-reminders/{id}`: the
+  patient's own reminders, never prescriptions. Deleting hides a reminder but keeps its answers.
+  `GET /api/v1/patients/{patient_id}/personal-reminders` shows doctors the shared ones, labelled
+  "patient-reported, unverified".
+- A schedule (SRS 6.5) has 1–6 local times, weekdays, and start and optional end dates, in the
+  patient's profile time zone. Each change starts a new **schedule version** from that moment, so
+  past doses never change. Changing the profile time zone does the same for running schedules.
+- `GET /api/v1/me/occurrences?from=...&to=...` (at most 31 days): the patient's doses with their
+  status: `taken`, `skipped`, `due` (no answer yet, up to 24 hours after), or `not_recorded`
+  (no answer after 24 hours; this never means "missed").
+- `POST /api/v1/adherence/medications`: Taken or Skipped, from 1 hour before until 24 hours after
+  the dose. The app sends a `client_operation_id`; the same request again returns the saved answer
+  (200). A second, different answer for the same dose gets 409 with the saved one: answers are final.
+- `GET /api/v1/patients/{patient_id}/adherence?days=7|30`: Taken, Skipped and Not Recorded counted
+  separately. Doctors see shared reminders only.
+- The audit log records every add, edit, stop, delete, share and unshare, and each time a doctor
+  reads medications, shared reminders or adherence; single answers are not logged.
+
+`seed_medications` adds two doctor1 medications (08:00 and 20:00; 14:00), two reminders (one
+shared), and 10 days of answers with some doses left unanswered, for `patient1`. doctor1 sees them
+only after linking with patient1 and getting `medications`. It adds nothing if patient1 already has
+a medication or reminder.
+
 `seed_records` adds 90 days of vital signs, some history, a diagnosis, an allergy and one generated
 PDF for `patient1` (all synthetic). doctor1 sees them only after linking with patient1 and getting the
 scopes. It adds nothing if patient1 already has records.
@@ -101,8 +131,8 @@ python -m app.dev_reset --confirm-delete-demo-activity
 python -m app.demo_denied_access   # with the server running: doctor2 asks for patient1's profile
 ```
 
-`dev_reset` deletes all invitations, relationships, consents, medical records, documents and audit
-entries (users stay), so a demo can start again. Stored files are deleted one by one, only those the
+`dev_reset` deletes all invitations, relationships, consents, medical records, documents,
+medications, reminders, adherence answers and audit entries (users stay), so a demo can start again. Stored files are deleted one by one, only those the
 database lists; the storage folder itself is never removed. It refuses when `ENVIRONMENT=production`, when the database host is not
 `localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise
 append-only: the database rejects any UPDATE or DELETE on it.

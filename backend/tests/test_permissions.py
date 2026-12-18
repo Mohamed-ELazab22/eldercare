@@ -13,7 +13,9 @@ audit row, and nothing else may leave one.
 The rules behind relationship and scope decisions are tested in test_access_policy.py.
 """
 
+import uuid
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -187,8 +189,20 @@ class Upload:
         return {"data": {"title": "Synthetic"}, "files": {"file": ("x.pdf", b"%PDF-1.4 x")}}
 
 
-def _request_kwargs(body) -> dict:
-    return body.kwargs() if isinstance(body, Upload) else {"json": body}
+class Answer:
+    """An answer to the next dose of the related doctor's medication (made in the fixture,
+    so its time is known only then)."""
+
+    def kwargs(self, ids) -> dict:
+        return {"json": ids["answer"]}
+
+
+def _request_kwargs(body, ids) -> dict:
+    if isinstance(body, Upload):
+        return body.kwargs()
+    if isinstance(body, Answer):
+        return body.kwargs(ids)
+    return {"json": body}
 
 
 def _row(method, path, body, *statuses):
@@ -236,6 +250,35 @@ RESOURCE_MATRIX += [
     _row("GET", "/api/v1/documents/{patient_document_id}/download", None, *READ),
     _row("DELETE", "/api/v1/documents/{patient_document_id}", None, *DELETE_PATIENTS_OWN),
     _row("DELETE", "/api/v1/documents/{doctor_document_id}", None, 401, 403, 204, 403, 403, 403),
+]
+
+# --- M4: medications, personal reminders, occurrences, adherence ------------------------
+# The related doctor prescribed one medication and the patient has one personal reminder.
+# Personal-reminder routes and /me and /adherence use the caller's own data, so another
+# patient gets 200 or 201 with their own (empty) data, and 404 for this patient's reminder.
+
+R = "/api/v1/personal-reminders"
+TODAY = datetime.now(ZoneInfo("Africa/Cairo")).date().isoformat()
+M4_SCHEDULE = {"kind": "fixed_times", "times": ["08:00"], "start_date": TODAY}
+M4_MEDICATION = {"entered_name": "Synthetic", "dosage": "1", "schedule": M4_SCHEDULE}
+M4_REMINDER = {"medication_name": "Synthetic", "schedule": M4_SCHEDULE}
+OCCURRENCES = "/api/v1/me/occurrences?from=2027-01-01T00:00:00Z&to=2027-01-08T00:00:00Z"
+OWN_DATA = (401, 200, 403, 403, 200, 403)
+
+RESOURCE_MATRIX += [
+    _row("GET", f"{P}/medications", None, *READ),
+    _row("POST", f"{P}/medications", M4_MEDICATION, *CREATE_BY_DOCTOR),
+    _row("PATCH", P + "/medications/{doctor_medication_id}", {"dosage": "2"}, *DOCTORS_OWN),
+    _row("POST", P + "/medications/{doctor_medication_id}/stop", {}, *DOCTORS_OWN),
+    # The doctor's view of shared reminders; the patient has their own list.
+    _row("GET", f"{P}/personal-reminders", None, 401, 403, 200, 403, 403, 403),
+    _row("GET", f"{P}/adherence", None, *READ),
+    _row("GET", R, None, *OWN_DATA),
+    _row("POST", R, M4_REMINDER, 401, 201, 403, 403, 201, 403),
+    _row("PATCH", R + "/{patient_reminder_id}", {"dosage_note": "x"}, 401, 200, 403, 403, 404, 403),
+    _row("DELETE", R + "/{patient_reminder_id}", None, 401, 204, 403, 403, 404, 403),
+    _row("GET", OCCURRENCES, None, *OWN_DATA),
+    _row("POST", "/api/v1/adherence/medications", Answer(), 401, 201, 403, 403, 404, 403),
 ]
 
 RESOURCE_CASES = [
@@ -288,8 +331,30 @@ def resources(client, create_user, create_doctor, make_relationship):
         doctor_vital_id=created(related, "vitals", json=VITAL),
         patient_document_id=created(patient, "documents", **Upload().kwargs()),
         doctor_document_id=created(related, "documents", **Upload().kwargs()),
+        doctor_medication_id=created(related, "medications", json=next_dose_medication()),
     )
+    ids["patient_reminder_id"] = client.post(
+        "/api/v1/personal-reminders", json=M4_REMINDER, headers=auth_header(patient.access_token)
+    ).json()["id"]
+    ids["answer"] = {
+        "source_type": "doctor_medication",
+        "source_id": ids["doctor_medication_id"],
+        "scheduled_at": next_dose_time().isoformat(),
+        "response": "taken",
+        "client_operation_id": str(uuid.uuid4()),
+    }
     return callers, ids
+
+
+def next_dose_time() -> datetime:
+    """30 minutes from now, to the minute: inside the answer window (from 1 hour before)."""
+    return (datetime.now(UTC) + timedelta(minutes=30)).replace(second=0, microsecond=0)
+
+
+def next_dose_medication() -> dict:
+    local = next_dose_time().astimezone(ZoneInfo("Africa/Cairo"))
+    schedule = {**M4_SCHEDULE, "times": [local.strftime("%H:%M")]}
+    return {**M4_MEDICATION, "schedule": schedule}
 
 
 @pytest.mark.parametrize(("method", "path", "body", "caller", "expected"), RESOURCE_CASES)
@@ -301,7 +366,9 @@ def test_resource_permission_matrix(
     if caller != "anonymous":
         headers, user = auth_header(callers[caller].access_token), callers[caller].user
 
-    response = client.request(method, path.format(**ids), headers=headers, **_request_kwargs(body))
+    response = client.request(
+        method, path.format(**ids), headers=headers, **_request_kwargs(body, ids)
+    )
 
     assert response.status_code == expected, response.text
     if user is not None:
@@ -322,6 +389,6 @@ def test_deactivated_user_is_refused_on_resource_endpoints(client, resources, me
         method,
         path.format(**ids),
         headers=auth_header(patient.access_token),
-        **_request_kwargs(body),
+        **_request_kwargs(body, ids),
     )
     assert response.status_code == 401

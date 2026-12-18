@@ -7,6 +7,7 @@ from app.core.access import deny
 from app.core.errors import ApiError
 from app.core.roles import Role
 from app.modules.auth.models import AccountState, User
+from app.modules.medications.timezone_change import rezone_schedules
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.profiles.schemas import (
     EmergencyContact,
@@ -71,6 +72,10 @@ def update_patient_profile(
         profile.emergency_contact_name = contact.get("name")
         profile.emergency_contact_phone = contact.get("phone")
         profile.emergency_contact_relationship = contact.get("relationship")
+    new_timezone = changes.get("timezone")
+    if new_timezone is not None and new_timezone != profile.timezone:
+        # Running medication schedules continue in the new zone from now on (SRS 6.5).
+        rezone_schedules(db, user.id, new_timezone)
     for field, value in changes.items():
         setattr(profile, field, value)
 
