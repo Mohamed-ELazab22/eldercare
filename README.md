@@ -204,7 +204,8 @@ Trying the app (backend running, demo users seeded):
 8. As `doctor1` with an active relationship: **My patients** → **Open medical records**. Only the
    sections the patient shares can be opened; the others show "Not shared by the patient".
 9. Medications (M4; run `python -m app.seed_medications` first for synthetic data): as `patient1`,
-   the home lists **Today's medications**. **Taken** or **Skipped** is sent after a 5-second
+   the home lists **Today's medications** in three groups: **Now** (can be answered now, with a
+   green border), **Upcoming** and **Done**. **Taken** or **Skipped** is sent after a 5-second
    **Undo** period (at once if the app goes to the background); a saved answer cannot be changed.
    **Remind me later** sets one more reminder in 15 minutes. **My medications** shows the
    doctor's medications and the patient's own reminders in separate sections; a reminder is
@@ -220,7 +221,9 @@ Medication reminders on the phone (M4):
   opens, comes back to the foreground, or a medication or reminder changes. Open the app at least
   once every three days to keep them coming. Logging out cancels them all.
 - The notification text is always generic ("Time for your medication"); it never shows a
-  medication name. Times follow the time zone in the patient's profile; the home warns when the
+  medication name. Tapping it opens Home with a **Medication due now** card at the top for that
+  dose (and any other open dose at exactly the same time); if it was already answered, Home opens
+  as usual. Home also reloads the doses whenever the app comes back to the front. Times follow the time zone in the patient's profile; the home warns when the
   phone's time zone gives different clock times.
 - Android 13+ asks for permission to show notifications. Without "Alarms & reminders" access a
   reminder may arrive a few minutes late; the home explains how to allow it.
