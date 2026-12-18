@@ -536,6 +536,45 @@ void main() {
     expect(find.byKey(Key('taken-$_morningKey')), findsOneWidget);
   });
 
+  // Found on the Redmi: with the server unreachable, a reload kept the old
+  // list and showed no error.
+  testWidgets('a failed reload: error above the old list, Try again recovers', (
+    tester,
+  ) async {
+    final today = TodayBackend();
+    var fail = false;
+    today.backend.on(
+      'GET',
+      '/me/occurrences',
+      (_) => fail
+          ? FakeResponse.error(503, 'unavailable')
+          : FakeResponse(
+              200,
+              occurrenceListJson(today.occurrences, serverTime: _now),
+            ),
+    );
+    await openHome(tester, today);
+    expect(find.byKey(const Key('today-error')), findsNothing);
+
+    fail = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('today-error')), findsOneWidget);
+    expect(find.byKey(Key('taken-$_morningKey')), findsOneWidget); // old list
+    expect(
+      tester.getTopLeft(find.byKey(const Key('today-error'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('today-group-now'))).dy),
+    );
+
+    fail = false;
+    await tester.tap(find.byKey(const Key('today-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('today-error')), findsNothing);
+    expect(find.byKey(Key('taken-$_morningKey')), findsOneWidget);
+  });
+
   testWidgets('Arabic: right to left and Arabic buttons', (tester) async {
     await openHome(tester, TodayBackend(), language: 'ar');
 

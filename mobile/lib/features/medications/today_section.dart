@@ -49,7 +49,11 @@ class TodaySection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
-        // Keeps showing the old list while it reloads after an answer.
+        // Keeps showing the old list while it reloads. If a reload fails,
+        // the error and "Try again" are shown above the old list, so the
+        // patient knows it may be out of date.
+        if (today case AsyncValue(:final error?, hasValue: true))
+          _loadError(context, ref, error),
         ...switch (today) {
           AsyncValue(:final value?) when value.items.isEmpty => [
             EmptyState(
@@ -58,30 +62,7 @@ class TodaySection extends ConsumerWidget {
             ),
           ],
           AsyncValue(:final value?) => _groups(context, ref, value),
-          AsyncError(:final error) => [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ErrorMessage(errorMessage(l10n, error)),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: OutlinedButton.icon(
-                        key: const Key('today-retry'),
-                        onPressed: () =>
-                            ref.invalidate(todayOccurrencesProvider),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(l10n.retry),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          AsyncError(:final error) => [_loadError(context, ref, error)],
           _ => [
             const Padding(
               padding: EdgeInsets.all(24),
@@ -92,6 +73,33 @@ class TodaySection extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The load error with "Try again".
+Widget _loadError(BuildContext context, WidgetRef ref, Object error) {
+  final l10n = AppLocalizations.of(context);
+  return Card(
+    key: const Key('today-error'),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ErrorMessage(errorMessage(l10n, error)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: const Key('today-retry'),
+              onPressed: () => ref.invalidate(todayOccurrencesProvider),
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.retry),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Now (doses to answer, highlighted), Upcoming, then Done; an empty group
