@@ -8,6 +8,7 @@ import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
 import 'package:eldercare/features/medications/local_reminders.dart';
+import 'package:eldercare/features/medications/reminder_setup.dart';
 import 'package:eldercare/features/records/document_files.dart';
 import 'package:eldercare/features/records/records_models.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -227,11 +228,15 @@ List<Override> fakeServer(
   TokenStorage storage, {
   DocumentFiles? documentFiles,
   LocalReminders? reminders,
+  String phoneZone = 'Africa/Cairo',
 }) => [
   httpAdapterProvider.overrideWithValue(backend),
   tokenStorageProvider.overrideWithValue(storage),
   documentFilesProvider.overrideWithValue(documentFiles ?? FakeDocumentFiles()),
   localRemindersProvider.overrideWithValue(reminders ?? FakeLocalReminders()),
+  // The phone's zone is the same as the test patient's profile zone unless
+  // a test says otherwise.
+  deviceTimezoneProvider.overrideWith((_) async => phoneZone),
 ];
 
 Map<String, dynamic> userJson(UserRole role, {String id = 'u1'}) => {

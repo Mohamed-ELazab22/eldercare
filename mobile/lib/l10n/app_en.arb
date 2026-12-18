@@ -536,5 +536,25 @@
     "placeholders": {
       "time": {"type": "String"}
     }
+  },
+  "notificationPermissionText": "ElderCare needs permission to show notifications so it can remind you at medication times.",
+  "allowNotifications": "Allow notifications",
+  "exactAlarmNotice": "Reminders may come a few minutes late, because exact alarms are not allowed.",
+  "exactAlarmTitle": "Reminders on time",
+  "exactAlarmExplanation": "To remind you exactly at the medication time, Android needs the \"Alarms & reminders\" permission for ElderCare. It is used only for your medication reminders. Without it, reminders still come, but may be a few minutes late.",
+  "openSettings": "Open settings",
+  "reminderHelpTitle": "Help with reminders",
+  "reminderHelpBattery": "Some phones (for example Xiaomi and Redmi) stop apps in the background to save battery. This can delay or block reminders. To prevent it:",
+  "reminderHelpAutostart": "Settings → Apps → ElderCare → Autostart: turn it on.",
+  "reminderHelpBatterySaver": "Settings → Apps → ElderCare → Battery saver: choose \"No restrictions\".",
+  "reminderHelpNotifications": "Keep notifications for ElderCare turned on.",
+  "reminderHelpWindow": "The phone holds reminders for the next 3 days. Open ElderCare at least once every 3 days so reminders continue.",
+  "reminderHelpPrivacy": "Notifications never show medication names. Open the app to see which medication is due.",
+  "timezoneNotice": "Your phone's time zone ({phone}) is different from your profile ({profile}). Medication times follow your profile.",
+  "@timezoneNotice": {
+    "placeholders": {
+      "phone": {"type": "String"},
+      "profile": {"type": "String"}
+    }
   }
 }

@@ -24,6 +24,13 @@ tz.Location locationFor(String name) {
   }
 }
 
+/// Whether the database knows [name]. The bundled database leaves out
+/// alias names (for example "Egypt" for "Africa/Cairo").
+bool isKnownZone(String name) {
+  ensureTimeZones();
+  return tz.timeZoneDatabase.locations.containsKey(name);
+}
+
 /// [instant] as local time in [zone].
 tz.TZDateTime inZone(DateTime instant, String zone) =>
     tz.TZDateTime.from(instant, locationFor(zone));

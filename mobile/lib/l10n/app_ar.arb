@@ -355,5 +355,19 @@
   "notificationChannelName": "تذكيرات الأدوية",
   "notificationChannelDescription": "تذكيرات في مواعيد الأدوية، لا تظهر فيها أسماء الأدوية أبدًا.",
   "remindLater": "ذكّرني لاحقًا",
-  "remindLaterSet": "سنذكّرك مرة أخرى الساعة {time}."
+  "remindLaterSet": "سنذكّرك مرة أخرى الساعة {time}.",
+  "notificationPermissionText": "يحتاج ElderCare إلى إذن عرض الإشعارات ليذكّرك في مواعيد الأدوية.",
+  "allowNotifications": "السماح بالإشعارات",
+  "exactAlarmNotice": "قد تتأخر التذكيرات بضع دقائق، لأن المنبهات الدقيقة غير مسموح بها.",
+  "exactAlarmTitle": "تذكيرات في موعدها",
+  "exactAlarmExplanation": "ليذكّرك ElderCare في موعد الدواء بالضبط، يحتاج أندرويد إلى إذن «المنبهات والتذكيرات». يُستخدم هذا الإذن لتذكيرات أدويتك فقط. بدونه تصل التذكيرات أيضًا، لكنها قد تتأخر بضع دقائق.",
+  "openSettings": "فتح الإعدادات",
+  "reminderHelpTitle": "مساعدة في التذكيرات",
+  "reminderHelpBattery": "بعض الهواتف (مثل شاومي وريدمي) توقف التطبيقات في الخلفية لتوفير البطارية، وقد يؤخر هذا التذكيرات أو يمنعها. لتجنّب ذلك:",
+  "reminderHelpAutostart": "الإعدادات ← التطبيقات ← ElderCare ← التشغيل التلقائي: فعّله.",
+  "reminderHelpBatterySaver": "الإعدادات ← التطبيقات ← ElderCare ← توفير البطارية: اختر «بلا قيود».",
+  "reminderHelpNotifications": "أبقِ إشعارات ElderCare مفعّلة.",
+  "reminderHelpWindow": "يحتفظ الهاتف بتذكيرات الأيام الثلاثة القادمة فقط. افتح ElderCare مرة كل 3 أيام على الأقل لتستمر التذكيرات.",
+  "reminderHelpPrivacy": "لا تظهر أسماء الأدوية في الإشعارات أبدًا. افتح التطبيق لترى الدواء المطلوب.",
+  "timezoneNotice": "المنطقة الزمنية لهاتفك ({phone}) تختلف عن المنطقة في ملفك ({profile}). مواعيد الأدوية تتبع ملفك."
 }

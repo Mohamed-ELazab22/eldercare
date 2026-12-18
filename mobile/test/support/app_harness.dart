@@ -16,6 +16,7 @@ Future<void> pumpApp(
   MemoryTokenStorage? storage,
   FakeDocumentFiles? documentFiles,
   FakeLocalReminders? reminders,
+  String phoneZone = 'Africa/Cairo',
   List<Override> overrides = const [],
   double textScale = 1.0,
 }) async {
@@ -33,6 +34,7 @@ Future<void> pumpApp(
           storage ?? MemoryTokenStorage(),
           documentFiles: documentFiles,
           reminders: reminders,
+          phoneZone: phoneZone,
         ),
         ...overrides,
       ],

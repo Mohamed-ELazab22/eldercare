@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
+import '../medications/reminder_setup.dart';
 import '../medications/today_section.dart';
 import '../profile/profile_models.dart';
 import '../profile/profile_repository.dart';
@@ -82,6 +83,7 @@ class HomeScreen extends ConsumerWidget {
             ],
             // M4: the patient's home shows today's doses.
             if (role == UserRole.patient) ...[
+              const ReminderNotices(),
               const TodaySection(),
               Align(
                 alignment: AlignmentDirectional.centerStart,

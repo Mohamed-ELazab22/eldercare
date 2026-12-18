@@ -16,12 +16,26 @@ import 'reminder_planner.dart';
 
 /// What the last refresh found out about the phone's permissions.
 class ReminderSyncState {
-  const ReminderSyncState({this.exactAllowed, this.lastSync});
+  const ReminderSyncState({
+    this.exactAllowed,
+    this.notificationsAllowed,
+    this.reminderCount = 0,
+    this.lastSync,
+  });
 
   /// Whether exact alarms are allowed; null before the first refresh. When
   /// false, reminders are inexact and may come a few minutes late.
   final bool? exactAllowed;
+
+  /// Whether the phone lets ElderCare show notifications (Android 13+ asks).
+  final bool? notificationsAllowed;
+
+  /// How many dose reminders the phone holds now. Permissions are asked
+  /// only once there is at least one (plan step 6).
+  final int reminderCount;
   final DateTime? lastSync;
+
+  bool get hasReminders => reminderCount > 0;
 }
 
 /// Keeps the phone's reminder notifications in step with the server
@@ -106,6 +120,7 @@ class ReminderSync extends Notifier<ReminderSyncState> {
     final planned = planReminders(list.items, now);
     final wanted = {for (final p in planned) p.id};
     final exact = await _local.canScheduleExact();
+    final notifications = await _local.notificationsEnabled();
     final text = _text();
 
     for (final id in await _local.pendingIds()) {
@@ -119,8 +134,26 @@ class ReminderSync extends Notifier<ReminderSyncState> {
       await _local.schedule(reminder.id, reminder.at, text, exact: exact);
     }
     if (ref.mounted) {
-      state = ReminderSyncState(exactAllowed: exact, lastSync: now);
+      state = ReminderSyncState(
+        exactAllowed: exact,
+        notificationsAllowed: notifications,
+        reminderCount: planned.length,
+        lastSync: now,
+      );
     }
+  }
+
+  /// Asks for the notification permission (Android 13+), then refreshes.
+  Future<void> requestNotifications() async {
+    await _local.requestNotificationPermission();
+    await sync();
+  }
+
+  /// Opens the exact-alarm setting (Android 12+), then refreshes. The user
+  /// may refuse; reminders then stay inexact.
+  Future<void> requestExactAlarms() async {
+    await _local.requestExactAlarmPermission();
+    await sync();
   }
 
   /// "Remind me later": one more notification in 15 minutes. Nothing is

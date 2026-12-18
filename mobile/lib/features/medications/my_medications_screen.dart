@@ -9,6 +9,7 @@ import 'medication_widgets.dart';
 import 'medications_models.dart';
 import 'medications_repository.dart';
 import 'reminder_form_screen.dart';
+import 'reminder_setup.dart';
 import 'reminder_sync.dart';
 
 /// The patient's "My medications" screen (FR-031): two clearly separate
@@ -38,7 +39,21 @@ class MyMedicationsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.myMedicationsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.myMedicationsTitle),
+        actions: [
+          IconButton(
+            key: const Key('reminder-help'),
+            tooltip: l10n.reminderHelpTitle,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ReminderHelpScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.help_outline),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-reminder'),
         onPressed: openForm,
