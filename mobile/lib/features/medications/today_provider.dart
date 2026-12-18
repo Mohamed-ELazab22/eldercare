@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show AppLifecycleListener;
 
 import '../../core/api/api_error.dart';
 import '../../core/time/clock.dart';
 import '../../core/time/time_zones.dart';
 import '../auth/auth_controller.dart';
 import 'medications_models.dart';
+import 'local_reminders.dart';
 import 'medications_repository.dart';
 
 /// The patient's doses for the Home screen.
@@ -46,6 +48,18 @@ final todayOccurrencesProvider = FutureProvider.autoDispose<TodayList>((
   if (ref.watch(authControllerProvider) is! SignedIn) {
     throw const ApiError('not_authenticated');
   }
+  // Reload when the app comes back to the front (for example after tapping a
+  // notification) and when a notification is tapped while the app is open.
+  // Otherwise a dose added or changed since the list was loaded is missing.
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  final taps = ref
+      .watch(localRemindersProvider)
+      .taps
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(() {
+    lifecycle.dispose();
+    taps.cancel();
+  });
   final now = ref.read(clockProvider)().toUtc();
   final list = await ref
       .watch(medicationsRepositoryProvider)

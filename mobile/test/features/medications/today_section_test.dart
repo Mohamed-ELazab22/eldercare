@@ -107,10 +107,12 @@ Future<void> openHome(
   TodayBackend today, {
   String language = 'en',
   double textScale = 1.0,
+  FakeLocalReminders? reminders,
 }) async {
   await pumpApp(
     tester,
     backend: today.backend,
+    reminders: reminders,
     storage: MemoryTokenStorage(session('a', 'r')),
     textScale: textScale,
     overrides: [clockProvider.overrideWithValue(() => _now)],
@@ -245,6 +247,48 @@ void main() {
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();
     expect(today.answers, hasLength(1)); // not sent a second time
+  });
+
+  // Found on the Redmi: a reminder added after Home was loaded was missing
+  // when the app was opened from its notification.
+  final iron = occurrenceJson(
+    sourceType: 'personal_reminder',
+    sourceId: 'r9',
+    name: 'Iron',
+    at: DateTime.utc(2026, 12, 18, 5), // 07:00 Cairo, first in the list
+  );
+
+  testWidgets('back in the front: doses added meanwhile appear', (
+    tester,
+  ) async {
+    final today = TodayBackend();
+    await openHome(tester, today);
+    today.occurrences.add(iron);
+    expect(find.text('Iron'), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Iron'), findsOneWidget);
+  });
+
+  testWidgets('a tapped notification reloads the doses', (tester) async {
+    final today = TodayBackend();
+    final reminders = FakeLocalReminders();
+    await openHome(tester, today, reminders: reminders);
+    today.occurrences.add(iron);
+    expect(find.text('Iron'), findsNothing);
+
+    reminders.tapNotification();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Iron'), findsOneWidget);
   });
 
   testWidgets('a failed answer is retried with the same operation id', (

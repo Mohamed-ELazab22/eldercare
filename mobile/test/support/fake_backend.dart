@@ -220,6 +220,14 @@ class FakeLocalReminders implements LocalReminders {
     exactRequests++;
     return exactAllowed = grantExact;
   }
+
+  final _taps = StreamController<void>.broadcast();
+
+  /// Acts as if the patient tapped one of the app's notifications.
+  void tapNotification() => _taps.add(null);
+
+  @override
+  Stream<void> get taps => _taps.stream;
 }
 
 /// Provider overrides that point the whole app at [backend] and [storage].

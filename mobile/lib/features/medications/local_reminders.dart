@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -48,11 +50,16 @@ abstract class LocalReminders {
 
   /// Opens the system setting for exact alarms; true if allowed afterwards.
   Future<bool> requestExactAlarmPermission();
+
+  /// Fires each time the patient taps one of the app's notifications while
+  /// the app is running, so Home can reload today's doses.
+  Stream<void> get taps;
 }
 
 /// Local notifications through `flutter_local_notifications`.
 class PluginLocalReminders implements LocalReminders {
   final _plugin = FlutterLocalNotificationsPlugin();
+  final _taps = StreamController<void>.broadcast();
   Future<void>? _ready;
 
   static const _channelId = 'medication_reminders';
@@ -62,16 +69,21 @@ class PluginLocalReminders implements LocalReminders {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
-  /// Tapping a notification simply opens the app (on Home); nothing else is
-  /// done with it, and no answer is given from the notification (point C).
+  /// Tapping a notification opens the app on Home and tells [taps], so the
+  /// list of doses is reloaded. No answer is given from the notification
+  /// (point C).
   Future<void> _init() => _ready ??= () async {
     ensureTimeZones();
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
+      onDidReceiveNotificationResponse: (_) => _taps.add(null),
     );
   }();
+
+  @override
+  Stream<void> get taps => _taps.stream;
 
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
