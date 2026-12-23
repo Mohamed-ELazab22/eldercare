@@ -106,9 +106,7 @@ mgb = mgb.rename_column("sentence", "text")
 split = mgb.train_test_split(test_size=SETTINGS["held_out_fraction"], seed=SEED)
 train_ds, mgb_test = split["train"], split["test"]
 casa = raw(
-    load_dataset("UBC-NLP/Casablanca", "Egypt", split="test").rename_column(
-        "transcription", "text"
-    )
+    load_dataset("UBC-NLP/Casablanca", "Egypt", split="test").rename_column("transcription", "text")
 )
 print(f"train {len(train_ds)}  mgb held-out {len(mgb_test)}  casablanca-egypt {len(casa)}")
 

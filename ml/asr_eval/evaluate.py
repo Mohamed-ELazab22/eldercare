@@ -128,7 +128,8 @@ def weights_sha(name: str) -> str | None:
     return None
 
 
-results: dict = {"models": MODELS, "gpu": torch.cuda.get_device_name(0) if device == "cuda" else "cpu"}
+gpu = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
+results: dict = {"models": MODELS, "gpu": gpu}
 base_sha = weights_sha(MODELS["base"])
 hyps: dict = {}
 for label, name in MODELS.items():

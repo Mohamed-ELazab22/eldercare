@@ -1,7 +1,9 @@
 # LoRA fine-tuning of whisper-small (not run yet)
 
 **Status: not run yet.** On 2026-12-23 the team decided to use a ready-made Egyptian
-Arabic model in M7 instead (`MAdel121/whisper-small-egyptian-arabic`, see `../asr_eval`).
+Arabic model in M7 instead 
+(`IbrahimAmin/code-switched-egyptian-arabic-whisper-small`, chosen by the evaluation in
+`../asr_eval`).
 Fine-tuning our own model is the first improvement item in the backlog. When it is done,
 the adapter replaces the model in the backend by configuration only (`ASR_MODEL`,
 `ASR_ADAPTER`).

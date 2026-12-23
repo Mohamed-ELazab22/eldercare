@@ -55,7 +55,7 @@ def test_whisper_model_and_adapter_come_from_settings(tmp_path, monkeypatch):
 
 
 def test_the_default_model_is_the_chosen_egyptian_whisper(tmp_path):
-    assert settings(tmp_path).asr_model == "MAdel121/whisper-small-egyptian-arabic"
+    assert settings(tmp_path).asr_model == "IbrahimAmin/code-switched-egyptian-arabic-whisper-small"
 
 
 def test_missing_voice_packages_are_a_clear_failure(monkeypatch):

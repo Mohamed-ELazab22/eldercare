@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     # can replace it here only: ASR_MODEL for a full model, ASR_ADAPTER for a LoRA adapter
     # folder applied on top of ASR_MODEL. Audio never leaves this computer.
     asr_provider: Literal["none", "fake", "whisper"] = "none"
-    asr_model: str = "MAdel121/whisper-small-egyptian-arabic"
+    asr_model: str = "IbrahimAmin/code-switched-egyptian-arabic-whisper-small"
     asr_adapter: str | None = None
 
     @field_validator("storage_dir")
