@@ -160,7 +160,10 @@ void main() {
 
       expect(find.text("Today's exercises"), findsOneWidget);
       expect(find.text('Omar Hassan'), findsNothing);
-      expect(find.text('Physiotherapist: Omar Hassan'), findsOneWidget);
+      expect(
+        find.text('Physiotherapist: \u2068Omar Hassan\u2069'),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('exercise-done')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('difficulty-hard')));
@@ -414,7 +417,11 @@ void main() {
         (_) => FakeResponse(200, Uint8List.fromList([37, 80, 68, 70])),
       );
 
-      expect(find.text('Patient: Sara Ali, 76 years'), findsOneWidget);
+      // The name is isolated so an Arabic name keeps the age on the right side.
+      expect(
+        find.text('Patient: \u2068Sara Ali\u2069, 76 years'),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('shared-doc-doc-1')));
       await tester.pumpAndSettle();
       expect(files.opened.single.mimeType, 'application/pdf');

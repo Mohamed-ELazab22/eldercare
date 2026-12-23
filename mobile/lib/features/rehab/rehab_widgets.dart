@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/text/bidi.dart';
 import '../../l10n/app_localizations.dart';
 import 'rehab_models.dart';
 
@@ -71,7 +72,10 @@ class LabelledText extends StatelessWidget {
         children: [
           Text(label, style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 2),
-          Text(text!, style: Theme.of(context).textTheme.bodyLarge),
+          Text(
+            isolatedPart(text!),
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
         ],
       ),
     );
@@ -116,7 +120,7 @@ class OccurrenceTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${o.name} · $time',
+                    '${isolatedPart(o.name)} · $time',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -132,7 +136,7 @@ class OccurrenceTile extends StatelessWidget {
               ],
             ),
             Text(details),
-            if (o.notes != null) Text(o.notes!),
+            if (o.notes != null) Text(isolatedPart(o.notes!)),
             if (onDone != null) ...[
               const SizedBox(height: 8),
               Row(
@@ -264,15 +268,17 @@ class ReportCard extends StatelessWidget {
             if (report.versionCount > 1)
               Text(l10n.reportVersions(report.versionCount)),
             const SizedBox(height: 4),
-            Text(report.summary),
+            Text(isolatedPart(report.summary)),
             if (report.observations != null) ...[
               const SizedBox(height: 4),
-              Text(report.observations!),
+              Text(isolatedPart(report.observations!)),
             ],
             for (final c in report.comments)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 12, top: 8),
-                child: Text('${c.doctorName}: ${c.body}'),
+                child: Text(
+                  '${isolatedPart(c.doctorName)}: ${isolatedPart(c.body)}',
+                ),
               ),
             if (actions.isNotEmpty) Wrap(spacing: 8, children: actions),
           ],

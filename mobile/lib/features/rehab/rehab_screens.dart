@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/widgets/common.dart';
+import '../../core/text/bidi.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../directory/directory_repository.dart';
@@ -50,7 +51,7 @@ class ReferralList extends ConsumerWidget {
                   children: [
                     if (r.reason != null)
                       Text(
-                        r.reason!,
+                        isolatedPart(r.reason!),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -88,7 +89,7 @@ class ReferralList extends ConsumerWidget {
     UserRole.doctor || UserRole.patient =>
       r.physiotherapist == null
           ? l10n.rehabTitle
-          : l10n.referralTo(r.physiotherapist!.fullName),
+          : l10n.referralTo(isolatedPart(r.physiotherapist!.fullName)),
   };
 }
 

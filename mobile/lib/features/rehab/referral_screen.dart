@@ -5,6 +5,7 @@ import '../../core/api/api_error.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/widgets/common.dart';
+import '../../core/text/bidi.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../medications/medication_widgets.dart' show ScheduleText, SectionError;
@@ -136,14 +137,14 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
         if (r.patient case final p? when role != UserRole.patient)
           Text(
             p.age == null
-                ? l10n.referralPatient(p.fullName)
-                : l10n.referralPatientAge(p.fullName, p.age!),
+                ? l10n.referralPatient(isolatedPart(p.fullName))
+                : l10n.referralPatientAge(isolatedPart(p.fullName), p.age!),
             style: Theme.of(context).textTheme.titleMedium,
           ),
         if (r.doctor case final d? when role != UserRole.doctor)
-          Text(l10n.referralFrom(d.fullName)),
+          Text(l10n.referralFrom(isolatedPart(d.fullName))),
         if (r.physiotherapist case final p? when !isPhysio)
-          Text(l10n.referralTo(p.fullName)),
+          Text(l10n.referralTo(isolatedPart(p.fullName))),
         const SizedBox(height: 12),
         if (r.view == ReferralView.preview)
           _Note(
@@ -163,7 +164,7 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
         if (r.rejectionReason != null)
           LabelledText(
             l10n.referralStatusRejected,
-            l10n.referralRejectedBecause(r.rejectionReason!),
+            l10n.referralRejectedBecause(isolatedPart(r.rejectionReason!)),
           ),
         if (r.documents != null) ..._documents(context, role, r),
         ..._actions(context, user, r),
@@ -437,8 +438,8 @@ class _PlanSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle(p.title),
-        if (p.goals != null) Text(p.goals!),
+        _SectionTitle(isolatedPart(p.title)),
+        if (p.goals != null) Text(isolatedPart(p.goals!)),
         _SectionTitle(l10n.exercisesTitle),
         for (final e in p.exercises)
           Card(
@@ -450,7 +451,9 @@ class _PlanSection extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    e.isActive ? e.name : '${e.name} · ${l10n.exerciseEnded}',
+                    e.isActive
+                        ? isolatedPart(e.name)
+                        : '${isolatedPart(e.name)} · ${l10n.exerciseEnded}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   Text(
@@ -461,7 +464,7 @@ class _PlanSection extends ConsumerWidget {
                       e.holdSeconds,
                     ),
                   ),
-                  if (e.notes != null) Text(e.notes!),
+                  if (e.notes != null) Text(isolatedPart(e.notes!)),
                   if (e.isActive) ScheduleText(schedule: e.schedule),
                   if (editable && e.isActive)
                     Wrap(
