@@ -470,8 +470,8 @@ def test_ai_warning_for_an_uncovered_pair_is_not_a_finding(care, cat, warning_ll
 
     body = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904")).json()
 
-    # Only the two generic ingredient names were sent.
-    assert warning_llm.calls == [("possible_interaction", "Cardiolol", "Cardiomab")]
+    # Only the generic ingredient names were sent, in one call for the whole check.
+    assert warning_llm.calls == [("possible_interactions", (("Cardiolol", "Cardiomab"),))]
     [warning] = body["ai_warnings"]
     assert warning["label"] == "AI warning, unverified"
     assert warning["text"] == (
@@ -515,15 +515,34 @@ def test_llm_is_asked_only_about_uncovered_pairs(care, cat, warning_llm):
     assert body["ai_warnings"] == []
 
 
-def test_each_uncovered_pair_is_asked_once(care, cat, warning_llm):
+def test_each_uncovered_pair_is_asked_once_in_one_call(care, cat, warning_llm):
+    """Two medications with the same ingredient give two gaps but one question, and the
+    whole check costs a single provider call."""
     care.prescribe(care.other_doctor, medication(product_id(cat, "EG-903")))
     care.prescribe(care.doctor, medication(product_id(cat, "EG-903")))
     warning_llm.calls.clear()
 
     body = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904")).json()
 
-    assert len(warning_llm.calls) == 1
+    assert warning_llm.calls == [("possible_interactions", (("Cardiolol", "Cardiomab"),))]
     assert len(body["ai_warnings"]) == 2 == len(body["coverage_gaps"])
+
+
+def test_an_answer_of_the_wrong_length_adds_no_warning(care, cat, app, db_session):
+    """A provider that answers about a different number of pairs is not trusted at all;
+    a wrong mapping could put a warning on the wrong medicine."""
+
+    class Broken(FakeLlm):
+        def possible_interactions(self, pairs):
+            return [True, True]  # one pair was asked
+
+    app.dependency_overrides[get_warning_llm] = lambda: Broken()
+    care.prescribe(care.other_doctor, medication(product_id(cat, "EG-903")))
+
+    body = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904")).json()
+
+    assert body["ai_warnings"] == []
+    assert body["coverage_gaps"][0]["reason"] == "not_covered"
 
 
 @pytest.mark.parametrize(

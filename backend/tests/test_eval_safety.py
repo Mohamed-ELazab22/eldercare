@@ -137,13 +137,23 @@ def test_ai_warning_thresholds(major, negative, passed):
     assert result.passed is passed
 
 
+def test_pairs_are_asked_in_batches_like_a_real_check():
+    """20 pairs cost 2 calls (MAX_PAIRS = 10 per call), as ai_warnings asks them."""
+    rows, llm = warning_rows(10, 0)
+
+    eval_safety.evaluate_warnings(llm, rows)
+
+    assert [name for name, *_rest in llm.calls] == ["possible_interactions"] * 2
+    assert [len(pairs) for _name, pairs in llm.calls] == [10, 10]
+
+
 def test_provider_errors_count_as_not_flagged():
     rows, llm = warning_rows(10, 0)
     llm.fail = True
 
     result = eval_safety.evaluate_warnings(llm, rows)
 
-    assert result.errors == 20
+    assert result.errors == 20  # both batches failed: every pair counts as not flagged
     assert result.rate("major") == 0 and not result.passed
 
 
@@ -168,8 +178,26 @@ def test_report_lists_every_part(db_session, synthetic_catalog, tmp_path):
     assert "A negative is a pair DDInter does not list, not a pair proven safe." in text
 
 
+def test_another_warning_sample_file_can_be_named(db_session, synthetic_catalog, tmp_path):
+    """--warning-sample, used for the second (elderly-relevant) sample."""
+    rows, llm = warning_rows(10, 0)
+    write_csv(
+        tmp_path / "ai_warning_sample_relevant.csv",
+        ["pair_id", "ingredient_a", "ingredient_b", "label"],
+        [list(r.values()) for r in rows],
+    )
+
+    text, _passed = eval_safety.report(
+        db_session, tmp_path, llm, warning_sample="ai_warning_sample_relevant.csv"
+    )
+
+    assert "- Sample: ai_warning_sample_relevant.csv" in text
+    assert "- Major pairs flagged: 10/10 = 100.0%" in text
+
+
 def test_report_without_the_local_files(db_session, synthetic_catalog, tmp_path):
     text, _passed = eval_safety.report(db_session, tmp_path, FakeLlm(enabled=False))
 
     assert "Not run: safety_pairs.csv is not in the data folder." in text
+    assert "Not run: ai_warning_sample.csv is not in the data folder." not in text  # no provider
     assert "Not run: no LLM provider is configured. The warning stays off." in text

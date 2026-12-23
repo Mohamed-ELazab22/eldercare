@@ -3,18 +3,20 @@
 The rest of the app asks only two questions, and sends only medicine names, never
 patient data (rule 7):
 - choose_products: which of these candidate catalog products might the typed name mean?
-- possible_interaction: might these two generic ingredients interact?
+- possible_interactions: of these ingredient pairs, which might interact? One safety
+  check asks about all its uncovered pairs (at most 10) in a single call.
 
 Providers (setting LLM_PROVIDER):
 - "none" (default): no LLM; `enabled` is False and the AI steps are skipped.
 - "fake": deterministic answers for tests; refused when ENVIRONMENT=production.
-- a real provider (Gemini) is added in M5 PR 3, once the team has the key.
+- "gemini": Google Gemini (`adapters/gemini.py`), with GEMINI_API_KEY from `.env`.
 
 An adapter raises LlmError when the provider fails, times out or answers invalidly; the
 callers then show nothing from the LLM.
 """
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Annotated, Protocol
 
 from fastapi import Depends
@@ -22,7 +24,9 @@ from fastapi import Depends
 from app.core.config import get_settings
 
 # Changes whenever the questions sent to the provider change; stored with each AI warning.
-PROMPT_VERSION = "m5-1"
+# m5-2: the interaction question asks about a whole list of pairs in one call (was one
+# call per pair in m5-1).
+PROMPT_VERSION = "m5-2"
 
 
 class LlmError(Exception):
@@ -45,8 +49,9 @@ class LlmAdapter(Protocol):
     def choose_products(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
         """Keys of the candidates the typed name may mean, best first (may be empty)."""
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
-        """True if the model suggests a possible interaction between the two."""
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
+        """One answer per given pair, in the same order: True where the model suggests a
+        possible interaction. Asked once for the whole list."""
 
 
 class NoLlm:
@@ -58,7 +63,7 @@ class NoLlm:
     def choose_products(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
         raise LlmError("No LLM provider is configured.")
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
         raise LlmError("No LLM provider is configured.")
 
 
@@ -89,11 +94,25 @@ class FakeLlm:
         wanted = self.choices.get(typed_name.lower(), [])
         return [by_text.get(text.lower(), "c999") for text in wanted]
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
-        self.calls.append(("possible_interaction", ingredient_a, ingredient_b))
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
+        self.calls.append(("possible_interactions", tuple(pairs)))
         if self.fail:
             raise LlmError("Fake failure.")
-        return frozenset((ingredient_a.lower(), ingredient_b.lower())) in self.interactions
+        return [frozenset((a.lower(), b.lower())) in self.interactions for a, b in pairs]
+
+
+@lru_cache
+def _gemini() -> LlmAdapter:
+    """Built once, so its HTTP connection is reused across requests."""
+    from app.adapters.gemini import GeminiLlm  # imported here: only this provider needs httpx
+
+    settings = get_settings()
+    assert settings.gemini_api_key is not None  # the settings validator requires it
+    return GeminiLlm(
+        api_key=settings.gemini_api_key,
+        model=settings.gemini_model,
+        timeout_seconds=settings.gemini_timeout_seconds,
+    )
 
 
 def get_llm() -> LlmAdapter:
@@ -101,6 +120,8 @@ def get_llm() -> LlmAdapter:
     provider = get_settings().llm_provider
     if provider == "fake":
         return FakeLlm()
+    if provider == "gemini":
+        return _gemini()
     return NoLlm()
 
 

@@ -18,12 +18,12 @@ dependencies = [
     "filetype>=1.2,<2",  # detects file types from their content
     "tzdata>=2026.1",  # time-zone database (Windows has none built in)
     "rapidfuzz>=3.14,<4",  # fuzzy matching for catalog search (M5)
+    "httpx2>=2.18,<3",  # HTTP client for the Gemini adapter (M5 PR 3); also used by TestClient
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=9.2",
-    "httpx2>=2.18",  # used by FastAPI TestClient
     "ruff>=0.17",
 ]
 

@@ -15,9 +15,17 @@ Three parts; each prints its numbers and the report is also written as Markdown 
 2. The pair set, <data>/safety_pairs.csv: each pair is checked like a real check (the
    proposed product against one existing product). Target: 100% as expected, and no
    uncovered pair shown as "no findings".
-3. The AI-warning sample, <data>/ai_warning_sample.csv: only with an LLM provider. The
+3. The AI-warning sample, <data>/ai_warning_sample.csv (--warning-sample names another
+   file in the same folder, for example the elderly-relevant second sample): only with an
+   LLM provider. The
    warning may be switched on only if it detects at least 80% of the Major pairs and
    flags at most 20% of the negative pairs.
+
+The pairs are asked in batches of at most 10, exactly as a real safety check asks about
+its uncovered pairs, so a 60-pair sample costs 6 calls. A free API key still allows only
+a few requests per minute, and a refused request counts as "not flagged", which would make
+the model look worse than it is, so --pause waits between provider calls (default 4 s);
+the pause used is written into the report. Use --pause 0 on a paid key.
 
 Files 2 and 3 hold DDInter levels, so they stay in the local data folder and are never
 committed (decision 5). Their columns:
@@ -32,6 +40,7 @@ committed (decision 5). Their columns:
 import argparse
 import csv
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,6 +51,7 @@ from app.adapters.llm import LlmAdapter, LlmError, get_llm
 from app.core.database import get_session_factory
 from app.modules.safety import catalog, suggest
 from app.modules.safety import products as catalog_products
+from app.modules.safety.ai_warnings import MAX_PAIRS
 from app.modules.safety.checks import _pair_lookup, source_versions
 from app.modules.safety.engine import Medicine, run_check
 from app.modules.safety.importing import BRAND_LIST_SOURCE, DDINTER_SOURCE
@@ -102,7 +112,10 @@ def _is_expected(row: dict, product: catalog.IndexedProduct) -> bool:
 
 
 def evaluate_matching(
-    index: tuple[catalog.IndexedProduct, ...], rows: list[dict], llm: LlmAdapter | None = None
+    index: tuple[catalog.IndexedProduct, ...],
+    rows: list[dict],
+    llm: LlmAdapter | None = None,
+    pause: float = 0.0,
 ) -> MatchingResult:
     result = MatchingResult(with_ai=0 if llm is not None and llm.enabled else None)
     for row in rows:
@@ -125,6 +138,8 @@ def evaluate_matching(
             if first is not None and first.confident:
                 result.with_ai += good
             else:
+                if pause:
+                    time.sleep(pause)
                 chosen = suggest.suggest(index, llm, row["input"])
                 result.with_ai += bool(chosen) and _is_expected(row, chosen[0])
     return result
@@ -207,6 +222,10 @@ class WarningResult:
     counts: dict[str, int] = field(default_factory=dict)  # label -> pairs
     flagged: dict[str, int] = field(default_factory=dict)  # label -> flagged
     errors: int = 0
+    # Which pairs went wrong, so the record can say what the model misses, not only how
+    # many: Major pairs it did not flag, and negatives it did flag.
+    missed_major: list[str] = field(default_factory=list)
+    flagged_negatives: list[str] = field(default_factory=list)
 
     def rate(self, label: str) -> float:
         return self.flagged.get(label, 0) / self.counts[label] if self.counts.get(label) else 0.0
@@ -216,17 +235,29 @@ class WarningResult:
         return self.rate("major") >= DETECTION_TARGET and self.rate("negative") <= FALSE_ALARM_LIMIT
 
 
-def evaluate_warnings(llm: LlmAdapter, rows: list[dict]) -> WarningResult:
+def evaluate_warnings(llm: LlmAdapter, rows: list[dict], pause: float = 0.0) -> WarningResult:
+    """Asked the way a real check asks: in batches of at most MAX_PAIRS pairs per call
+    (ai_warnings.warnings_for), not one call per pair."""
     result = WarningResult()
-    for row in rows:
-        label = row["label"]
-        result.counts[label] = result.counts.get(label, 0) + 1
+    batches = [rows[n : n + MAX_PAIRS] for n in range(0, len(rows), MAX_PAIRS)]
+    for n, batch in enumerate(batches):
+        if pause and n:
+            time.sleep(pause)  # stay under the key's per-minute limit
+        pairs = [(row["ingredient_a"], row["ingredient_b"]) for row in batch]
         try:
-            flagged = llm.possible_interaction(row["ingredient_a"], row["ingredient_b"]) is True
+            answers = llm.possible_interactions(pairs)
         except LlmError:
-            result.errors += 1
-            flagged = False  # what the app would show: nothing
-        result.flagged[label] = result.flagged.get(label, 0) + flagged
+            result.errors += len(batch)
+            answers = [False] * len(batch)  # what the app would show: nothing
+        for row, flagged in zip(batch, answers, strict=True):
+            label = row["label"]
+            result.counts[label] = result.counts.get(label, 0) + 1
+            result.flagged[label] = result.flagged.get(label, 0) + bool(flagged)
+            pair = f"{row['pair_id']} {row['ingredient_a']} + {row['ingredient_b']}"
+            if label == "major" and not flagged:
+                result.missed_major.append(pair)
+            elif label == "negative" and flagged:
+                result.flagged_negatives.append(pair)
     return result
 
 
@@ -244,7 +275,13 @@ def _pct(value: float) -> str:
     return f"{value:.1%}"
 
 
-def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
+def report(
+    db: Session,
+    data: Path,
+    llm: LlmAdapter,
+    pause: float = 0.0,
+    warning_sample: str = "ai_warning_sample.csv",
+) -> tuple[str, bool]:
     if db.scalar(select(DataSource.id).where(DataSource.name == DDINTER_SOURCE)) is None:
         raise EvalError("Import the data first: python -m app.import_ddinter, import_catalog.")
     versions = source_versions(db)
@@ -254,12 +291,13 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
         f"- DDInter: {versions[DDINTER_SOURCE]}",
         f"- Brand list: {versions[BRAND_LIST_SOURCE]}",
         f"- LLM provider: {llm.model_id if llm.enabled else 'none'}",
+        *([f"- Pause between provider calls: {pause:g} s"] if llm.enabled else []),
         "",
     ]
     passed = True
 
     index = catalog.load_index(db)
-    m = evaluate_matching(index, read_matching_set(), llm if llm.enabled else None)
+    m = evaluate_matching(index, read_matching_set(), llm if llm.enabled else None, pause)
     passed &= m.passed
     lines += [
         "## 1. Name matching",
@@ -292,14 +330,14 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
         lines += [f"  - {wrong}" for wrong in p.wrong]
     lines.append("")
 
-    sample = _read(data / "ai_warning_sample.csv")
-    lines += ["## 3. AI warning (ADR-027)", ""]
+    sample = _read(data / warning_sample)
+    lines += ["## 3. AI warning (ADR-027)", "", f"- Sample: {warning_sample}"]
     if not llm.enabled:
         lines.append("- Not run: no LLM provider is configured. The warning stays off.")
     elif sample is None:
-        lines.append("- Not run: ai_warning_sample.csv is not in the data folder.")
+        lines.append(f"- Not run: {warning_sample} is not in the data folder.")
     else:
-        w = evaluate_warnings(llm, sample)
+        w = evaluate_warnings(llm, sample, pause)
         lines += [
             f"- Major pairs flagged: {w.flagged.get('major', 0)}/{w.counts.get('major', 0)} "
             f"= {_pct(w.rate('major'))} (target at least {_pct(DETECTION_TARGET)})",
@@ -309,9 +347,14 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
             f"{w.counts.get('negative', 0)} = {_pct(w.rate('negative'))} "
             f"(limit {_pct(FALSE_ALARM_LIMIT)}). A negative is a pair DDInter does not "
             "list, not a pair proven safe.",
-            f"- Provider errors (counted as not flagged): {w.errors}",
+            f"- Provider errors, for example a refused request (counted as not flagged): "
+            f"{w.errors}",
             f"- May be switched on: {'YES' if w.passed else 'NO'}",
         ]
+        if w.missed_major:
+            lines += ["- Major pairs not flagged:"] + [f"  - {pair}" for pair in w.missed_major]
+        if w.flagged_negatives:
+            lines += ["- Negative pairs flagged:"] + [f"  - {pair}" for pair in w.flagged_negatives]
     lines.append("")
     return "\n".join(lines), passed
 
@@ -319,15 +362,29 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the safety check on real data.")
     parser.add_argument("--data", type=Path, required=True, help="Local evaluation folder")
+    parser.add_argument(
+        "--warning-sample",
+        default="ai_warning_sample.csv",
+        help="File name of the AI-warning sample inside the data folder",
+    )
+    parser.add_argument(
+        "--pause",
+        type=float,
+        default=4.0,
+        help="Seconds between provider calls, to stay under a free key's limit (default 4)",
+    )
     args = parser.parse_args()
     if not args.data.is_dir():
         sys.exit(f"Not a folder: {args.data}")
     with get_session_factory()() as db:
         try:
-            text, passed = report(db, args.data, get_llm())
+            text, passed = report(db, args.data, get_llm(), args.pause, args.warning_sample)
         except EvalError as error:
             sys.exit(str(error))
-    out = args.data / "eval_report.md"
+    out = (
+        args.data
+        / f"eval_report{Path(args.warning_sample).stem.replace('ai_warning_sample', '')}.md"
+    )
     out.write_text(text, encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     print(text)

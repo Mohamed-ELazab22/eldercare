@@ -144,7 +144,9 @@ Medication Safety Check (M5):
   otherwise 409 `safety_check_stale`. A finding never blocks the save.
   `POST .../medications/{id}/link-product` lets the prescriber link a free-text medication to a
   product once, with its own check. Reminders take an optional `catalog_product_id`.
-- AI steps are off unless `LLM_PROVIDER` is set (`none` by default; `fake` only for tests):
+- AI steps are off unless `LLM_PROVIDER` is set (`none` by default; `fake` only for tests;
+  `gemini` for the real provider, which needs `GEMINI_API_KEY` in `.env` and uses
+  `GEMINI_MODEL`, default `gemini-3.5-flash-lite`):
   `POST /api/v1/catalog/suggest` (doctors, 20 per minute) and the "AI warning, unverified" for
   uncovered pairs, which also needs `AI_WARNING_ENABLED=true`. Only medicine names are sent.
 - `python -m app.eval_safety --data <folder>` measures name matching (on
