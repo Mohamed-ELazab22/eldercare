@@ -223,9 +223,11 @@ class _FindingCard extends StatelessWidget {
               icon: Icons.science_outlined,
               text: finding.isSameIngredient
                   ? l10n.sharedIngredient(ltrPart(finding.proposedIngredient))
-                  : l10n.ingredientPair(
-                      ltrPart(finding.proposedIngredient),
-                      ltrPart(finding.existingIngredient),
+                  : l10n.activeIngredients(
+                      ingredientList([
+                        finding.proposedIngredient,
+                        finding.existingIngredient,
+                      ]),
                     ),
             ),
             IconLine(
@@ -251,8 +253,7 @@ class _GapCard extends StatelessWidget {
     final existing = gap.existing;
     final reason = switch (gap.reason) {
       GapReason.notCovered => l10n.gapNotCovered(
-        ltrPart(gap.proposedIngredient ?? ''),
-        ltrPart(gap.existingIngredient ?? ''),
+        ingredientList([?gap.proposedIngredient, ?gap.existingIngredient]),
       ),
       GapReason.ingredientNotInSource => l10n.gapNotInSource(
         ltrPart(gap.missing.join(', ')),

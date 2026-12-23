@@ -369,7 +369,7 @@ void main() {
     // Back on the list, with the product and its ingredients.
     expect(find.text('Saved'), findsOneWidget);
     expect(
-      find.text('Linked to: \u2068Cordarone\u2069 \u2066200 mg\u2069'),
+      find.text('Linked to: \u2068Cordarone \u2066200 mg\u2069\u2069'),
       findsOneWidget,
     );
   });

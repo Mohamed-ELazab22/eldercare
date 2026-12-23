@@ -302,7 +302,7 @@ void main() {
     );
 
     expect(
-      find.text('\u2068كوردارون\u2069 \u2066200 mg\u2069'),
+      find.text('\u2068كوردارون \u2066200 mg\u2069\u2069'),
       findsOneWidget,
     );
     expect(

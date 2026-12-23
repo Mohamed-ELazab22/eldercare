@@ -148,10 +148,10 @@ void main() {
     for (final text in [
       'Drug interaction',
       'Severity: Major',
-      'New: \u2068Cordarone\u2069 \u2066200 mg\u2069',
+      'New: \u2068Cordarone \u2066200 mg\u2069\u2069',
       'Current: \u2068Marevan\u2069\n'
           'Prescribed by \u2068Dr. Omar Hassan\u2069',
-      'Ingredients: \u2066Amiodarone\u2069 + \u2066Warfarin\u2069',
+      'Active ingredients: \u2066Amiodarone + Warfarin\u2069',
       'Source: DDInter downloadable dataset. '
           '\u2066DDInter downloads retrieved 2026-12-18 (abc123)\u2069',
     ]) {
@@ -182,7 +182,7 @@ void main() {
     expect(
       find.text(
         'The source does not cover this pair: '
-        '\u2066Amiodarone\u2069 + \u2066Vitamin D\u2069.',
+        '\u2066Amiodarone + Vitamin D\u2069.',
       ),
       findsOneWidget,
     );

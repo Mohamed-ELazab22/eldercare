@@ -642,13 +642,6 @@
       "name": {"type": "String"}
     }
   },
-  "ingredientPair": "Ingredients: {first} + {second}",
-  "@ingredientPair": {
-    "placeholders": {
-      "first": {"type": "String"},
-      "second": {"type": "String"}
-    }
-  },
   "sharedIngredient": "Ingredient in both: {name}",
   "@sharedIngredient": {
     "placeholders": {
@@ -669,11 +662,10 @@
   },
   "gapsTitle": "Review manually",
   "gapHeadline": "Not adequately covered by the data source — review manually",
-  "gapNotCovered": "The source does not cover this pair: {first} + {second}.",
+  "gapNotCovered": "The source does not cover this pair: {names}.",
   "@gapNotCovered": {
     "placeholders": {
-      "first": {"type": "String"},
-      "second": {"type": "String"}
+      "names": {"type": "String"}
     }
   },
   "gapNotInSource": "Not in the source: {names}.",
