@@ -18,6 +18,7 @@ from app.modules.medications.models import (
     MedicationAdherenceLog,
     PersonalReminder,
 )
+from app.modules.notifications.models import Notification
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.records.models import (
     Allergy,
@@ -78,6 +79,7 @@ __all__ = [
     "MedicalDocument",
     "MedicalHistoryEntry",
     "MedicationAdherenceLog",
+    "Notification",
     "PatientProfile",
     "PersonalReminder",
     "ProviderProfile",

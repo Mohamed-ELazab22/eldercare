@@ -56,6 +56,7 @@ from app.modules.instructions.models import (
     VoiceStatus,
 )
 from app.modules.instructions.schemas import InstructionContent, InstructionOut, VoiceOut
+from app.modules.notifications import service as notifications
 from app.modules.profiles.models import PatientProfile
 from app.modules.rehab.models import Referral, ReferralStatus
 from app.modules.safety import catalog
@@ -194,6 +195,8 @@ def _audit(db: Session, user: User, action: str, instruction: Instruction, versi
         resource_id=instruction.id,
         details=details,
     )
+    if action == "instruction.delivered":
+        notifications.notify_instruction(db, instruction, updated=False)
 
 
 # --- privacy and hints (NFR-010, M7 decision: catalog matcher first) --------------------

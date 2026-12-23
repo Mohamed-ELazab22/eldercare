@@ -30,6 +30,7 @@ from app.modules.instructions.schemas import (
     PersonOut,
     VersionOut,
 )
+from app.modules.notifications import service as notifications
 from app.modules.profiles.models import ProviderProfile
 from app.modules.rehab.models import Referral, ReferralStatus
 
@@ -103,6 +104,8 @@ def _audit(db: Session, user: User, action: str, instruction: Instruction, versi
             "version": str(version),
         },
     )
+    if action in ("instruction.delivered", "instruction.revised"):
+        notifications.notify_instruction(db, instruction, updated=action == "instruction.revised")
 
 
 def _add_approved_version(

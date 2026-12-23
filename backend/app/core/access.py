@@ -42,6 +42,7 @@ from app.modules.care.models import (
     RelationshipStatus,
 )
 from app.modules.instructions.models import Instruction, InstructionStatus, RecipientRole
+from app.modules.notifications.models import Notification
 from app.modules.rehab.models import Referral, ReferralStatus
 
 Operation = Literal["read", "write"]
@@ -442,3 +443,26 @@ def require_instruction(
     ):
         return instruction
     raise refuse("not_instruction_recipient")
+
+
+# --- notifications (M8; FR-069) --------------------------------------------------------------
+
+
+def require_notification(
+    db: Session, user: User, notification_id: uuid.UUID, request: Request | None = None
+) -> Notification:
+    """A notification is read and marked only by the person it was sent to. Unknown ids
+    and other people's notifications get the same 403 (audited)."""
+    notification = db.get(Notification, notification_id)
+    if notification is None or notification.user_id != user.id:
+        details: dict[str, str] = {"operation": "write"}
+        if request is not None:
+            details.update(_route_details(request))
+        raise deny(
+            user,
+            "not_own_notification",
+            resource_type="notification",
+            resource_id=notification_id,
+            details=details,
+        )
+    return notification

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.modules.auth.models import User
 from app.modules.care.schemas import age_on
+from app.modules.notifications import service as notifications
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.rehab.models import (
     Exercise,
@@ -75,7 +76,8 @@ def audit_read(db: Session, user: User, referral: Referral, section: str) -> Non
 def audit_referral(
     db: Session, actor_id: uuid.UUID, action: str, referral: Referral, **details: str
 ) -> None:
-    """Add the audit row of a change; the caller commits it with the change."""
+    """Add the audit row of a change, and the notifications it causes (M8); the caller
+    commits them with the change."""
     audit.record(
         db,
         actor_id=actor_id,
@@ -84,6 +86,7 @@ def audit_referral(
         resource_id=referral.id,
         details={"patient_id": str(referral.patient_id), **details},
     )
+    notifications.notify_referral(db, action, referral, actor_id)
 
 
 # --- exercise versions -------------------------------------------------------------------

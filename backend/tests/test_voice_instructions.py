@@ -167,9 +167,19 @@ def test_redact_names_handles_case_and_whole_words():
     assert redacted == "[PATIENT] [PATIENT] تاخد الدوا"
 
 
+def _told(env, iid) -> list[str]:
+    """Notification types that point to this instruction (M8)."""
+    from app.modules.notifications.models import Notification
+
+    rows = env.db.scalars(sa.select(Notification).where(Notification.reference_id == iid))
+    return [row.type for row in rows]
+
+
 def test_approval_delivers_the_final_text_and_freezes_it(env):
     iid = env.recorded()
+    assert _told(env, iid) == []  # a draft is not delivered, so nobody is told
     response = approve(env, iid)
+    assert _told(env, iid) == ["instruction_delivered"]
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["status"] == "approved"
@@ -249,6 +259,7 @@ def test_rejecting_discards_the_draft(env):
     assert env.instruction(iid, env.patient).status_code == 403
     assert approve(env, iid).json()["error"]["code"] == "instruction_not_draft"
     assert env.recording(iid).finalized_at == NOW
+    assert _told(env, iid) == []
 
 
 def test_physiotherapist_draft_needs_the_referral_to_stay_accepted(env):
