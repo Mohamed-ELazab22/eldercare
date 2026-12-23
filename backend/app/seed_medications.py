@@ -1,27 +1,36 @@
-"""Add synthetic medications, personal reminders and 10 days of answers for patient1, so
-the M4 demo has a history to show (M4 decision 9).
+"""Add synthetic medications, personal reminders and 10 days of answers, so the M4 and
+M5 demos have something to show (M4 decision 9, M5 point M).
 
-Run from backend/ with the virtual environment active, after python -m app.seed_demo:
+Run from backend/ with the virtual environment active, after python -m app.seed_demo and
+the two catalog imports (python -m app.import_ddinter, then python -m app.import_catalog):
 
     python -m app.seed_medications
 
-Adds, for patient1@eldercare.example (all invented):
-- two medications prescribed by doctor1: one at 08:00 and 20:00, one at 14:00;
-- two personal reminders: one shared with doctors (21:00), one private (13:00);
+Adds (all invented, linked to catalog products so the safety check can use them):
+- patient1: Glucophage (08:00 and 20:00) and Marevan (14:00) prescribed by doctor1; a
+  personal reminder "Vitamin D" shared with doctors and linked to the generic entry
+  (21:00), and a private one, "Calcium", not linked (13:00);
+- patient2: Concor (08:00) prescribed by doctor1;
 - answers for the last 10 days: mostly Taken, some Skipped, and some doses left without
   an answer, so the summary shows Not Recorded separately.
 Everything is dated as if entered 10 days ago, with matching schedule versions, so the
-7-day and 30-day summaries have data. Times use patient1's profile time zone.
+7-day and 30-day summaries have data. Times use each patient's profile time zone.
 
-doctor1 sees the medications only after patient1 links with doctor1 and grants the
-medications scope (seeded links are not accepted, M2 decision). The command adds nothing
-if patient1 already has a medication or reminder, refuses to run when
-ENVIRONMENT=production, and writes nothing to the audit log (set-up, not activity).
-`python -m app.dev_reset` removes it all again.
+The M5 story then runs live: doctor2 adds Cordarone for patient1 (a Major finding with
+Marevan), and a doctor adds Norvasc for patient2 (not covered by the data source).
+
+Doctors see the medications only after the patient links with them and grants the
+medications scope (seeded links are not accepted, M2 decision). The seeded medications
+have no safety check of their own: they stand for medicines already being taken. The
+command adds nothing if either patient already has a medication or reminder, stops if
+the catalog has not been imported, refuses to run when ENVIRONMENT=production, and
+writes nothing to the audit log (set-up, not activity). `python -m app.dev_reset`
+removes it all again (the imported catalog stays).
 """
 
 import sys
 import uuid
+from dataclasses import dataclass
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -33,26 +42,49 @@ from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.modules.medications.models import (
     DoctorMedication,
+    MappingStatus,
     MedicationAdherenceLog,
     PersonalReminder,
 )
+from app.modules.safety.models import CatalogProduct, CatalogProductIngredient, Ingredient
 from app.modules.scheduling.models import ScheduleVersion, SourceType
 from app.modules.scheduling.occurrences import generate_occurrences
 from app.modules.scheduling.schemas import Schedule
 from app.modules.scheduling.versions import patient_timezone
+from app.seed_demo import DEMO_EMAIL_DOMAIN
 from app.seed_records import DOCTOR_EMAIL, PATIENT_EMAIL, SeedError, _user
 
 HISTORY_DAYS = 10
+PATIENT2_EMAIL = f"patient2@{DEMO_EMAIL_DOMAIN}"
 
-# (name, dosage, times) for doctor1's prescriptions; (name, note, times, shared) for the
-# patient's own reminders. Names are generic medicine names; doses are illustrative only.
+
+@dataclass(frozen=True)
+class DemoCatalog:
+    """Which catalog entries the demo uses: brand product codes, and the ingredient name
+    of the generic entry for the shared reminder. Tests pass synthetic ones."""
+
+    glucophage: str = "EG-019"
+    marevan: str = "EG-026"
+    concor: str = "EG-001"
+    reminder_generic: str = "Vitamin D"
+
+
+NOT_IMPORTED = (
+    "The medicine catalog is not imported. Run python -m app.import_ddinter and then "
+    "python -m app.import_catalog first (see the README)."
+)
+
+# Doses are illustrative only.
+# (patient, catalog entry, dosage, times) for doctor1's prescriptions
 MEDICATIONS = [
-    ("Metformin", "500 mg, 1 tablet after meals", ["08:00", "20:00"]),
-    ("Amlodipine", "5 mg, 1 tablet", ["14:00"]),
+    (PATIENT_EMAIL, "glucophage", "1000 mg, 1 tablet after meals", ["08:00", "20:00"]),
+    (PATIENT_EMAIL, "marevan", "5 mg, 1 tablet", ["14:00"]),
+    (PATIENT2_EMAIL, "concor", "5 mg, 1 tablet", ["08:00"]),
 ]
+# (patient, name, note, times, shared, linked to the generic entry) for own reminders
 REMINDERS = [
-    ("Vitamin D", "1 capsule", ["21:00"], True),
-    ("Calcium", "1 tablet", ["13:00"], False),
+    (PATIENT_EMAIL, "Vitamin D", "1 capsule", ["21:00"], True, True),
+    (PATIENT_EMAIL, "Calcium", "1 tablet", ["13:00"], False, False),
 ]
 
 
@@ -63,52 +95,84 @@ def _answer_for(index: int) -> str | None:
     return "skipped" if index % 7 == 3 else "taken"
 
 
-def seed_medications(db: Session) -> dict[str, int]:
-    """Add everything and commit. Returns how many of each were added ({} if patient1
-    already had a medication or reminder)."""
-    patient = _user(db, PATIENT_EMAIL)
+def _products(db: Session, demo: DemoCatalog) -> dict[str, CatalogProduct]:
+    """The demo's catalog products by entry name; SeedError if any is missing."""
+    codes = {"glucophage": demo.glucophage, "marevan": demo.marevan, "concor": demo.concor}
+    found = {
+        row.product_code: row
+        for row in db.scalars(
+            select(CatalogProduct).where(
+                CatalogProduct.product_code.in_(codes.values()),
+                CatalogProduct.is_active.is_(True),
+            )
+        )
+    }
+    generic = db.scalar(
+        select(CatalogProduct)
+        .join(CatalogProductIngredient, CatalogProductIngredient.product_id == CatalogProduct.id)
+        .join(Ingredient, Ingredient.id == CatalogProductIngredient.ingredient_id)
+        .where(CatalogProduct.kind == "generic", Ingredient.name == demo.reminder_generic)
+    )
+    if generic is None or len(found) != len(codes):
+        raise SeedError(NOT_IMPORTED)
+    products = {entry: found[code] for entry, code in codes.items()}
+    products["reminder_generic"] = generic
+    return products
+
+
+def seed_medications(db: Session, demo: DemoCatalog = DemoCatalog()) -> dict[str, int]:
+    """Add everything and commit. Returns how many of each were added ({} if a demo
+    patient already had a medication or reminder)."""
+    patients = {email: _user(db, email) for email in (PATIENT_EMAIL, PATIENT2_EMAIL)}
     doctor = _user(db, DOCTOR_EMAIL)
-    for model in (DoctorMedication, PersonalReminder):
-        if db.scalar(select(model.id).where(model.patient_id == patient.id).limit(1)):
-            return {}
+    for patient in patients.values():
+        for model in (DoctorMedication, PersonalReminder):
+            if db.scalar(select(model.id).where(model.patient_id == patient.id).limit(1)):
+                return {}
+    products = _products(db, demo)
 
     now = clock.now()
     entered_at = now - timedelta(days=HISTORY_DAYS)
-    timezone = patient_timezone(db, patient.id)
-    start_date = entered_at.astimezone(ZoneInfo(timezone)).date()
+    timezones = {email: patient_timezone(db, p.id) for email, p in patients.items()}
 
-    def schedule(times: list[str]) -> Schedule:
+    def schedule(email: str, times: list[str]) -> Schedule:
+        start_date = entered_at.astimezone(ZoneInfo(timezones[email])).date()
         return Schedule(kind="fixed_times", times=times, start_date=start_date)
 
-    sources: list[tuple[SourceType, DoctorMedication | PersonalReminder, Schedule]] = []
-    for name, dosage, times in MEDICATIONS:
-        plan = schedule(times)
+    sources: list[tuple[SourceType, DoctorMedication | PersonalReminder, Schedule, str]] = []
+    for email, entry, dosage, times in MEDICATIONS:
+        plan = schedule(email, times)
+        product = products[entry]
         sources.append(
             (
                 SourceType.DOCTOR_MEDICATION,
                 DoctorMedication(
                     id=uuid.uuid4(),
-                    patient_id=patient.id,
+                    patient_id=patients[email].id,
                     doctor_id=doctor.id,
-                    entered_name=name,
+                    entered_name=product.brand_name_en,
+                    catalog_product_id=product.id,
+                    mapping_status=MappingStatus.MAPPED,
                     dosage=dosage,
                     schedule=plan.stored(),
-                    start_date=start_date,
+                    start_date=plan.start_date,
                     created_at=entered_at,
                     updated_at=entered_at,
                 ),
                 plan,
+                email,
             )
         )
-    for name, note, times, shared in REMINDERS:
-        plan = schedule(times)
+    for email, name, note, times, shared, linked in REMINDERS:
+        plan = schedule(email, times)
         sources.append(
             (
                 SourceType.PERSONAL_REMINDER,
                 PersonalReminder(
                     id=uuid.uuid4(),
-                    patient_id=patient.id,
+                    patient_id=patients[email].id,
                     medication_name=name,
+                    catalog_product_id=products["reminder_generic"].id if linked else None,
                     dosage_note=note,
                     schedule=plan.stored(),
                     shared_with_doctors=shared,
@@ -116,18 +180,19 @@ def seed_medications(db: Session) -> dict[str, int]:
                     updated_at=entered_at,
                 ),
                 plan,
+                email,
             )
         )
 
     versions = []
-    for source_type, record, plan in sources:
+    for source_type, record, plan, email in sources:
         db.add(record)
         version = ScheduleVersion(
             source_type=source_type,
             source_id=record.id,
             version=1,
             schedule=plan.stored(),
-            timezone=timezone,
+            timezone=timezones[email],
             effective_from=entered_at,
         )
         db.add(version)
@@ -136,14 +201,14 @@ def seed_medications(db: Session) -> dict[str, int]:
 
     answers = 0
     index = 0
-    for (source_type, record, _), version in zip(sources, versions, strict=True):
+    for (source_type, record, _plan, email), version in zip(sources, versions, strict=True):
         for occurrence in generate_occurrences([version], entered_at, now):
             response = _answer_for(index)
             index += 1
             if response is None:
                 continue
             log = MedicationAdherenceLog(
-                patient_id=patient.id,
+                patient_id=patients[email].id,
                 scheduled_at=occurrence.scheduled_at,
                 response=response,
                 responded_at=occurrence.scheduled_at + timedelta(minutes=10),
@@ -174,10 +239,10 @@ def main() -> None:
         except SeedError as error:
             sys.exit(str(error))
     if not added:
-        print(f"{PATIENT_EMAIL} already has medications or reminders; nothing was added.")
+        print("A demo patient already has medications or reminders; nothing was added.")
         print("To start again: python -m app.dev_reset --confirm-delete-demo-activity")
         return
-    print(f"Added for {PATIENT_EMAIL}:")
+    print(f"Added for {PATIENT_EMAIL} and {PATIENT2_EMAIL}:")
     for name, count in added.items():
         print(f"  {count:3} {name}")
 
