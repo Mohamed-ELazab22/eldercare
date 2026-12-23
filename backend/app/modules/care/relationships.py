@@ -3,6 +3,10 @@
 A relationship links one patient and one doctor. It shows the doctor nothing by itself
 (BR-002): each data category needs an active consent row for its scope. Changes take
 effect on the next request because the access policy reads these rows every time.
+
+M6: revoking the `rehabilitation` scope, or ending the relationship, also cancels that
+doctor's open referrals for the patient, accepted ones included, so the physiotherapist
+loses access at once (rehab/cascade.py; FR-056, ADR-030).
 """
 
 import uuid
@@ -20,6 +24,8 @@ from app.modules.auth.models import User
 from app.modules.care.models import CareRelationship, ConsentRecord, RelationshipStatus
 from app.modules.care.schemas import CounterpartOut, RelationshipList, RelationshipOut, age_on
 from app.modules.profiles.models import PatientProfile, ProviderProfile
+from app.modules.rehab.cascade import cancel_open_referrals
+from app.modules.rehab.models import CancelReason
 
 
 def active_scopes(db: Session, relationship_id: uuid.UUID) -> list[Scope]:
@@ -149,6 +155,14 @@ def set_scopes(
             resource_id=relationship.id,
             details={"scopes_revoked": [str(s) for s in to_revoke]},
         )
+        if Scope.REHABILITATION in to_revoke:
+            cancel_open_referrals(
+                db,
+                reason=CancelReason.CONSENT_REVOKED,
+                actor_id=user.id,
+                patient_id=relationship.patient_id,
+                doctor_id=relationship.doctor_id,
+            )
     grant_scopes(db, relationship, to_grant, actor_id=user.id)
     db.commit()
     return relationship_out(db, relationship, user)
@@ -158,8 +172,21 @@ def end_relationship(
     db: Session, relationship: CareRelationship, actor: User, via: str | None = None
 ) -> None:
     """Terminate an active relationship and revoke its consents in the same transaction
-    (database design section 10). The caller commits. Also used by deactivation."""
+    (database design section 10). The caller commits. Also used by deactivation.
+
+    The doctor's open referrals for this patient are cancelled too (M6 gap check)."""
     revoked = _revoke(db, relationship)
+    cancel_open_referrals(
+        db,
+        reason=(
+            CancelReason.ACCOUNT_DEACTIVATED
+            if via == "account_deactivation"
+            else CancelReason.RELATIONSHIP_ENDED
+        ),
+        actor_id=actor.id,
+        patient_id=relationship.patient_id,
+        doctor_id=relationship.doctor_id,
+    )
     relationship.status = RelationshipStatus.TERMINATED
     relationship.terminated_at = func.now()
     relationship.terminated_by_id = actor.id

@@ -1,9 +1,10 @@
 """Development-only reset of demo activity (M2 decision 9 and answer B; M3 decision 10;
-M4 decision 9; M5).
+M4 decision 9; M5; M6).
 
 Deletes ALL invitations, care relationships, consents, medical records, documents (rows
 and their stored files), medications, personal reminders, schedule versions, adherence
-answers, safety checks and audit log entries, so the demo can start again from the
+answers, safety checks, referrals, rehabilitation plans, exercises, exercise answers,
+progress reports and audit log entries, so the demo can start again from the
 seeded users. Users and profiles are kept, and so is the imported catalog (DDInter data
 and the brand list): re-importing it is a separate step.
 
@@ -40,6 +41,16 @@ from app.modules.records.models import MedicalDocument
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 TABLES = (
+    # M6 (children first; TRUNCATE of one statement handles the order anyway)
+    "report_comments",
+    "progress_report_versions",
+    "progress_reports",
+    "exercise_adherence_logs",
+    "exercise_versions",
+    "exercises",
+    "rehab_plans",
+    "referral_document_shares",
+    "referrals",
     "safety_check_findings",
     "safety_checks",
     "medication_adherence_logs",

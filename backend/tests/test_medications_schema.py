@@ -86,7 +86,10 @@ def log(**changes) -> str:
         (medication(version=0), "ck_doctor_medications_version_positive"),
         (REMINDER.format(deleted="true", at="NULL"), "ck_personal_reminders_deleted_at_set"),
         (REMINDER.format(deleted="false", at="now()"), "ck_personal_reminders_deleted_at_set"),
-        (VERSION.format(type="exercise", version=1, to="NULL"), "ck_schedule_versions_source_type"),
+        (
+            VERSION.format(type="voice_note", version=1, to="NULL"),
+            "ck_schedule_versions_source_type",
+        ),
         (
             VERSION.format(type="doctor_medication", version=0, to="NULL"),
             "ck_schedule_versions_version_positive",

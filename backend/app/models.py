@@ -19,6 +19,17 @@ from app.modules.records.models import (
     MedicalHistoryEntry,
     VitalSign,
 )
+from app.modules.rehab.models import (
+    Exercise,
+    ExerciseAdherenceLog,
+    ExerciseVersion,
+    ProgressReport,
+    ProgressReportVersion,
+    Referral,
+    ReferralDocumentShare,
+    RehabPlan,
+    ReportComment,
+)
 from app.modules.safety.models import (
     CatalogProduct,
     CatalogProductIngredient,
@@ -31,6 +42,15 @@ from app.modules.safety.models import (
 from app.modules.scheduling.models import ScheduleVersion
 
 __all__ = [
+    "ReportComment",
+    "RehabPlan",
+    "ReferralDocumentShare",
+    "Referral",
+    "ProgressReportVersion",
+    "ProgressReport",
+    "ExerciseVersion",
+    "ExerciseAdherenceLog",
+    "Exercise",
     "Allergy",
     "AuditLog",
     "CareRelationship",

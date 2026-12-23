@@ -66,6 +66,12 @@ ALLOWED_DETAIL_KEYS = frozenset(
         "patient_id",  # whose record was changed, downloaded or refused
         "section",  # which part of the records was read, e.g. "vital_signs"
         "via",  # what triggered the event, e.g. "account_deactivation"
+        # M6: ids and counts only, never exercise names, pain ratings or report text
+        "plan_id",
+        "exercise_id",
+        "report_id",
+        "version",  # report version number
+        "documents",  # how many documents the patient shared with a referral
     }
 )
 _MAX_TEXT = 120

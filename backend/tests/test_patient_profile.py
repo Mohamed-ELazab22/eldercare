@@ -56,7 +56,7 @@ def test_related_doctor_without_any_scope_sees_basic_profile(
         ("unrelated_doctor", "no_active_relationship"),
         ("terminated_doctor", "no_active_relationship"),
         ("other_patient", "not_own_record"),
-        ("physiotherapist", "no_accepted_referral"),
+        ("physiotherapist", "physiotherapist_patient_endpoint"),
     ],
 )
 def test_everyone_else_is_denied_and_audited(

@@ -7,7 +7,7 @@ so editing a schedule today never changes what was due yesterday.
 
 Rows are added and closed (effective_to set), never rewritten or deleted.
 `source_id` has no foreign key because it points to different tables (doctor_medications,
-personal_reminders; exercises in M6). The service writes versions in the same
+personal_reminders, exercises). The service writes versions in the same
 transaction as the record they belong to.
 """
 
@@ -26,13 +26,15 @@ from app.core.database import Base
 class SourceType(StrEnum):
     DOCTOR_MEDICATION = "doctor_medication"
     PERSONAL_REMINDER = "personal_reminder"
+    EXERCISE = "exercise"  # M6
 
 
 class ScheduleVersion(Base):
     __tablename__ = "schedule_versions"
     __table_args__ = (
         CheckConstraint(
-            "source_type IN ('doctor_medication', 'personal_reminder')", name="source_type"
+            "source_type IN ('doctor_medication', 'personal_reminder', 'exercise')",
+            name="source_type",
         ),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint(

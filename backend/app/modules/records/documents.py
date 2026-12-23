@@ -132,6 +132,14 @@ def download_document(
     """Return the file and its response headers. Every download is audited, also the
     patient's own; if the audit row cannot be saved, nothing is sent."""
     document = _accessible_document(db, user, document_id, "read", request)
+    return file_for_download(db, storage, user, document)
+
+
+def file_for_download(
+    db: Session, storage: StorageService, user: User, document: MedicalDocument
+) -> tuple[bytes, dict[str, str]]:
+    """Read the file, audit the download and build the headers, for a caller whose access
+    has already been checked (also used for documents shared through a referral, M6)."""
     try:
         data = storage.read(document.storage_key)
     except StoredFileMissing:
