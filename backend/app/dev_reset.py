@@ -42,6 +42,8 @@ from app.modules.records.models import MedicalDocument
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 TABLES = (
+    # M8
+    "notifications",
     # M7
     "ai_draft_runs",
     "transcripts",

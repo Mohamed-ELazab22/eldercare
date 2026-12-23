@@ -24,6 +24,7 @@ from app.modules.instructions.router import (
 )
 from app.modules.medications.router import adherence_router, me_router, reminders_router
 from app.modules.medications.router import router as medications_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.patients.router import router as patients_router
 from app.modules.profiles.router import router as profiles_router
 from app.modules.records.models import MAX_DOCUMENT_BYTES
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     api.include_router(patient_referrals_router)
     api.include_router(referrals_router)
     api.include_router(patient_instructions_router)
+    api.include_router(notifications_router)
     api.include_router(referral_instructions_router)
     api.include_router(instructions_router)
     api.include_router(exercise_adherence_router)

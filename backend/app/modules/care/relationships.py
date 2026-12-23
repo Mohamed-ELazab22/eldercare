@@ -23,6 +23,7 @@ from app.core.scopes import ALL_SCOPES, Scope
 from app.modules.auth.models import User
 from app.modules.care.models import CareRelationship, ConsentRecord, RelationshipStatus
 from app.modules.care.schemas import CounterpartOut, RelationshipList, RelationshipOut, age_on
+from app.modules.notifications import service as notifications
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.rehab.cascade import cancel_open_referrals
 from app.modules.rehab.models import CancelReason
@@ -164,6 +165,8 @@ def set_scopes(
                 doctor_id=relationship.doctor_id,
             )
     grant_scopes(db, relationship, to_grant, actor_id=user.id)
+    if to_grant or to_revoke:
+        notifications.notify_consent_changed(db, relationship)
     db.commit()
     return relationship_out(db, relationship, user)
 
@@ -190,6 +193,7 @@ def end_relationship(
     relationship.status = RelationshipStatus.TERMINATED
     relationship.terminated_at = func.now()
     relationship.terminated_by_id = actor.id
+    notifications.notify_relationship_ended(db, relationship, actor.id)
     details: dict[str, str | list[str]] = {}
     if revoked:
         details["scopes_revoked"] = [str(s) for s in revoked]

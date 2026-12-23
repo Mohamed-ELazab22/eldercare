@@ -39,6 +39,7 @@ from app.modules.care.schemas import (
     RelationshipOut,
     format_code,
 )
+from app.modules.notifications import service as notifications
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.profiles.service import ensure_provider_profile_completed
 
@@ -281,6 +282,7 @@ def accept_invitation(
     )
     # Scopes are always given by the patient: chosen now, or attached to their invitation.
     grant_scopes(db, relationship, granted, actor_id=patient_id)
+    notifications.notify_invitation_accepted(db, invitation.initiator_id, user.id, relationship.id)
     db.commit()
     return relationship_out(db, relationship, user)
 

@@ -202,7 +202,7 @@ python -m app.demo_denied_access   # with the server running: doctor2 asks for p
 
 `dev_reset` deletes all invitations, relationships, consents, medical records, documents,
 medications, reminders, adherence answers, safety checks, referrals, rehabilitation plans,
-exercise answers, progress reports and audit entries (users and the
+exercise answers, progress reports, instructions, notifications and audit entries (users and the
 imported medicine catalog stay), so a demo can start again. Stored files are deleted one by one, only those the
 database lists; the storage folder itself is never removed. It refuses when `ENVIRONMENT=production`, when the database host is not
 `localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise
