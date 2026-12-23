@@ -325,6 +325,11 @@ class ReminderCard extends StatelessWidget {
                   color: AppColors.statusWarning,
                   text: l10n.patientReportedUnverified,
                 ),
+              if (reminder.product case final product?)
+                IconLine(
+                  icon: Icons.link,
+                  text: l10n.linkedToMedicine(productTitle(context, product)),
+                ),
               if (reminder.dosageNote != null)
                 IconLine(
                   icon: Icons.medication_outlined,
