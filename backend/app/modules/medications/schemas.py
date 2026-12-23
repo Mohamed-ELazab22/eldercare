@@ -9,10 +9,11 @@ import uuid
 from datetime import date
 from typing import ClassVar, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from app.modules.auth.schemas import StrictModel
 from app.modules.records.schemas import RecordUpdate, UtcDatetime, _text
+from app.modules.safety.schemas import CatalogItem
 from app.modules.scheduling.schemas import Schedule
 
 MedicationName = _text(200)
@@ -24,13 +25,34 @@ StopReason = _text(200)
 
 
 class MedicationCreate(StrictModel):
-    """A free-text name for now: catalog products and their active ingredients arrive in
-    M5 (FR-027, FR-038), so every medication is saved as `unmapped`."""
+    """A confirmed catalog product (its ingredients come from the catalog, FR-027), or a
+    free-text name saved as `unmapped`. Either way a safety check comes first (FR-039):
+    safety_check_id is a check by this doctor for this patient and this product (or this
+    free-text name), decided "proceeded", less than 30 minutes old (M5 point I)."""
 
-    entered_name: MedicationName
+    catalog_product_id: uuid.UUID | None = None
+    entered_name: MedicationName | None = Field(
+        default=None,
+        description="Required for free text; with a product, defaults to its name.",
+    )
     dosage: Dosage = Field(examples=["1 tablet 5 mg"])
     instructions: Instructions | None = Field(default=None, examples=["After breakfast"])
     schedule: Schedule
+    safety_check_id: uuid.UUID
+
+    @model_validator(mode="after")
+    def _name_or_product(self) -> "MedicationCreate":
+        if self.catalog_product_id is None and self.entered_name is None:
+            raise ValueError("Give catalog_product_id or entered_name.")
+        return self
+
+
+class MedicationLink(StrictModel):
+    """Link an unmapped medication to a catalog product, once (M5 decision 9), with a
+    safety check run for that medication (CheckCreate.medication_id)."""
+
+    catalog_product_id: uuid.UUID
+    safety_check_id: uuid.UUID
 
 
 class MedicationUpdate(RecordUpdate):
@@ -60,6 +82,12 @@ class MedicationOut(BaseModel):
     prescriber: PersonOut
     entered_name: str
     mapping_status: Literal["mapped", "unmapped"]
+    catalog_product: CatalogItem | None = Field(
+        description="The confirmed product; null for free text (unmapped)."
+    )
+    safety_check_id: uuid.UUID | None = Field(
+        description="The check it was saved or linked with; null for M4 medications."
+    )
     dosage: str
     instructions: str | None
     schedule: Schedule
@@ -90,6 +118,11 @@ DosageNote = _text(200)
 
 class ReminderCreate(StrictModel):
     medication_name: MedicationName
+    catalog_product_id: uuid.UUID | None = Field(
+        default=None,
+        description="Optional link to a catalog product, so a shared reminder is included "
+        "in doctors' safety checks (M5 decision 10).",
+    )
     dosage_note: DosageNote | None = None
     schedule: Schedule
     shared_with_doctors: bool = Field(
@@ -109,6 +142,7 @@ class ReminderUpdate(RecordUpdate):
     )
 
     medication_name: MedicationName | None = None
+    catalog_product_id: uuid.UUID | None = Field(default=None, description="null removes the link")
     dosage_note: DosageNote | None = None
     schedule: Schedule | None = None
     shared_with_doctors: bool | None = None
@@ -121,6 +155,7 @@ class ReminderOut(BaseModel):
     id: uuid.UUID
     patient_id: uuid.UUID
     medication_name: str
+    catalog_product: CatalogItem | None = None
     dosage_note: str | None
     schedule: Schedule
     shared_with_doctors: bool

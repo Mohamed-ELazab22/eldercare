@@ -19,7 +19,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from tests.conftest import PASSWORD, auth_header, denials
+from app.modules.safety.models import CatalogProduct
+from tests.conftest import PASSWORD, auth_header, denials, prescribe
 
 CALLERS = ("anonymous", "patient", "doctor", "physiotherapist")
 NO_CODE = {"code": "ABCD-EFGH"}  # well-formed but unknown: 404 for allowed callers
@@ -197,10 +198,21 @@ class Answer:
         return {"json": ids["answer"]}
 
 
+class FromIds:
+    """A JSON body made in the fixture (it needs ids that exist only then), e.g. a
+    medication with its safety check."""
+
+    def __init__(self, key: str):
+        self.key = key
+
+    def kwargs(self, ids) -> dict:
+        return {"json": ids[self.key]}
+
+
 def _request_kwargs(body, ids) -> dict:
     if isinstance(body, Upload):
         return body.kwargs()
-    if isinstance(body, Answer):
+    if isinstance(body, Answer | FromIds):
         return body.kwargs(ids)
     return {"json": body}
 
@@ -267,7 +279,8 @@ OWN_DATA = (401, 200, 403, 403, 200, 403)
 
 RESOURCE_MATRIX += [
     _row("GET", f"{P}/medications", None, *READ),
-    _row("POST", f"{P}/medications", M4_MEDICATION, *CREATE_BY_DOCTOR),
+    # From M5 a new medication needs a safety check of the same doctor (made in the fixture).
+    _row("POST", f"{P}/medications", FromIds("medication_with_check"), *CREATE_BY_DOCTOR),
     _row("PATCH", P + "/medications/{doctor_medication_id}", {"dosage": "2"}, *DOCTORS_OWN),
     _row("POST", P + "/medications/{doctor_medication_id}/stop", {}, *DOCTORS_OWN),
     # The doctor's view of shared reminders; the patient has their own list.
@@ -284,8 +297,26 @@ RESOURCE_MATRIX += [
 # --- M5: catalog and safety checks ----------------------------------------------------
 # The catalog holds no patient data: doctors and patients search it, physiotherapists not.
 
+# The related doctor has a pending check, and a decided check for linking the unmapped
+# medication to a catalog product. Checks are the doctor's own: others get 403 from the
+# policy, or 404 for the related doctor's check when they are a doctor without access.
+
 RESOURCE_MATRIX += [
     _row("GET", "/api/v1/catalog/search?q=synthetic", None, 401, 200, 200, 200, 200, 403),
+    _row("POST", f"{P}/safety-checks", {"entered_name": "Synthetic"}, *CREATE_BY_DOCTOR),
+    _row("GET", P + "/safety-checks/{pending_check_id}", None, *DOCTORS_OWN),
+    _row(
+        "POST",
+        P + "/safety-checks/{pending_check_id}/decision",
+        {"decision": "cancelled"},
+        *DOCTORS_OWN,
+    ),
+    _row(
+        "POST",
+        P + "/medications/{doctor_medication_id}/link-product",
+        FromIds("link"),
+        *DOCTORS_OWN,
+    ),
 ]
 
 RESOURCE_CASES = [
@@ -296,7 +327,7 @@ RESOURCE_CASES = [
 
 
 @pytest.fixture
-def resources(client, create_user, create_doctor, make_relationship):
+def resources(client, create_user, create_doctor, make_relationship, db_session):
     from app.core.scopes import ALL_SCOPES
 
     patient = create_user(role="patient")
@@ -338,8 +369,38 @@ def resources(client, create_user, create_doctor, make_relationship):
         doctor_vital_id=created(related, "vitals", json=VITAL),
         patient_document_id=created(patient, "documents", **Upload().kwargs()),
         doctor_document_id=created(related, "documents", **Upload().kwargs()),
-        doctor_medication_id=created(related, "medications", json=next_dose_medication()),
     )
+    ids["doctor_medication_id"] = prescribe(
+        client, related, patient.user.id, next_dose_medication()
+    ).json()["id"]
+
+    # M5: checks of the related doctor, and one catalog product (no ingredients needed).
+    def check(body, decide=True) -> str:
+        url = f"/api/v1/patients/{patient.user.id}/safety-checks"
+        headers = auth_header(related.access_token)
+        check_id = client.post(url, json=body, headers=headers).json()["id"]
+        if decide:
+            client.post(
+                f"{url}/{check_id}/decision", json={"decision": "proceeded"}, headers=headers
+            )
+        return check_id
+
+    product = CatalogProduct(
+        product_code="DDI-MATRIX", kind="generic", source_reference="DDInter", list_version="t"
+    )
+    db_session.add(product)
+    db_session.flush()
+    ids["pending_check_id"] = check({"entered_name": "Synthetic"}, decide=False)
+    ids["medication_with_check"] = {
+        **M4_MEDICATION,
+        "safety_check_id": check({"entered_name": M4_MEDICATION["entered_name"]}),
+    }
+    ids["link"] = {
+        "catalog_product_id": str(product.id),
+        "safety_check_id": check(
+            {"catalog_product_id": str(product.id), "medication_id": ids["doctor_medication_id"]}
+        ),
+    }
     ids["patient_reminder_id"] = client.post(
         "/api/v1/personal-reminders", json=M4_REMINDER, headers=auth_header(patient.access_token)
     ).json()["id"]

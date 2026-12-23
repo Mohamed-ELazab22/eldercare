@@ -48,10 +48,8 @@ def answer(db_session, patient_id, medication_id, scheduled_at, response):
 @pytest.fixture
 def medication(care, monkeypatch):
     at(monkeypatch, utc(2027, 3, 1))  # prescribed at 02:00 on 1 March, Cairo time
-    response = care.call(
+    response = care.prescribe(
         care.doctor,
-        "POST",
-        "/medications",
         json={"entered_name": "Synthetic Drug A", "dosage": "5 mg", "schedule": SCHEDULE},
     )
     assert response.status_code == 201, response.text

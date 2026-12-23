@@ -259,12 +259,42 @@ def care(client, create_user, create_doctor, make_relationship):
         url = path if path.startswith("/api") else f"/api/v1/patients/{patient.user.id}{path}"
         return client.request(method, url, headers=auth_header(who.access_token), **kwargs)
 
+    def prescribe_as(who, json):
+        return prescribe(client, who, patient.user.id, json)
+
     return SimpleNamespace(
         patient=patient,
         doctor=doctor,
         other_doctor=other_doctor,
         relationship=relationship,
         call=call,
+        prescribe=prescribe_as,
+    )
+
+
+def prescribe(client, doctor, patient_id, body: dict, reason: str = "Reviewed for the test"):
+    """Save a doctor medication the M5 way (FR-039): run a safety check for the same
+    product or free-text name, decide "proceeded" (with a reason if a Major finding needs
+    one), then POST the medication with the check. Returns the last response."""
+    base = f"/api/v1/patients/{patient_id}"
+    headers = auth_header(doctor.access_token)
+    if body.get("catalog_product_id"):
+        proposed = {"catalog_product_id": str(body["catalog_product_id"])}
+    else:
+        proposed = {"entered_name": body.get("entered_name")}
+    check = client.post(f"{base}/safety-checks", json=proposed, headers=headers)
+    if check.status_code != 201:
+        return check
+    check_id = check.json()["id"]
+    decision = {"decision": "proceeded"}
+    if check.json()["reason_required"]:
+        decision["reason"] = reason
+    decided = client.post(
+        f"{base}/safety-checks/{check_id}/decision", json=decision, headers=headers
+    )
+    assert decided.status_code == 200, decided.text
+    return client.post(
+        f"{base}/medications", json={**body, "safety_check_id": check_id}, headers=headers
     )
 
 

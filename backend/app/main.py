@@ -22,7 +22,7 @@ from app.modules.profiles.router import router as profiles_router
 from app.modules.records.models import MAX_DOCUMENT_BYTES
 from app.modules.records.router import documents_router
 from app.modules.records.router import router as records_router
-from app.modules.safety.router import catalog_router
+from app.modules.safety.router import catalog_router, checks_router
 
 API_PREFIX = "/api/v1"
 # The largest document plus room for the multipart form around it.
@@ -50,6 +50,7 @@ def create_app() -> FastAPI:
     api.include_router(me_router)
     api.include_router(adherence_router)
     api.include_router(catalog_router)
+    api.include_router(checks_router)
     app.include_router(api)
     return app
 

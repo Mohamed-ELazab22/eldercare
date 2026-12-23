@@ -32,6 +32,7 @@ from app.modules.medications.schemas import (
     AnswerCreate,
     AnswerOut,
     MedicationCreate,
+    MedicationLink,
     MedicationList,
     MedicationOut,
     MedicationStop,
@@ -63,7 +64,8 @@ def list_medications(patient_id: ReadMedications, user: CurrentUser, db: Db) -> 
 def add_medication(
     user: Doctor, patient_id: WriteMedications, body: MedicationCreate, db: Db
 ) -> MedicationOut:
-    """Only a doctor with the medications scope. Saved as `unmapped` until M5."""
+    """Only a doctor with the medications scope, with a safety check decided "proceeded"
+    (FR-039). A catalog product makes it `mapped`; free text stays `unmapped`."""
     return doctor_medications.add_medication(db, user, patient_id, body)
 
 
@@ -78,6 +80,19 @@ def edit_medication(
     """Only the prescribing doctor, while the medication is active (BR-016). A schedule
     change applies from now on; past occurrences and answers stay as they were."""
     return doctor_medications.edit_medication(db, user, patient_id, medication_id, body)
+
+
+@router.post("/medications/{medication_id}/link-product")
+def link_product(
+    user: Doctor,
+    patient_id: WriteMedications,
+    medication_id: uuid.UUID,
+    body: MedicationLink,
+    db: Db,
+) -> MedicationOut:
+    """Only the prescribing doctor, once, for an unmapped (free-text) medication, with a
+    safety check run for it (POST /safety-checks with medication_id)."""
+    return doctor_medications.link_product(db, user, patient_id, medication_id, body)
 
 
 @router.post("/medications/{medication_id}/stop")
