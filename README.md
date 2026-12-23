@@ -260,6 +260,22 @@ Trying the app (backend running, demo users seeded):
     The doctor adds medications and can change or stop only their own; reminders the patient
     chose to share are labelled "Patient-reported, unverified". The adherence summary is below.
 
+11. Medication Safety Check (M5; run the two imports and `python -m app.seed_medications` first): as
+    a linked doctor with `medications`, **Add medication** → **Choose the medicine** (English or
+    Arabic brand name, or an English ingredient name) → **Confirm this medicine** → fill in the form
+    → **Run the safety check**. The panel shows the findings with their source, the pairs to review
+    manually, and what was compared. **Proceed and save** saves the medication (a Major finding needs
+    a reason); **Modify** returns to the form; **Cancel** saves nothing. If the check expired or
+    the patient's medicines changed, it is run again. For `patient1`, Cordarone gives a Major
+    finding with Marevan; for `patient2`, Norvasc gives an incomplete check with Concor.
+    - A medicine that is not in the list can be saved as free text after a warning. Its prescriber can
+      link it later, once, with **Link to a medicine**.
+    - The patient's reminder form has an optional link to a medicine from the list. A linked reminder
+      that is also shared is included in doctors' checks.
+    - "AI suggestion" results and "AI warning, unverified" cards appear only when the server has an AI
+      provider; it has none by default.
+    - **Profile** → **About ElderCare** lists the data sources and licences.
+
 Medication reminders on the phone (M4):
 
 - Reminders are local notifications for the next 72 hours (at most 50), refreshed when the app

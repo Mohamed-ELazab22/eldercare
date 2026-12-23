@@ -51,6 +51,13 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
+              key: const Key('open-about'),
+              onPressed: () => context.push('/profile/about'),
+              icon: const Icon(Icons.info_outline),
+              label: Text(l10n.aboutTitle),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
               key: const Key('logout'),
               onPressed: () =>
                   ref.read(authControllerProvider.notifier).logout(),
