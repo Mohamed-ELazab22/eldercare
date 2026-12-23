@@ -139,4 +139,6 @@ def test_fake_provider_is_refused_in_production(tmp_path):
         Settings(**base, environment="production", llm_provider="fake")
     assert Settings(**base, environment="test", llm_provider="fake").llm_provider == "fake"
     default = Settings(**base)
-    assert (default.llm_provider, default.ai_warning_enabled) == ("none", False)
+    # The warning is on by default since its 2026-12-23 evaluation, but it does nothing
+    # without a provider, and "none" is the default provider.
+    assert (default.llm_provider, default.ai_warning_enabled) == ("none", True)

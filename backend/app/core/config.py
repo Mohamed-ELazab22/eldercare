@@ -47,9 +47,13 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: float = 10.0
-    # The "AI warning, unverified" (FR-045a) stays off until the ADR-027 evaluation
-    # meets its thresholds; it also needs a provider.
-    ai_warning_enabled: bool = False
+    # The "AI warning, unverified" (FR-045a). Switched on on 2026-12-23: on the
+    # elderly-relevant evaluation sample gemini-3.5-flash-lite flagged 20/20 Major pairs
+    # (target at least 80%) and 2/30 negatives (limit 20%), which meets the ADR-027
+    # point-F thresholds. On the earlier random sample, dominated by oncology and
+    # biologic pairs, it reached only 45-55%; both results are in the M5 record. It still
+    # needs a provider, so it does nothing while LLM_PROVIDER is "none".
+    ai_warning_enabled: bool = True
 
     @field_validator("storage_dir")
     @classmethod
