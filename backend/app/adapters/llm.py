@@ -15,7 +15,9 @@ callers then show nothing from the LLM.
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Annotated, Protocol
+
+from fastapi import Depends
 
 from app.core.config import get_settings
 
@@ -100,3 +102,12 @@ def get_llm() -> LlmAdapter:
     if provider == "fake":
         return FakeLlm()
     return NoLlm()
+
+
+def get_warning_llm(llm: Annotated[LlmAdapter, Depends(get_llm)]) -> LlmAdapter | None:
+    """FastAPI dependency: the provider for the "AI warning, unverified" (FR-045a), or
+    None while AI_WARNING_ENABLED is false (until the ADR-027 evaluation passes) or no
+    provider is configured."""
+    if get_settings().ai_warning_enabled and llm.enabled:
+        return llm
+    return None

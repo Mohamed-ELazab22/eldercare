@@ -21,12 +21,14 @@ from datetime import datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.adapters.llm import LlmAdapter
 from app.core import audit, clock
 from app.core.errors import ApiError
 from app.modules.auth.models import User
 from app.modules.medications.common import patient_today, provider_names
 from app.modules.medications.models import DoctorMedication, MedicationStatus, PersonalReminder
 from app.modules.medications.schemas import medication_state
+from app.modules.safety import ai_warnings
 from app.modules.safety import products as catalog_products
 from app.modules.safety.engine import Medicine, run_check
 from app.modules.safety.importing import BRAND_LIST_SOURCE, DDINTER_SOURCE
@@ -48,8 +50,13 @@ NOT_IMPORTED = "not imported"
 
 
 def run_safety_check(
-    db: Session, doctor: User, patient_id: uuid.UUID, data: CheckCreate
+    db: Session,
+    doctor: User,
+    patient_id: uuid.UUID,
+    data: CheckCreate,
+    warning_llm: LlmAdapter | None = None,
 ) -> CheckOut:
+    """`warning_llm` is set only when the AI warning is switched on (FR-045a)."""
     target = None
     if data.medication_id is not None:
         target = _linkable_medication(db, doctor, patient_id, data.medication_id)
@@ -85,7 +92,8 @@ def run_safety_check(
         status=result.status,
         has_coverage_gaps=bool(result.gaps),
         coverage_gaps=result.gaps,
-        ai_warnings=[],
+        # After the status is set, and stored apart from findings and gaps (ADR-027).
+        ai_warnings=ai_warnings.warnings_for(warning_llm, result.gaps),
         source_versions=versions,
         created_at=clock.now(),  # set here so valid_until is known before a refresh
     )

@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
-from app.adapters.llm import LlmAdapter, get_llm
+from app.adapters.llm import LlmAdapter, get_llm, get_warning_llm
 from app.core.access import patient_access, require_roles
 from app.core.database import get_db
 from app.core.rate_limit import suggest_limit
@@ -31,6 +31,7 @@ from app.modules.safety.schemas import (
 
 Db = Annotated[Session, Depends(get_db)]
 Llm = Annotated[LlmAdapter, Depends(get_llm)]
+WarningLlm = Annotated[LlmAdapter | None, Depends(get_warning_llm)]
 DoctorOrPatient = Annotated[User, Depends(require_roles(Role.DOCTOR, Role.PATIENT))]
 Doctor = Annotated[User, Depends(require_roles(Role.DOCTOR))]
 ReadMedications = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICATIONS, "read"))]
@@ -95,12 +96,16 @@ checks_router = APIRouter(prefix="/patients/{patient_id}/safety-checks", tags=["
 
 
 @checks_router.post("", status_code=201)
-def run_check(user: Doctor, patient_id: WriteMedications, body: CheckCreate, db: Db) -> CheckOut:
+def run_check(
+    user: Doctor, patient_id: WriteMedications, body: CheckCreate, db: Db, llm: WarningLlm
+) -> CheckOut:
     """Compare a proposed medicine with the patient's active medications from every doctor
     and the reminders the patient shares. Findings come only from the DDInter
     downloadable dataset and the catalog; pairs the data does not cover are listed as
-    gaps ("review manually"), never as "no findings". Nothing is blocked (FR-046)."""
-    return checks.run_safety_check(db, user, patient_id, body)
+    gaps ("review manually"), never as "no findings". When switched on, an uncovered pair
+    may also get an "AI warning, unverified" (FR-045a), which is never a finding.
+    Nothing is blocked (FR-046)."""
+    return checks.run_safety_check(db, user, patient_id, body, llm)
 
 
 @checks_router.get("/{check_id}")

@@ -6,13 +6,16 @@ side is covered, Alphazol + Amberin is covered by Alphazol's full list (no inter
 """
 
 from datetime import timedelta
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.adapters import llm as llm_module
+from app.adapters.llm import PROMPT_VERSION, FakeLlm, NoLlm, get_warning_llm
 from app.core import clock
 from app.modules.safety.models import SafetyCheck
-from tests.conftest import audit_events
+from tests.conftest import audit_events, auth_header, denials
 
 TODAY = clock.now().astimezone(ZoneInfo("Africa/Cairo")).date().isoformat()
 SCHEDULE = {"kind": "fixed_times", "times": ["08:00"], "start_date": TODAY}
@@ -449,3 +452,104 @@ def test_patient_links_and_unlinks_a_reminder_product(care, cat, db_session):
     )
     assert missing.status_code == 422
     assert missing.json()["error"]["code"] == "product_not_found"
+
+
+# --- the "AI warning, unverified" (FR-045a, ADR-027), with the fake adapter ------------
+
+
+@pytest.fixture
+def warning_llm(app):
+    adapter = FakeLlm(interactions={frozenset(("cardiolol", "cardiomab"))})
+    app.dependency_overrides[get_warning_llm] = lambda: adapter
+    return adapter
+
+
+def test_ai_warning_for_an_uncovered_pair_is_not_a_finding(care, cat, warning_llm, db_session):
+    care.prescribe(care.other_doctor, medication(product_id(cat, "EG-903")))
+    warning_llm.calls.clear()
+
+    body = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904")).json()
+
+    # Only the two generic ingredient names were sent.
+    assert warning_llm.calls == [("possible_interaction", "Cardiolol", "Cardiomab")]
+    [warning] = body["ai_warnings"]
+    assert warning["label"] == "AI warning, unverified"
+    assert warning["text"] == (
+        "AI warning, unverified: an AI model suggests a possible interaction between "
+        "Cardiolol and Cardiomab. This is not from the data source. Review manually."
+    )
+    assert (warning["model_id"], warning["prompt_version"]) == ("fake-llm", PROMPT_VERSION)
+    assert warning["existing"]["product_code"] == "EG-903"
+    # Nothing else changes: same status, the gap stays, no finding, no reason needed.
+    assert body["status"] == "incomplete"
+    assert [g["reason"] for g in body["coverage_gaps"]] == ["not_covered"]
+    assert body["findings"] == []
+    assert body["reason_required"] is False
+    assert db_session.get(SafetyCheck, body["id"]).ai_warnings == body["ai_warnings"]
+    assert decide(care, care.doctor, body["id"], decision="proceeded").status_code == 200
+
+
+def test_no_ai_warning_when_the_llm_says_no_or_fails(care, cat, warning_llm):
+    care.prescribe(care.other_doctor, medication(product_id(cat, "EG-903")))
+
+    warning_llm.interactions.clear()
+    said_no = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904"))
+    warning_llm.fail = True
+    failed = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904"))
+
+    for response in (said_no, failed):
+        assert response.status_code == 201
+        assert response.json()["ai_warnings"] == []
+        assert response.json()["coverage_gaps"][0]["reason"] == "not_covered"
+
+
+def test_llm_is_asked_only_about_uncovered_pairs(care, cat, warning_llm):
+    care.prescribe(care.other_doctor, medication(product_id(cat, "EG-903")))
+    care.prescribe(care.other_doctor, medication(name="Unknown syrup"))
+    warning_llm.calls.clear()
+
+    body = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-901")).json()
+
+    assert body["status"] == "findings"
+    assert warning_llm.calls == []
+    assert body["ai_warnings"] == []
+
+
+def test_each_uncovered_pair_is_asked_once(care, cat, warning_llm):
+    care.prescribe(care.other_doctor, medication(product_id(cat, "EG-903")))
+    care.prescribe(care.doctor, medication(product_id(cat, "EG-903")))
+    warning_llm.calls.clear()
+
+    body = run(care, care.doctor, catalog_product_id=product_id(cat, "EG-904")).json()
+
+    assert len(warning_llm.calls) == 1
+    assert len(body["ai_warnings"]) == 2 == len(body["coverage_gaps"])
+
+
+@pytest.mark.parametrize(
+    ("enabled", "provider", "expected"),
+    [(False, FakeLlm(), False), (True, NoLlm(), False), (True, FakeLlm(), True)],
+)
+def test_ai_warning_needs_the_switch_and_a_provider(monkeypatch, enabled, provider, expected):
+    monkeypatch.setattr(
+        llm_module, "get_settings", lambda: SimpleNamespace(ai_warning_enabled=enabled)
+    )
+    assert (get_warning_llm(provider) is not None) is expected
+
+
+def test_linked_doctor_without_the_medications_scope_is_refused(
+    client, create_user, create_doctor, make_relationship, audit_session
+):
+    patient = create_user(role="patient")
+    doctor = create_doctor()
+    make_relationship(patient.user.id, doctor.user.id, ["medical_records"])
+
+    response = client.post(
+        f"/api/v1/patients/{patient.user.id}{CHECKS}",
+        json={"entered_name": "Synthetic"},
+        headers=auth_header(doctor.access_token),
+    )
+
+    assert response.status_code == 403
+    [row] = denials(audit_session, doctor.user.id)
+    assert (row.details["reason"], row.details["scope"]) == ("scope_not_granted", "medications")
