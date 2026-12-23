@@ -1,0 +1,7 @@
+product_code,brand_name_en,brand_name_ar,strength,dosage_form,ingredients,ingredient_atc_codes,source_reference
+EG-901,Alphabrand,ألفابراند,5 mg,tablet,Alphazol,A01AA91,team-verified
+EG-902,Betabrand,بيتابراند,10 mg,tablet,Betacoag,B01AA91,team-verified
+EG-903,Cardiobrand,كارديوبراند,20 mg,tablet,Cardiomab,C01AA91,team-verified
+EG-904,Cardiolbrand,كارديولبراند,40 mg,tablet,Cardiolol,C07AA91,team-verified
+EG-905,Alphacard,ألفاكارد,5 mg/40 mg,tablet,Alphazol + Cardiolol,A01AA91 + C07AA91,team-verified
+EG-906,Neurobrand,نيوروبراند,50 mg,capsule,Neurodine,N02AA91,team-verified

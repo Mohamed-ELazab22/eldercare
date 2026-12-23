@@ -7,6 +7,8 @@ savepoint inside the outer transaction, so nothing a test writes is ever kept.
 """
 
 import itertools
+from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -322,3 +324,32 @@ def empty_demo(db_session):
         db_session.execute(delete(model).where(model.user_id.in_(demo_ids)))
     db_session.execute(delete(User).where(DEMO_EMAILS))
     return db_session
+
+
+# --- M5: synthetic catalog --------------------------------------------------------------
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SYNTHETIC_DDINTER = FIXTURES / "ddinter_synthetic"
+SYNTHETIC_BRANDS = FIXTURES / "brands_synthetic.csv"
+
+
+@pytest.fixture
+def synthetic_catalog(db_session):
+    """Import the synthetic DDInter files and brand list (invented names, tests/fixtures)
+    inside the test transaction, so it is rolled back afterwards; a real catalog in the
+    local database is untouched. Returns .product[code] and .ingredient[name]."""
+    from app.modules.safety.importing import import_catalog, import_ddinter
+    from app.modules.safety.models import CatalogProduct, Ingredient
+
+    ddinter = import_ddinter(db_session, SYNTHETIC_DDINTER, date(2026, 12, 18))
+    brands = import_catalog(db_session, SYNTHETIC_BRANDS)
+    names = ("Alphazol", "Amberin", "Betacoag", "Cardiomab", "Cardiolol", "Neurodine", "Dermacil")
+    ingredients = {
+        row.name: row
+        for row in db_session.scalars(select(Ingredient).where(Ingredient.name.in_(names)))
+    }
+    products = {row.product_code: row for row in db_session.scalars(select(CatalogProduct))}
+    generic = {name: products[f"DDI-{row.ddinter_id}"] for name, row in ingredients.items()}
+    return SimpleNamespace(
+        ddinter=ddinter, brands=brands, product=products, ingredient=ingredients, generic=generic
+    )
