@@ -23,6 +23,7 @@ from app.modules.medications.schemas import (
     ReminderOut,
     ReminderUpdate,
 )
+from app.modules.safety import products as catalog_products
 from app.modules.scheduling.models import SourceType
 from app.modules.scheduling.schemas import Schedule
 from app.modules.scheduling.versions import (
@@ -35,12 +36,18 @@ from app.modules.scheduling.versions import (
 SOURCE = SourceType.PERSONAL_REMINDER
 
 
-def to_out(rows: Sequence[PersonalReminder]) -> list[ReminderOut]:
+def to_out(db: Session, rows: Sequence[PersonalReminder]) -> list[ReminderOut]:
+    products = catalog_products.load(db, {row.catalog_product_id for row in rows} - {None})
     return [
         ReminderOut(
             id=row.id,
             patient_id=row.patient_id,
             medication_name=row.medication_name,
+            catalog_product=(
+                catalog_products.catalog_item(products[row.catalog_product_id])
+                if row.catalog_product_id
+                else None
+            ),
             dosage_note=row.dosage_note,
             schedule=Schedule.model_validate(row.schedule),
             shared_with_doctors=row.shared_with_doctors,
@@ -61,21 +68,24 @@ def _listed(db: Session, patient_id: uuid.UUID, shared_only: bool) -> list[Perso
 
 
 def list_own_reminders(db: Session, patient: User) -> ReminderList:
-    return ReminderList(items=to_out(_listed(db, patient.id, shared_only=False)))
+    return ReminderList(items=to_out(db, _listed(db, patient.id, shared_only=False)))
 
 
 def list_shared_reminders(db: Session, doctor: User, patient_id: uuid.UUID) -> ReminderList:
     """What a doctor with the medications scope sees: shared, not deleted."""
-    result = ReminderList(items=to_out(_listed(db, patient_id, shared_only=True)))
+    result = ReminderList(items=to_out(db, _listed(db, patient_id, shared_only=True)))
     audit_read(db, doctor, patient_id, "personal_reminders")
     return result
 
 
 def add_reminder(db: Session, patient: User, data: ReminderCreate) -> ReminderOut:
     ensure_end_not_past(db, patient.id, data.schedule)
+    if data.catalog_product_id is not None:
+        catalog_products.active_product(db, data.catalog_product_id)
     entry = PersonalReminder(
         patient_id=patient.id,
         medication_name=data.medication_name,
+        catalog_product_id=data.catalog_product_id,
         dosage_note=data.dosage_note,
         schedule=data.schedule.stored(),
         shared_with_doctors=data.shared_with_doctors,
@@ -88,8 +98,10 @@ def add_reminder(db: Session, patient: User, data: ReminderCreate) -> ReminderOu
     audit_change(db, patient, "personal_reminder.created", entry)
     if data.shared_with_doctors:
         audit_change(db, patient, "personal_reminder.shared", entry)
+    if data.catalog_product_id is not None:
+        audit_change(db, patient, "personal_reminder.product_linked", entry)
     db.commit()
-    return to_out([entry])[0]
+    return to_out(db, [entry])[0]
 
 
 def _own_reminder(db: Session, patient: User, reminder_id: uuid.UUID) -> PersonalReminder:
@@ -114,7 +126,8 @@ def edit_reminder(
 ) -> ReminderOut:
     entry = _own_reminder(db, patient, reminder_id)
     changes = data.model_dump(
-        include=data.model_fields_set, exclude={"schedule", "shared_with_doctors"}
+        include=data.model_fields_set,
+        exclude={"schedule", "shared_with_doctors", "catalog_product_id"},
     )
     changed = any(getattr(entry, field) != value for field, value in changes.items())
     for field, value in changes.items():
@@ -130,6 +143,19 @@ def edit_reminder(
     if changed:
         audit_change(db, patient, "personal_reminder.updated", entry)
 
+    if "catalog_product_id" in data.model_fields_set:
+        product_id = data.catalog_product_id
+        if product_id != entry.catalog_product_id:
+            if product_id is not None:
+                catalog_products.active_product(db, product_id)
+            entry.catalog_product_id = product_id
+            action = (
+                "personal_reminder.product_linked"
+                if product_id
+                else "personal_reminder.product_unlinked"
+            )
+            audit_change(db, patient, action, entry)
+
     sharing = data.shared_with_doctors
     if sharing is not None and sharing != entry.shared_with_doctors:
         entry.shared_with_doctors = sharing
@@ -138,7 +164,7 @@ def edit_reminder(
 
     db.commit()
     db.refresh(entry)
-    return to_out([entry])[0]
+    return to_out(db, [entry])[0]
 
 
 def delete_reminder(db: Session, patient: User, reminder_id: uuid.UUID) -> None:

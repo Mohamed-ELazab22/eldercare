@@ -1,0 +1,71 @@
+test_id,input,input_type,expected_outcome,expected_product_code,expected_ingredients,notes
+T01,كونكور 5,arabic,product,EG-001,Bisoprolol,team-corrected Arabic name كونكور
+T02,جلوكوفاج 1000,arabic,product,EG-019,Metformin,team-corrected Arabic name جلوكوفاج
+T03,ماريفان ٥ مجم,arabic,product,EG-026,Warfarin,team-corrected Arabic name ماريفان; Arabic-Indic digit and Arabic unit
+T04,بلافيكس 75,arabic,product,EG-029,Clopidogrel,team-corrected Arabic name بلافيكس
+T05,نيكسيوم ٤٠,arabic,product,EG-038,Esomeprazole,team-corrected Arabic name نيكسيوم; Arabic-Indic digits
+T06,زاريلتو 20,arabic,product,EG-027,Rivaroxaban,team-corrected Arabic name زاريلتو
+T07,بانادول أدفانس,arabic,product,EG-033,Acetaminophen,team-corrected Arabic name بانادول أدفانس
+T08,أسبوسيد 75,arabic,product,EG-030,Acetylsalicylic acid,team-corrected Arabic name أسبوسيد; full dataset also has a 20-tablet pack
+T09,إلتروكسين ٥٠,arabic,product,EG-044,Levothyroxine,team-corrected Arabic name إلتروكسين; Arabic-Indic digits
+T10,أوميز,arabic,product,EG-040,Omeprazole,team-corrected Arabic name أوميز; no strength; only one Omez in the demo catalog
+T11,لازكس 40,arabic,product,EG-009,Furosemide,team-corrected Arabic name لازكس
+T12,ألداكتون 25,arabic,product,EG-010,Spironolactone,team-corrected Arabic name ألداكتون
+T13,كوردارون,arabic,product,EG-012,Amiodarone,team-corrected Arabic name كوردارون
+T14,بروفين 400,arabic,product,EG-034,Ibuprofen,team-corrected Arabic name بروفين
+T15,كتافلام 50,arabic,product,EG-035,Diclofenac,team-corrected Arabic name كتافلام
+T16,لانتوس قلم,arabic,product,EG-025,Insulin glargine,team-corrected Arabic name لانتوس; 'pen' in Arabic
+T17,ترامال كبسول,arabic,product,EG-037,Tramadol,team-corrected Arabic name ترامال; 'capsule' in Arabic
+T18,دوفالاك شراب,arabic,product,EG-043,Lactulose,team-corrected Arabic name دوفالاك; 'syrup' in Arabic
+T19,بريمبران,arabic,product,EG-042,Metoclopramide,team-corrected Arabic name بريمبران
+T20,جانوميت 50/1000,arabic,product,EG-022,Metformin + Sitagliptin,team-corrected Arabic name جانوميت; combination product
+T21,concore 5,misspelling,product,EG-001,Bisoprolol,
+T22,glucofage 1000,misspelling,product,EG-019,Metformin,
+T23,marivan 5mg,misspelling,product,EG-026,Warfarin,
+T24,plavics,misspelling,product,EG-029,Clopidogrel,
+T25,nexum 40,misspelling,product,EG-038,Esomeprazole,
+T26,zarelto 20,misspelling,product,EG-027,Rivaroxaban,
+T27,elequis 5,misspelling,product,EG-028,Apixaban,
+T28,lipotor 20,misspelling,product,EG-016,Atorvastatin,
+T29,cresstor 10,misspelling,product,EG-017,Rosuvastatin,
+T30,lasex 40,misspelling,product,EG-009,Furosemide,
+T31,cordaron,misspelling,product,EG-012,Amiodarone,
+T32,brofen 400,misspelling,product,EG-034,Ibuprofen,
+T33,celebrix 200,misspelling,product,EG-036,Celecoxib,
+T34,controlok 40,misspelling,product,EG-039,Pantoprazole,
+T35,eltroxine 50,misspelling,product,EG-044,Levothyroxine,
+T36,jardiens 10,misspelling,product,EG-023,Empagliflozin,
+T37,lanoxen,misspelling,product,EG-011,Digoxin,sound-alike risk: must not become LANTUS
+T38,lantos,misspelling,product,EG-025,Insulin glargine,sound-alike risk: must not become LANOXIN
+T39,Norvasc 5 mg tab,brand_strength,product,EG-002,Amlodipine,
+T40,Exforge 5/160,brand_strength,product,EG-006,Amlodipine + Valsartan,
+T41,Co-Tareg 160/12.5,brand_strength,product,EG-007,Hydrochlorothiazide + Valsartan,must not become TAREG 80 (single ingredient)
+T42,Tareg 80,brand_strength,product,EG-005,Valsartan,
+T43,Clexane 40,brand_strength,product,EG-032,Enoxaparin,strength written as 40MG/0.4ML in the dataset
+T44,AMARYL 2MG,brand_strength,product,EG-020,Glimepiride,
+T45,Natrilix SR 1.5,brand_strength,product,EG-015,Indapamide,
+T46,Monomak 20 mg,brand_strength,product,EG-014,Isosorbide mononitrate,
+T47,warfarin 5 mg,generic,ingredient_only,EG-026,Warfarin,offer MAREVAN 5; doctor confirms
+T48,paracetamol,generic,ingredient_only,EG-033,Acetaminophen,"dataset name PARACETAMOL, DDInter name Acetaminophen"
+T49,aspirin 75,generic,ingredient_only,EG-030,Acetylsalicylic acid,DDInter name Acetylsalicylic acid
+T50,كونكور 10,clarify,clarify,,,CONCOR 10 exists in the dataset but not in the demo catalog (only 5 mg)
+T51,Glucophage XR 500,clarify,clarify,,,extended-release product not in the demo catalog
+T52,Concor Amlo 5/5,negative,no_match,,,different product (Bisoprolol + Amlodipine); must NOT be matched to plain CONCOR 5
+T53,Diamicron MR 60,negative,no_match,,,gliclazide: not in the catalog and not in DDInter
+T54,zylorik 300,negative,no_match,,,ZYLORIC (allopurinol); must NOT become ZOCOR
+T55,فيتامين د,negative,no_match,,,vitamin D: not a demo product
+T56,كنكور 5,arabic_variant,product,EG-001,Bisoprolol,missing و (كونكور)
+T57,جلوكوفاچ 1000,arabic_variant,product,EG-019,Metformin,چ for ج (جلوكوفاج)
+T58,ماريفن 5,arabic_variant,product,EG-026,Warfarin,missing alef (ماريفان)
+T59,كوردرون,arabic_variant,product,EG-012,Amiodarone,missing alef (كوردارون)
+T60,بلافكس 75,arabic_variant,product,EG-029,Clopidogrel,missing ي (بلافيكس)
+T61,ليبىتور 20,arabic_variant,product,EG-016,Atorvastatin,ى for ي (ليبيتور)
+T62,اوميز كبسوله,arabic_variant,product,EG-040,Omeprazole,"alef without hamza, ه for ة (أوميز كبسولة)"
+T63,اليكويس 5,arabic_variant,product,EG-028,Apixaban,alef without hamza (إليكويس)
+T64,زارلتو 20,arabic_variant,product,EG-027,Rivaroxaban,missing ي (زاريلتو)
+T65,كرستور 10,arabic_variant,product,EG-017,Rosuvastatin,missing ي (كريستور)
+T66,سيليبريكس 200,arabic_variant,product,EG-036,Celecoxib,extra ي (سيليبركس)
+T67,ألدكتون 25,arabic_variant,product,EG-010,Spironolactone,missing alef (ألداكتون)
+T68,ناتريلكس,arabic_variant,product,EG-015,Indapamide,missing ي (ناتريليكس)
+T69,جاردينز 10,arabic_variant,product,EG-023,Empagliflozin,ز for س (جاردينس)
+T70,كونترلوك 40,arabic_variant,product,EG-039,Pantoprazole,missing و (كونترولوك)

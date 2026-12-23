@@ -1,0 +1,46 @@
+product_code,brand_name_en,brand_name_ar,strength,dosage_form,ingredients,ingredient_atc_codes,source_reference
+EG-001,Concor,كونكور,5 mg,film-coated tablet,Bisoprolol,C07AB07,team-verified
+EG-002,Norvasc,نورفاسك,5 mg,tablet,Amlodipine,C08CA01,team-verified
+EG-003,Tritace,تريتاس,5 mg,tablet,Ramipril,C09AA05,team-verified
+EG-004,Capoten,كابوتين,25 mg,tablet,Captopril,C09AA01,team-verified
+EG-005,Tareg,تاريج,80 mg,film-coated tablet,Valsartan,C09CA03,team-verified
+EG-006,Exforge,إكسفورج,5 mg/160 mg,film-coated tablet,Amlodipine + Valsartan,C08CA01 + C09CA03,team-verified
+EG-007,Co-Tareg,كو-تاريج,160 mg/12.5 mg,film-coated tablet,Hydrochlorothiazide + Valsartan,C03AA03 + C09CA03,team-verified
+EG-008,Cozaar,كوزار,50 mg,tablet,Losartan,C09CA01,team-verified
+EG-009,Lasix,لازكس,40 mg,tablet,Furosemide,C03CA01,team-verified
+EG-010,Aldactone,ألداكتون,25 mg,tablet,Spironolactone,C03DA01,team-verified
+EG-011,Lanoxin,لانوكسين,0.25 mg,tablet,Digoxin,C01AA05,team-verified
+EG-012,Cordarone,كوردارون,200 mg,tablet,Amiodarone,C01BD01,team-verified
+EG-013,Isoptin,أيزوبتين,80 mg,film-coated tablet,Verapamil,C08DA01,team-verified
+EG-014,Monomak,مونوماك,20 mg,tablet,Isosorbide mononitrate,C01DA14,team-verified
+EG-015,Natrilix SR,ناتريليكس,1.5 mg,prolonged-release tablet,Indapamide,C03BA11,team-verified
+EG-016,Lipitor,ليبيتور,20 mg,tablet,Atorvastatin,C10AA05,team-verified
+EG-017,Crestor,كريستور,10 mg,film-coated tablet,Rosuvastatin,C10AA07,team-verified
+EG-018,Zocor,زوكور,20 mg,tablet,Simvastatin,C10AA01,team-verified
+EG-019,Glucophage,جلوكوفاج,1000 mg,film-coated tablet,Metformin,A10BA02,team-verified
+EG-020,Amaryl,أماريل,2 mg,tablet,Glimepiride,A10BB12,team-verified
+EG-021,Januvia,جانوفيا,100 mg,film-coated tablet,Sitagliptin,A10BH01,team-verified
+EG-022,Janumet,جانوميت,50 mg/1000 mg,film-coated tablet,Metformin + Sitagliptin,A10BA02 + A10BH01,team-verified
+EG-023,Jardiance,جاردينس,10 mg,film-coated tablet,Empagliflozin,A10BK03,team-verified
+EG-024,Forxiga,فورسيجا,10 mg,tablet,Dapagliflozin,A10BK01,team-verified
+EG-025,Lantus SoloStar,لانتوس,100 IU/ml,pen,Insulin glargine,A10AE04,team-verified
+EG-026,Marevan,ماريفان,5 mg,tablet,Warfarin,B01AA03,team-verified
+EG-027,Xarelto,زاريلتو,20 mg,film-coated tablet,Rivaroxaban,B01AF01,team-verified
+EG-028,Eliquis,إليكويس,5 mg,film-coated tablet,Apixaban,B01AF02,team-verified
+EG-029,Plavix,بلافيكس,75 mg,film-coated tablet,Clopidogrel,B01AC04,team-verified
+EG-030,Aspocid,أسبوسيد,75 mg,tablet,Acetylsalicylic acid,B01AC06,team-verified
+EG-031,Brilique,بريليك,90 mg,film-coated tablet,Ticagrelor,B01AC24,team-verified
+EG-032,Clexane,كليكسان,40 mg/0.4 ml,prefilled syringe,Enoxaparin,B01AB05,team-verified
+EG-033,Panadol Advance,بانادول أدفانس,500 mg,film-coated tablet,Acetaminophen,N02BE01,team-verified
+EG-034,Brufen,بروفين,400 mg,tablet,Ibuprofen,M01AE01,team-verified
+EG-035,Cataflam,كتافلام,50 mg,coated tablet,Diclofenac,M01AB05,team-verified
+EG-036,Celebrex,سيليبركس,200 mg,capsule,Celecoxib,M01AH01,team-verified
+EG-037,Tramal,ترامال,50 mg,capsule,Tramadol,N02AX02,team-verified
+EG-038,Nexium,نيكسيوم,40 mg,film-coated tablet,Esomeprazole,A02BC05,team-verified
+EG-039,Controloc,كونترولوك,40 mg,gastro-resistant tablet,Pantoprazole,A02BC02,team-verified
+EG-040,Omez,أوميز,20 mg,capsule,Omeprazole,A02BC01,team-verified
+EG-041,Antodine,أنتودين,20 mg,film-coated tablet,Famotidine,A02BA03,team-verified
+EG-042,Primperan,بريمبران,10 mg,tablet,Metoclopramide,A03FA01,team-verified
+EG-043,Duphalac,دوفالاك,667 g/l,syrup,Lactulose,A06AD11,team-verified
+EG-044,Eltroxin,إلتروكسين,50 mcg,tablet,Levothyroxine,H03AA01,team-verified
+EG-045,Thyrocil,ثيروسيل,50 mg,tablet,Propylthiouracil,H03BA02,team-verified

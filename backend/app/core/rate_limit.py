@@ -50,3 +50,9 @@ def user_or_ip(request: Request) -> str:
 code_entry_limit = limiter.shared_limit(
     CODE_ENTRY_LIMIT, scope="invitation_code", key_func=user_or_ip
 )
+
+
+# Asking the LLM for name suggestions (FR-045): 20 per minute per doctor, so a client
+# cannot run up provider costs (architecture section 6).
+SUGGEST_LIMIT = "20/minute"
+suggest_limit = limiter.limit(SUGGEST_LIMIT, key_func=user_or_ip)

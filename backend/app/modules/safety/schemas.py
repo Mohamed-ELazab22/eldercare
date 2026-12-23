@@ -1,0 +1,127 @@
+"""Request and response bodies for the catalog and the safety check (FR-038–FR-046)."""
+
+import uuid
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.modules.auth.schemas import StrictModel
+from app.modules.records.schemas import UtcDatetime, _text
+
+
+class CatalogItem(BaseModel):
+    id: uuid.UUID
+    product_code: str
+    kind: Literal["brand", "generic"]
+    display_name: str = Field(description="Brand name, or the ingredient name of a generic entry.")
+    brand_name_en: str | None
+    brand_name_ar: str | None
+    strength: str | None
+    dosage_form: str | None
+    ingredients: list[str] = Field(description="DDInter ingredient names.")
+    source_reference: str = Field(description='"team-verified" (brand list) or "DDInter".')
+
+
+class CatalogMatch(CatalogItem):
+    score: float = Field(description="0-100; higher is closer to what was typed.")
+    confident: bool = Field(
+        description="Only the first result can be confident. It may be pre-selected, but the "
+        "doctor still confirms it (FR-038)."
+    )
+
+
+class CatalogSearchResult(BaseModel):
+    query: str
+    items: list[CatalogMatch]
+
+
+class SuggestRequest(StrictModel):
+    query: str = Field(min_length=2, max_length=100, description="Typed medicine name")
+
+
+class CatalogSuggestResult(BaseModel):
+    """LLM name suggestions (FR-045). Show them in their own section labelled
+    "AI suggestion"; the doctor still confirms a product."""
+
+    query: str
+    available: bool = Field(description="False when no LLM provider is configured.")
+    label: Literal["AI suggestion"] = "AI suggestion"
+    items: list[CatalogItem] = Field(
+        description="Only catalog products; empty when search already has a confident match, "
+        "or the LLM chose none, failed or answered invalidly."
+    )
+
+
+# --- safety checks (FR-039–FR-044) ----------------------------------------------------
+
+DecisionReason = _text(500)
+
+
+class CheckCreate(StrictModel):
+    """Exactly one of catalog_product_id (a confirmed product) or entered_name (free text,
+    always `incomplete`). With medication_id, the check is for linking that unmapped
+    medication to the product, once (M5 decision 9)."""
+
+    catalog_product_id: uuid.UUID | None = None
+    entered_name: _text(200) | None = None
+    medication_id: uuid.UUID | None = Field(
+        default=None, description="Only to link an existing unmapped medication."
+    )
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> "CheckCreate":
+        if (self.catalog_product_id is None) == (self.entered_name is None):
+            raise ValueError("Give either catalog_product_id or entered_name.")
+        if self.medication_id is not None and self.catalog_product_id is None:
+            raise ValueError("Linking a medication needs a catalog_product_id.")
+        return self
+
+
+class FindingOut(BaseModel):
+    finding_type: Literal["same_ingredient", "interaction"]
+    proposed_ingredient: str
+    existing_ingredient: str
+    existing_medication: dict[str, Any]
+    severity: Literal["major", "moderate", "minor", "unknown"] | None = Field(
+        description='"unknown": the source gives no level; show "severity not given by the '
+        'source". Null for same_ingredient.'
+    )
+    source: Literal["ddinter", "catalog"]
+    source_version: str
+
+
+class CheckOut(BaseModel):
+    id: uuid.UUID
+    patient_id: uuid.UUID
+    kind: Literal["new_medication", "link_product"]
+    target_medication_id: uuid.UUID | None
+    proposed: dict[str, Any]
+    compared: list[dict[str, Any]] = Field(
+        description="Medicines visible to this doctor that were compared (minimum fields)."
+    )
+    status: Literal["findings", "no_findings", "incomplete"]
+    has_coverage_gaps: bool
+    findings: list[FindingOut]
+    coverage_gaps: list[dict[str, Any]] = Field(
+        description='Each one is shown as "Not adequately covered by the data source - review '
+        'manually", with its reason, whatever the status.'
+    )
+    ai_warnings: list[dict[str, Any]] = Field(
+        description='"AI warning, unverified" items (ADR-027); never findings. Empty while the '
+        "feature is off."
+    )
+    reason_required: bool = Field(description="True when proceeding needs a reason (Major).")
+    source_versions: dict[str, Any]
+    decision: Literal["pending", "proceeded", "modified", "cancelled"]
+    decision_reason: str | None
+    created_at: UtcDatetime
+    decided_at: UtcDatetime | None
+    used_at: UtcDatetime | None
+    valid_until: UtcDatetime = Field(description="A medication must be saved with it before this.")
+
+
+class DecisionCreate(StrictModel):
+    decision: Literal["proceeded", "modified", "cancelled"]
+    reason: DecisionReason | None = Field(
+        default=None, description="Required to proceed with a Major finding (FR-043)."
+    )

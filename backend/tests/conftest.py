@@ -7,16 +7,19 @@ savepoint inside the outer transaction, so nothing a test writes is ever kept.
 """
 
 import itertools
+from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
+from app.adapters.llm import NoLlm, get_llm
 from app.adapters.storage import LocalStorage, get_storage
 from app.core import audit, security
 from app.core.database import get_db, get_engine
@@ -40,6 +43,7 @@ from app.modules.records.models import (
     MedicalHistoryEntry,
     VitalSign,
 )
+from app.modules.safety.models import SafetyCheck, SafetyCheckFinding
 from app.modules.scheduling.models import ScheduleVersion
 from app.seed_demo import DEMO_EMAIL_DOMAIN
 
@@ -144,6 +148,8 @@ def app(db_session, storage):
     application = create_app()
     application.dependency_overrides[get_db] = lambda: db_session
     application.dependency_overrides[get_storage] = lambda: storage
+    # No test reaches a real AI provider; tests that need answers use FakeLlm.
+    application.dependency_overrides[get_llm] = NoLlm
     return application
 
 
@@ -256,12 +262,42 @@ def care(client, create_user, create_doctor, make_relationship):
         url = path if path.startswith("/api") else f"/api/v1/patients/{patient.user.id}{path}"
         return client.request(method, url, headers=auth_header(who.access_token), **kwargs)
 
+    def prescribe_as(who, json):
+        return prescribe(client, who, patient.user.id, json)
+
     return SimpleNamespace(
         patient=patient,
         doctor=doctor,
         other_doctor=other_doctor,
         relationship=relationship,
         call=call,
+        prescribe=prescribe_as,
+    )
+
+
+def prescribe(client, doctor, patient_id, body: dict, reason: str = "Reviewed for the test"):
+    """Save a doctor medication the M5 way (FR-039): run a safety check for the same
+    product or free-text name, decide "proceeded" (with a reason if a Major finding needs
+    one), then POST the medication with the check. Returns the last response."""
+    base = f"/api/v1/patients/{patient_id}"
+    headers = auth_header(doctor.access_token)
+    if body.get("catalog_product_id"):
+        proposed = {"catalog_product_id": str(body["catalog_product_id"])}
+    else:
+        proposed = {"entered_name": body.get("entered_name")}
+    check = client.post(f"{base}/safety-checks", json=proposed, headers=headers)
+    if check.status_code != 201:
+        return check
+    check_id = check.json()["id"]
+    decision = {"decision": "proceeded"}
+    if check.json()["reason_required"]:
+        decision["reason"] = reason
+    decided = client.post(
+        f"{base}/safety-checks/{check_id}/decision", json=decision, headers=headers
+    )
+    assert decided.status_code == 200, decided.text
+    return client.post(
+        f"{base}/medications", json={**body, "safety_check_id": check_id}, headers=headers
     )
 
 
@@ -273,9 +309,9 @@ def empty_demo(db_session):
     """Remove demo users that may already be seeded in the local database. This happens
     inside the test transaction, so it is rolled back: the real demo users stay.
     After a live demo the local database also holds invitations and relationships of
-    these users (M2), their medical records (M3) and their medications (M4); they are
-    removed first because they reference the users. Stored files are not touched (rows
-    only, rolled back)."""
+    these users (M2), their medical records (M3), their medications (M4) and safety
+    checks (M5); they are removed first because they reference the users. Stored files
+    are not touched (rows only, rolled back)."""
     demo_ids = select(User.id).where(DEMO_EMAILS)
     demo_relationships = select(CareRelationship.id).where(
         CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)
@@ -285,6 +321,17 @@ def empty_demo(db_session):
         select(PersonalReminder.id).where(PersonalReminder.patient_id.in_(demo_ids))
     )
     db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_id.in_(demo_sources)))
+    # Medications and checks refer to each other: unlink first, then delete the checks.
+    demo_checks = select(SafetyCheck.id).where(SafetyCheck.patient_id.in_(demo_ids))
+    db_session.execute(
+        update(DoctorMedication)
+        .where(DoctorMedication.patient_id.in_(demo_ids))
+        .values(safety_check_id=None)
+    )
+    db_session.execute(
+        delete(SafetyCheckFinding).where(SafetyCheckFinding.check_id.in_(demo_checks))
+    )
+    db_session.execute(delete(SafetyCheck).where(SafetyCheck.patient_id.in_(demo_ids)))
     for model in (
         MedicationAdherenceLog,
         DoctorMedication,
@@ -310,3 +357,32 @@ def empty_demo(db_session):
         db_session.execute(delete(model).where(model.user_id.in_(demo_ids)))
     db_session.execute(delete(User).where(DEMO_EMAILS))
     return db_session
+
+
+# --- M5: synthetic catalog --------------------------------------------------------------
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SYNTHETIC_DDINTER = FIXTURES / "ddinter_synthetic"
+SYNTHETIC_BRANDS = FIXTURES / "brands_synthetic.csv"
+
+
+@pytest.fixture
+def synthetic_catalog(db_session):
+    """Import the synthetic DDInter files and brand list (invented names, tests/fixtures)
+    inside the test transaction, so it is rolled back afterwards; a real catalog in the
+    local database is untouched. Returns .product[code] and .ingredient[name]."""
+    from app.modules.safety.importing import import_catalog, import_ddinter
+    from app.modules.safety.models import CatalogProduct, Ingredient
+
+    ddinter = import_ddinter(db_session, SYNTHETIC_DDINTER, date(2026, 12, 18))
+    brands = import_catalog(db_session, SYNTHETIC_BRANDS)
+    names = ("Alphazol", "Amberin", "Betacoag", "Cardiomab", "Cardiolol", "Neurodine", "Dermacil")
+    ingredients = {
+        row.name: row
+        for row in db_session.scalars(select(Ingredient).where(Ingredient.name.in_(names)))
+    }
+    products = {row.product_code: row for row in db_session.scalars(select(CatalogProduct))}
+    generic = {name: products[f"DDI-{row.ddinter_id}"] for name, row in ingredients.items()}
+    return SimpleNamespace(
+        ddinter=ddinter, brands=brands, product=products, ingredient=ingredients, generic=generic
+    )

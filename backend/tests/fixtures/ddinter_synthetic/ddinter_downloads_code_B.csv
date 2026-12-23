@@ -1,0 +1,5 @@
+DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level
+SYN003,Betacoag,SYN004,Cardiomab,Major
+SYN003,Betacoag,SYN001,Alphazol,Major
+SYN003,Betacoag,SYN006,Neurodine,Moderate
+SYN003,Betacoag,SYN002,Amberin,Minor

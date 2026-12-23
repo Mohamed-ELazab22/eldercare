@@ -55,7 +55,9 @@ pip install -e ".[dev]"
 alembic upgrade head
 python -m app.seed_demo      # demo users (safe to run again)
 python -m app.seed_records   # optional: synthetic records for patient1 (M3)
-python -m app.seed_medications  # optional: medications, reminders, answers for patient1 (M4)
+python -m app.import_ddinter --dir D:\ElderCare-Data\ddinter --retrieved 2026-12-18  # M5, see below
+python -m app.import_catalog   # M5: the 45-product brand list (after import_ddinter)
+python -m app.seed_medications  # optional: medications, reminders, answers (M4/M5; needs the imports)
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -97,7 +99,8 @@ Medications and reminders (M4):
 - `GET/POST /api/v1/patients/{patient_id}/medications`, `PATCH .../medications/{id}` and
   `POST .../medications/{id}/stop`: doctor-managed medications. Only doctors with the `medications`
   scope add them; only the prescribing doctor edits or stops one; other linked doctors with the
-  scope read it; the patient never changes it. The name is free text (`unmapped`) until M5.
+  scope read it; the patient never changes it. From M5 a new medication needs a safety check
+  (below) and is linked to a catalog product, or saved as free text (`unmapped`).
 - `GET/POST /api/v1/personal-reminders`, `PATCH/DELETE /api/v1/personal-reminders/{id}`: the
   patient's own reminders, never prescriptions. Deleting hides a reminder but keeps its answers.
   `GET /api/v1/patients/{patient_id}/personal-reminders` shows doctors the shared ones, labelled
@@ -116,10 +119,50 @@ Medications and reminders (M4):
 - The audit log records every add, edit, stop, delete, share and unshare, and each time a doctor
   reads medications, shared reminders or adherence; single answers are not logged.
 
-`seed_medications` adds two doctor1 medications (08:00 and 20:00; 14:00), two reminders (one
-shared), and 10 days of answers with some doses left unanswered, for `patient1`. doctor1 sees them
-only after linking with patient1 and getting `medications`. It adds nothing if patient1 already has
-a medication or reminder.
+Medication Safety Check (M5):
+
+- The medicine catalog comes from two imports, run once (and again after a new download):
+  1. `python -m app.import_ddinter --dir <folder> --retrieved <date>` reads the eight DDInter
+     download files from a local folder outside the repository: download
+     `ddinter_downloads_code_A.csv` and the files for B, D, H, L, P, R and V from
+     <https://ddinter.scbdd.com/download/>, keep their names, and give the download date.
+     It stores the interaction pairs and one generic catalog entry per DDInter drug (~18 s).
+  2. `python -m app.import_catalog` reads the 45-product demonstration brand list,
+     `backend/data/egypt_brands.csv` (team-verified; ingredient names must be DDInter names).
+  The DDInter files are never committed (licence below); CI uses the invented fixture in
+  `backend/tests/fixtures/ddinter_synthetic/`.
+- `GET /api/v1/catalog/search?q=` (doctors and patients): up to 10 brand or generic products,
+  English or Arabic names; only the first can be `confident`, and the doctor still confirms.
+- `POST /api/v1/patients/{patient_id}/safety-checks` (doctors with `medications`) compares a
+  catalog product, or a typed name, with the patient's active medications from every doctor and
+  the reminders the patient shares. Findings come only from DDInter and the catalog (same
+  ingredient). Pairs the data does not cover are listed as gaps ("review manually"); the result
+  is never called safe. `POST .../safety-checks/{id}/decision` records proceed, modify or cancel;
+  proceeding with a Major finding needs a reason.
+- `POST .../medications` then needs the proceeded check (`safety_check_id`): same doctor, same
+  product or name, unused, at most 30 minutes old, and nothing compared has changed since;
+  otherwise 409 `safety_check_stale`. A finding never blocks the save.
+  `POST .../medications/{id}/link-product` lets the prescriber link a free-text medication to a
+  product once, with its own check. Reminders take an optional `catalog_product_id`.
+- AI steps are off unless `LLM_PROVIDER` is set (`none` by default; `fake` only for tests):
+  `POST /api/v1/catalog/suggest` (doctors, 20 per minute) and the "AI warning, unverified" for
+  uncovered pairs, which also needs `AI_WARNING_ENABLED=true`. Only medicine names are sent.
+- `python -m app.eval_safety --data <folder>` measures name matching (on
+  `backend/tests/data/name_matching_testset.csv`), a local pair set and, with a provider, the
+  AI-warning sample; it writes `eval_report.md` to that folder.
+
+Data source: interactions come from the DDInter downloadable dataset (8 ATC-group files;
+Xiong et al., *Nucleic Acids Research*, 2024; <https://ddinter2.scbdd.com>), licensed
+CC BY-NC-SA 4.0, used here for non-commercial education and demonstration. DDInter's terms say
+that the absence of an interaction does not necessarily mean no interactions exist.
+
+`seed_medications` adds, for `patient1`, Glucophage (08:00 and 20:00) and Marevan (14:00) from
+doctor1, a shared reminder linked to the generic "Vitamin D" (21:00) and a private one (13:00);
+for `patient2`, Concor (08:00) from doctor1; and 10 days of answers with some doses left
+unanswered. The M5 demo then adds Cordarone for patient1 (Major with Marevan) and Norvasc for
+patient2 (not covered). Doctors see the data only after linking and getting `medications`. It adds
+nothing if either patient already has a medication or reminder, and stops if the imports have not
+run.
 
 `seed_records` adds 90 days of vital signs, some history, a diagnosis, an allergy and one generated
 PDF for `patient1` (all synthetic). doctor1 sees them only after linking with patient1 and getting the
@@ -134,7 +177,8 @@ python -m app.demo_denied_access   # with the server running: doctor2 asks for p
 ```
 
 `dev_reset` deletes all invitations, relationships, consents, medical records, documents,
-medications, reminders, adherence answers and audit entries (users stay), so a demo can start again. Stored files are deleted one by one, only those the
+medications, reminders, adherence answers, safety checks and audit entries (users and the
+imported medicine catalog stay), so a demo can start again. Stored files are deleted one by one, only those the
 database lists; the storage folder itself is never removed. It refuses when `ENVIRONMENT=production`, when the database host is not
 `localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise
 append-only: the database rejects any UPDATE or DELETE on it.

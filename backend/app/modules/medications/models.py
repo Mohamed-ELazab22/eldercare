@@ -38,7 +38,7 @@ class MedicationStatus(StrEnum):
 
 class MappingStatus(StrEnum):
     MAPPED = "mapped"  # linked to a catalog product (M5)
-    UNMAPPED = "unmapped"  # free-text name only (every medication until M5)
+    UNMAPPED = "unmapped"  # free-text name only (all M4 medications, and free text in M5)
 
 
 class Response(StrEnum):
@@ -67,6 +67,10 @@ class DoctorMedication(Base):
         CheckConstraint("end_date IS NULL OR end_date >= start_date", name="date_order"),
         CheckConstraint("(status = 'stopped') = (stopped_at IS NOT NULL)", name="stopped_at_set"),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint(
+            "(mapping_status = 'mapped') = (catalog_product_id IS NOT NULL)",
+            name="mapped_has_product",
+        ),
         Index("ix_doctor_medications_patient_id_status", "patient_id", "status"),
     )
 
@@ -74,6 +78,13 @@ class DoctorMedication(Base):
     patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     doctor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     entered_name: Mapped[str] = mapped_column(String(200))
+    # M5: the confirmed catalog product (NULL for free text), and the safety check this
+    # medication was saved or linked with (NULL for M4 medications). use_alter: the two
+    # tables refer to each other, so this foreign key is added after both exist.
+    catalog_product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("catalog_products.id"))
+    safety_check_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("safety_checks.id", use_alter=True)
+    )
     mapping_status: Mapped[str] = mapped_column(
         String(10), default=MappingStatus.UNMAPPED, server_default=MappingStatus.UNMAPPED
     )
@@ -106,6 +117,9 @@ class PersonalReminder(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     medication_name: Mapped[str] = mapped_column(String(200))
+    # M5 decision 10: optional link to a catalog product, so a shared reminder can be
+    # included in doctors' safety checks. The patient's own name stays as typed.
+    catalog_product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("catalog_products.id"))
     dosage_note: Mapped[str | None] = mapped_column(String(200))
     schedule: Mapped[dict[str, Any]] = mapped_column(JSONB)
     shared_with_doctors: Mapped[bool] = mapped_column(

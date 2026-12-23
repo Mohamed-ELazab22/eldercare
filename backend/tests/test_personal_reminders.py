@@ -186,16 +186,12 @@ def test_as_needed_reminder(care):
 
 
 def test_time_zone_change_continues_running_schedules_in_the_new_zone(care, reminder, db_session):
-    medication = care.call(
+    medication = care.prescribe(
         care.doctor,
-        "POST",
-        "/medications",
         json={"entered_name": "Synthetic Drug", "dosage": "1", "schedule": SCHEDULE},
     ).json()
-    stopped = care.call(
+    stopped = care.prescribe(
         care.doctor,
-        "POST",
-        "/medications",
         json={"entered_name": "Old Drug", "dosage": "1", "schedule": SCHEDULE},
     ).json()
     care.call(care.doctor, "POST", f"/medications/{stopped['id']}/stop", json={})

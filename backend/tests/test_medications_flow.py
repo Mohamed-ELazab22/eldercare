@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 
 from app.core import clock
 from app.modules.medications.models import MedicationAdherenceLog
-from tests.conftest import auth_header, denials
+from tests.conftest import auth_header, denials, prescribe
 
 
 def utc(*args) -> datetime:
@@ -36,10 +36,12 @@ def test_ac04_medications_demo(
     schedule = {"kind": "fixed_times", "times": ["08:00", "20:00"], "start_date": "2027-03-01"}
 
     # The doctor prescribes; the patient adds a personal reminder of their own.
-    medication = client.post(
-        f"{base}/medications",
-        json={"entered_name": "Synthetic Drug A", "dosage": "5 mg", "schedule": schedule},
-        headers=as_doctor,
+    # From M5 the doctor runs the safety check first (FR-039).
+    medication = prescribe(
+        client,
+        doctor,
+        patient.user.id,
+        {"entered_name": "Synthetic Drug A", "dosage": "5 mg", "schedule": schedule},
     ).json()
     reminder = client.post(
         "/api/v1/personal-reminders",

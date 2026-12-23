@@ -42,10 +42,8 @@ def log_count(db_session) -> int:
 @pytest.fixture
 def medication(care, monkeypatch):
     at(monkeypatch, utc(2027, 3, 1))
-    response = care.call(
+    response = care.prescribe(
         care.doctor,
-        "POST",
-        "/medications",
         json={"entered_name": "Synthetic Drug A", "dosage": "5 mg", "schedule": SCHEDULE},
     )
     assert response.status_code == 201, response.text
