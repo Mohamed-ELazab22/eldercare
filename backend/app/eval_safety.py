@@ -19,6 +19,11 @@ Three parts; each prints its numbers and the report is also written as Markdown 
    warning may be switched on only if it detects at least 80% of the Major pairs and
    flags at most 20% of the negative pairs.
 
+A free API key allows only a few requests per minute, and a refused request counts as
+"not flagged", which would make the model look worse than it is. --pause therefore waits
+between provider calls (default 4 s, so 60 pairs take about 4 minutes); the pause used is
+written into the report. Use --pause 0 on a paid key.
+
 Files 2 and 3 hold DDInter levels, so they stay in the local data folder and are never
 committed (decision 5). Their columns:
 - safety_pairs.csv: pair_id, proposed, existing, expected, note. `proposed` and
@@ -32,6 +37,7 @@ committed (decision 5). Their columns:
 import argparse
 import csv
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -102,7 +108,10 @@ def _is_expected(row: dict, product: catalog.IndexedProduct) -> bool:
 
 
 def evaluate_matching(
-    index: tuple[catalog.IndexedProduct, ...], rows: list[dict], llm: LlmAdapter | None = None
+    index: tuple[catalog.IndexedProduct, ...],
+    rows: list[dict],
+    llm: LlmAdapter | None = None,
+    pause: float = 0.0,
 ) -> MatchingResult:
     result = MatchingResult(with_ai=0 if llm is not None and llm.enabled else None)
     for row in rows:
@@ -125,6 +134,8 @@ def evaluate_matching(
             if first is not None and first.confident:
                 result.with_ai += good
             else:
+                if pause:
+                    time.sleep(pause)
                 chosen = suggest.suggest(index, llm, row["input"])
                 result.with_ai += bool(chosen) and _is_expected(row, chosen[0])
     return result
@@ -207,6 +218,10 @@ class WarningResult:
     counts: dict[str, int] = field(default_factory=dict)  # label -> pairs
     flagged: dict[str, int] = field(default_factory=dict)  # label -> flagged
     errors: int = 0
+    # Which pairs went wrong, so the record can say what the model misses, not only how
+    # many: Major pairs it did not flag, and negatives it did flag.
+    missed_major: list[str] = field(default_factory=list)
+    flagged_negatives: list[str] = field(default_factory=list)
 
     def rate(self, label: str) -> float:
         return self.flagged.get(label, 0) / self.counts[label] if self.counts.get(label) else 0.0
@@ -216,9 +231,11 @@ class WarningResult:
         return self.rate("major") >= DETECTION_TARGET and self.rate("negative") <= FALSE_ALARM_LIMIT
 
 
-def evaluate_warnings(llm: LlmAdapter, rows: list[dict]) -> WarningResult:
+def evaluate_warnings(llm: LlmAdapter, rows: list[dict], pause: float = 0.0) -> WarningResult:
     result = WarningResult()
-    for row in rows:
+    for n, row in enumerate(rows):
+        if pause and n:
+            time.sleep(pause)  # stay under the key's per-minute limit
         label = row["label"]
         result.counts[label] = result.counts.get(label, 0) + 1
         try:
@@ -227,6 +244,11 @@ def evaluate_warnings(llm: LlmAdapter, rows: list[dict]) -> WarningResult:
             result.errors += 1
             flagged = False  # what the app would show: nothing
         result.flagged[label] = result.flagged.get(label, 0) + flagged
+        pair = f"{row['pair_id']} {row['ingredient_a']} + {row['ingredient_b']}"
+        if label == "major" and not flagged:
+            result.missed_major.append(pair)
+        elif label == "negative" and flagged:
+            result.flagged_negatives.append(pair)
     return result
 
 
@@ -244,7 +266,7 @@ def _pct(value: float) -> str:
     return f"{value:.1%}"
 
 
-def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
+def report(db: Session, data: Path, llm: LlmAdapter, pause: float = 0.0) -> tuple[str, bool]:
     if db.scalar(select(DataSource.id).where(DataSource.name == DDINTER_SOURCE)) is None:
         raise EvalError("Import the data first: python -m app.import_ddinter, import_catalog.")
     versions = source_versions(db)
@@ -254,12 +276,13 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
         f"- DDInter: {versions[DDINTER_SOURCE]}",
         f"- Brand list: {versions[BRAND_LIST_SOURCE]}",
         f"- LLM provider: {llm.model_id if llm.enabled else 'none'}",
+        *([f"- Pause between provider calls: {pause:g} s"] if llm.enabled else []),
         "",
     ]
     passed = True
 
     index = catalog.load_index(db)
-    m = evaluate_matching(index, read_matching_set(), llm if llm.enabled else None)
+    m = evaluate_matching(index, read_matching_set(), llm if llm.enabled else None, pause)
     passed &= m.passed
     lines += [
         "## 1. Name matching",
@@ -299,7 +322,7 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
     elif sample is None:
         lines.append("- Not run: ai_warning_sample.csv is not in the data folder.")
     else:
-        w = evaluate_warnings(llm, sample)
+        w = evaluate_warnings(llm, sample, pause)
         lines += [
             f"- Major pairs flagged: {w.flagged.get('major', 0)}/{w.counts.get('major', 0)} "
             f"= {_pct(w.rate('major'))} (target at least {_pct(DETECTION_TARGET)})",
@@ -309,9 +332,14 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
             f"{w.counts.get('negative', 0)} = {_pct(w.rate('negative'))} "
             f"(limit {_pct(FALSE_ALARM_LIMIT)}). A negative is a pair DDInter does not "
             "list, not a pair proven safe.",
-            f"- Provider errors (counted as not flagged): {w.errors}",
+            f"- Provider errors, for example a refused request (counted as not flagged): "
+            f"{w.errors}",
             f"- May be switched on: {'YES' if w.passed else 'NO'}",
         ]
+        if w.missed_major:
+            lines += ["- Major pairs not flagged:"] + [f"  - {pair}" for pair in w.missed_major]
+        if w.flagged_negatives:
+            lines += ["- Negative pairs flagged:"] + [f"  - {pair}" for pair in w.flagged_negatives]
     lines.append("")
     return "\n".join(lines), passed
 
@@ -319,12 +347,18 @@ def report(db: Session, data: Path, llm: LlmAdapter) -> tuple[str, bool]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate the safety check on real data.")
     parser.add_argument("--data", type=Path, required=True, help="Local evaluation folder")
+    parser.add_argument(
+        "--pause",
+        type=float,
+        default=4.0,
+        help="Seconds between provider calls, to stay under a free key's limit (default 4)",
+    )
     args = parser.parse_args()
     if not args.data.is_dir():
         sys.exit(f"Not a folder: {args.data}")
     with get_session_factory()() as db:
         try:
-            text, passed = report(db, args.data, get_llm())
+            text, passed = report(db, args.data, get_llm(), args.pause)
         except EvalError as error:
             sys.exit(str(error))
     out = args.data / "eval_report.md"

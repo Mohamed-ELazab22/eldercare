@@ -38,6 +38,7 @@ def adapter(handler) -> GeminiLlm:
         api_key=SecretStr(KEY),
         model=MODEL,
         timeout_seconds=1.0,
+        retry_delay_seconds=0.0,  # no test waits
         transport=httpx.MockTransport(handler),
     )
 
@@ -226,3 +227,24 @@ def test_the_configured_provider_is_built_once(monkeypatch, tmp_path):
         assert first.model_id == MODEL
     finally:
         llm_module._gemini.cache_clear()
+
+
+def test_the_retry_waits_first(monkeypatch):
+    """A refused request (429, the free key's per-minute limit) is asked again only after
+    a wait; asking again in the same instant would be refused again."""
+    waited = []
+    monkeypatch.setattr("app.adapters.gemini.time.sleep", waited.append)
+    answers = [
+        httpx.Response(429, json={"error": {"status": "RESOURCE_EXHAUSTED"}}),
+        httpx.Response(200, json=reply({"possible_interaction": False})),
+    ]
+
+    slow = GeminiLlm(
+        api_key=SecretStr(KEY),
+        model=MODEL,
+        retry_delay_seconds=2.5,
+        transport=httpx.MockTransport(lambda request: answers.pop(0)),
+    )
+
+    assert slow.possible_interaction("A", "B") is False
+    assert waited == [2.5]

@@ -16,11 +16,15 @@ Rules this module follows:
 - The API key is read from the environment (`.env`) as a SecretStr, sent in the
   `x-goog-api-key` header, and never logged or put in an exception message.
 
-One retry, on a transport error or on a 429/5xx answer, because a single lost request
-should not cost the doctor the AI step. A clear client error (400, 403) is not retried.
+One retry, after a short wait, on a transport error or on a 429/5xx answer, because a
+single lost request should not cost the doctor the AI step. A clear client error (400,
+403) is not retried. A free API key has a low per-minute limit, so bursts of questions
+(the AI warning asks about up to 10 pairs) can still be refused; the caller then shows
+nothing, which is the honest outcome.
 """
 
 import json
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -75,6 +79,9 @@ class GeminiLlm:
     api_key: SecretStr
     model: str
     timeout_seconds: float = 10.0
+    # Waited before the single retry. A rate-limited (429) or briefly failing provider
+    # answers nothing if it is asked again in the same instant; tests set this to 0.
+    retry_delay_seconds: float = 1.0
     transport: httpx.BaseTransport | None = None
     enabled: bool = True
     _client: httpx.Client | None = field(default=None, init=False, repr=False)
@@ -147,6 +154,7 @@ class GeminiLlm:
                     break
             if attempt == 2:
                 break
+            time.sleep(self.retry_delay_seconds)
         raise LlmError(f"Gemini did not answer ({last}).")
 
 
