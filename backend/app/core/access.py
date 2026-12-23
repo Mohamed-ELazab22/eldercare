@@ -275,6 +275,7 @@ ReferralAction = Literal[
     "download",  # physiotherapist: a document shared through the referral
     "instruct",  # referring doctor: write an instruction to the physiotherapist (M7)
     "read_instructions",  # referring doctor or physiotherapist: instructions of the referral
+    "read_progress",  # physiotherapist: the Patient progress parts of this referral (M8)
 ]
 
 # Which view each read needs. Writes are decided by who the caller is (_ACTORS below);
@@ -288,6 +289,7 @@ _READ_NEEDS: dict[str, frozenset[ReferralView]] = {
     "download": frozenset({ReferralView.FULL}),
     "instruct": frozenset({ReferralView.FULL}),
     "read_instructions": frozenset({ReferralView.FULL, ReferralView.PLAN_AND_REPORTS}),
+    "read_progress": frozenset({ReferralView.FULL}),
 }
 _ACTORS: dict[str, str] = {
     "consent": "patient",
@@ -299,6 +301,7 @@ _ACTORS: dict[str, str] = {
     "download": "physiotherapist",
     "instruct": "referring_doctor",
     "read_instructions": "professional",
+    "read_progress": "physiotherapist",
 }
 
 
