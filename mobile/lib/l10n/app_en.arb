@@ -580,5 +580,148 @@
   "todayGroupUpcoming": "Upcoming",
   "todayGroupDone": "Done",
   "askedNowTitle": "Medication due now",
-  "close": "Close"
+  "close": "Close",
+  "errorProductNotFound": "This medicine is no longer in the list. Choose another one.",
+  "errorMedicationAlreadyLinked": "This medication is already linked to a medicine from the list.",
+  "errorReasonRequired": "Write a short reason to proceed with a Major interaction.",
+  "errorSafetyCheckStale": "This check can no longer be used. Run it again.",
+  "chooseMedicineTitle": "Choose the medicine",
+  "searchMedicineLabel": "Medicine name (Arabic or English)",
+  "searchMedicineHint": "Type at least 2 letters. You can search by brand name or by active ingredient (in English).",
+  "noMedicineFound": "No medicine in the list matches this name.",
+  "closestMatch": "Closest match. Check it before you confirm.",
+  "medicineKindBrand": "Brand",
+  "medicineKindGeneric": "Generic (active ingredient)",
+  "activeIngredients": "Active ingredients: {names}",
+  "@activeIngredients": {
+    "placeholders": {
+      "names": {"type": "String"}
+    }
+  },
+  "aiSuggestionTitle": "AI suggestion",
+  "aiSuggestionHint": "An AI model chose these from the medicine list. They may be wrong; check the name before you confirm.",
+  "confirmMedicine": "Confirm this medicine",
+  "saveAsFreeText": "Save as free text (not checked against the data)",
+  "freeTextWarningTitle": "Save as free text?",
+  "freeTextWarningText": "{name} will not be linked to the medicine list, so its ingredients are not known and interactions cannot be checked. Review it manually.",
+  "@freeTextWarningText": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "continueAsFreeText": "Continue as free text",
+  "changeMedicine": "Change",
+  "errorChooseMedicine": "Choose the medicine first.",
+  "freeTextLabel": "Free text: not linked to the medicine list",
+  "runSafetyCheck": "Run the safety check",
+  "safetyCheckBeforeSaving": "The medication is saved after you see the check and choose to proceed.",
+  "safetyCheckTitle": "Medication safety check",
+  "safetyCheckRunning": "Comparing with the patient's medicines…",
+  "checkStatusFindings": "Findings in the data source",
+  "checkStatusFindingsWithGaps": "Some medicines could not be checked. See \"Review manually\" below.",
+  "checkStatusIncomplete": "Incomplete check: review manually",
+  "checkStatusNoFindings": "No findings in the data source",
+  "noFindingsNote": "No findings means the demonstration source returned no match; it does not mean the combination is safe.",
+  "unsharedNotIncluded": "Medicines the patient has not shared are not included.",
+  "checkRunAgain": "The check was run again, because it expired or the patient's medicines changed. Review the new result.",
+  "findingsTitle": "Findings",
+  "findingInteraction": "Drug interaction",
+  "findingSameIngredient": "Same active ingredient",
+  "severityMajor": "Severity: Major",
+  "severityModerate": "Severity: Moderate",
+  "severityMinor": "Severity: Minor",
+  "severityUnknown": "Severity not given by the source",
+  "newMedicine": "New: {name}",
+  "@newMedicine": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "existingMedicine": "Current: {name}",
+  "@existingMedicine": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "ingredientPair": "Ingredients: {first} + {second}",
+  "@ingredientPair": {
+    "placeholders": {
+      "first": {"type": "String"},
+      "second": {"type": "String"}
+    }
+  },
+  "sharedIngredient": "Ingredient in both: {name}",
+  "@sharedIngredient": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "sourceDdinter": "Source: DDInter downloadable dataset. {version}",
+  "@sourceDdinter": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "sourceCatalog": "Source: ElderCare medicine list. {version}",
+  "@sourceCatalog": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "gapsTitle": "Review manually",
+  "gapHeadline": "Not adequately covered by the data source — review manually",
+  "gapNotCovered": "The source does not cover this pair: {first} + {second}.",
+  "@gapNotCovered": {
+    "placeholders": {
+      "first": {"type": "String"},
+      "second": {"type": "String"}
+    }
+  },
+  "gapNotInSource": "Not in the source: {names}.",
+  "@gapNotInSource": {
+    "placeholders": {
+      "names": {"type": "String"}
+    }
+  },
+  "gapUnmappedProposed": "The new medicine is free text, so its ingredients are not known.",
+  "gapUnmappedExisting": "This medication is free text, so its ingredients are not known.",
+  "gapUnlinkedReminder": "The patient shares this reminder, but it is not linked to the medicine list.",
+  "aiWarningLabel": "AI warning, unverified",
+  "aiWarningText": "An AI model suggests a possible interaction between {first} and {second}. This is not from the data source. Review manually.",
+  "@aiWarningText": {
+    "placeholders": {
+      "first": {"type": "String"},
+      "second": {"type": "String"}
+    }
+  },
+  "comparedTitle": "Compared with",
+  "comparedNothing": "This patient has no current medications or shared reminders to compare with.",
+  "dataSourcesLine": "Interaction data: DDInter (CC BY-NC-SA 4.0). Brand list: ElderCare demonstration list (45 products, team-verified).",
+  "proceedReasonLabel": "Reason to proceed (required)",
+  "proceedReasonHint": "A Major interaction was found. Your reason is saved with the check.",
+  "decisionProceed": "Proceed and save",
+  "decisionModify": "Modify",
+  "decisionCancel": "Cancel, do not save",
+  "decisionSavedNotMedication": "Your decision is recorded, but the medication is not saved yet.",
+  "trySavingAgain": "Try saving again",
+  "goBack": "Go back",
+  "linkToMedicine": "Link to a medicine",
+  "linkToMedicineHint": "Linking can be done once. A safety check runs first.",
+  "medicationLinked": "Medication linked",
+  "linkedToMedicine": "Linked to: {name}",
+  "@linkedToMedicine": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "reminderLinkTitle": "Link to a medicine from the list (optional)",
+  "reminderLinkHint": "If you also share this reminder, it is included when your doctors check your medicines.",
+  "reminderLinkCheckName": "You changed the name. Make sure the linked medicine is still the right one.",
+  "chooseFromList": "Choose from the list",
+  "removeLink": "Remove the link",
+  "aboutTitle": "About ElderCare",
+  "aboutPrototype": "ElderCare is an academic graduation project. It uses demonstration accounts and synthetic data only, and is not approved for real clinical use.",
+  "aboutDataSources": "Data sources",
+  "aboutDdinterTerms": "DDInter does not cover every medicine or every pair. An interaction that is not listed may still exist.",
+  "openLicences": "Licences"
 }

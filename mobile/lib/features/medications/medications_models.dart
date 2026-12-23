@@ -1,4 +1,5 @@
 import '../records/records_models.dart' show formatApiDate, parseDate;
+import '../safety/safety_models.dart' show CatalogItem;
 
 /// Medications, personal reminders, occurrences and adherence (FR-027–FR-037).
 ///
@@ -111,6 +112,7 @@ class DoctorMedication {
     required this.patientId,
     required this.prescriber,
     required this.enteredName,
+    this.product,
     required this.dosage,
     this.instructions,
     required this.schedule,
@@ -123,8 +125,11 @@ class DoctorMedication {
   final String patientId;
   final Person prescriber;
 
-  /// Free text until the catalog arrives in M5 (saved as "unmapped").
+  /// The product's name, or the name as typed for free text ("unmapped").
   final String enteredName;
+
+  /// The confirmed catalog product; null for free text.
+  final CatalogItem? product;
   final String dosage;
   final String? instructions;
   final Schedule schedule;
@@ -138,12 +143,17 @@ class DoctorMedication {
   /// stopped (BR-016). The backend checks this again.
   bool canChange(String userId) => prescriber.userId == userId && !isStopped;
 
+  /// The prescribing doctor may link a free-text medication to a product,
+  /// once (M5 decision 9).
+  bool canLink(String userId) => canChange(userId) && product == null;
+
   factory DoctorMedication.fromJson(Map<String, dynamic> json) =>
       DoctorMedication(
         id: json['id'] as String,
         patientId: json['patient_id'] as String,
         prescriber: Person.fromJson(json['prescriber'] as Map<String, dynamic>),
         enteredName: json['entered_name'] as String,
+        product: _product(json['catalog_product']),
         dosage: json['dosage'] as String,
         instructions: json['instructions'] as String?,
         schedule: Schedule.fromJson(json['schedule'] as Map<String, dynamic>),
@@ -161,6 +171,7 @@ class PersonalReminder {
   const PersonalReminder({
     required this.id,
     required this.medicationName,
+    this.product,
     this.dosageNote,
     required this.schedule,
     required this.sharedWithDoctors,
@@ -168,6 +179,9 @@ class PersonalReminder {
 
   final String id;
   final String medicationName;
+
+  /// The optional catalog link the patient chose (M5 decision 10).
+  final CatalogItem? product;
   final String? dosageNote;
   final Schedule schedule;
   final bool sharedWithDoctors;
@@ -176,6 +190,7 @@ class PersonalReminder {
       PersonalReminder(
         id: json['id'] as String,
         medicationName: json['medication_name'] as String,
+        product: _product(json['catalog_product']),
         dosageNote: json['dosage_note'] as String?,
         schedule: Schedule.fromJson(json['schedule'] as Map<String, dynamic>),
         sharedWithDoctors: json['shared_with_doctors'] as bool,
@@ -403,3 +418,6 @@ class AdherenceSummary {
 /// A UTC instant from the server, or null.
 DateTime? _instant(Object? value) =>
     value == null ? null : DateTime.parse(value as String).toUtc();
+
+CatalogItem? _product(Object? json) =>
+    json == null ? null : CatalogItem.fromJson(json as Map<String, dynamic>);
