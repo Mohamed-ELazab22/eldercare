@@ -281,6 +281,13 @@ RESOURCE_MATRIX += [
     _row("POST", "/api/v1/adherence/medications", Answer(), 401, 201, 403, 403, 404, 403),
 ]
 
+# --- M5: catalog and safety checks ----------------------------------------------------
+# The catalog holds no patient data: doctors and patients search it, physiotherapists not.
+
+RESOURCE_MATRIX += [
+    _row("GET", "/api/v1/catalog/search?q=synthetic", None, 401, 200, 200, 200, 200, 403),
+]
+
 RESOURCE_CASES = [
     pytest.param(method, path, body, caller, expected[caller], id=f"{method} {path} as {caller}")
     for method, path, body, expected in RESOURCE_MATRIX
