@@ -1058,5 +1058,183 @@
   "errorVoiceNotConfigured": "Voice instructions are not available on this server. Write a plain-text instruction.",
   "errorVoiceProcessing": "The recording is still being processed. Try again in a moment.",
   "errorAudioTooLong": "A recording may be at most 5 minutes long.",
-  "errorAudioDeleted": "The recording is no longer stored. Record again."
+  "errorAudioDeleted": "The recording is no longer stored. Record again.",
+  "notificationsTitle": "Notifications",
+  "notificationsEmpty": "No notifications yet.",
+  "notificationsMarkAllRead": "Mark all as read",
+  "notificationMarkRead": "Mark as read",
+  "notificationMarkUnread": "Mark as unread",
+  "notificationsUnread": "Notifications: {count} unread",
+  "@notificationsUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifInvitationAccepted": "{name} accepted your invitation.",
+  "@notifInvitationAccepted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifConsentChanged": "{name} changed what they share with you.",
+  "@notifConsentChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRelationshipEnded": "{name} ended the care connection.",
+  "@notifRelationshipEnded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReferralAwaitingConsent": "{name} referred you to a physiotherapist. Open it to agree or decline.",
+  "@notifReferralAwaitingConsent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReferralReceived": "New referral from {name}.",
+  "@notifReferralReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReferralAccepted": "{name} accepted the referral.",
+  "@notifReferralAccepted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReferralRejected": "{name} declined the referral.",
+  "@notifReferralRejected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReferralCancelled": "{name} cancelled the referral.",
+  "@notifReferralCancelled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReferralCancelledNoName": "A referral was cancelled.",
+  "notifReferralCompleted": "{name} completed the rehabilitation plan.",
+  "@notifReferralCompleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReportCreated": "New progress report from {name}.",
+  "@notifReportCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifInstructionDelivered": "New instruction from {name}.",
+  "@notifInstructionDelivered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifInstructionUpdated": "{name} updated an instruction.",
+  "@notifInstructionUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifGeneric": "You have a new update.",
+  "dashLowAdherence": "Low adherence (last 7 days)",
+  "dashTakenOfAnswered": "Took {taken} of {answered} answered doses ({percent}%)",
+  "@dashTakenOfAnswered": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "answered": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNotRecorded": "Not recorded: {count} (not counted)",
+  "@dashNotRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashUnansweredToday": "Not answered yet today",
+  "dashUnansweredLine": "Doses without an answer: {count}, the first at {time}",
+  "@dashUnansweredLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDoctorAllClear": "No patient needs attention right now.",
+  "dashNotSharing": "Patients who do not share medications with you: {count}",
+  "@dashNotSharing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashHighPain": "High pain (7 or above)",
+  "dashPainLine": "{exercise}: pain {pain}/10",
+  "@dashPainLine": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "pain": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNoAnswers": "No answers for 3 days",
+  "dashLastAnswer": "Last answer: {date}",
+  "@dashLastAnswer": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashNoAnswerYet": "No answers yet",
+  "dashPhysioAllClear": "No plan needs attention right now."
 }

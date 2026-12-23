@@ -15,6 +15,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/instructions/instructions_screens.dart';
 import '../../features/medications/adherence_view.dart';
 import '../../features/medications/my_medications_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
 import '../../features/profile/account_screens.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -140,6 +141,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ],
         ),
+      // M8: the notification center (every role).
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsScreen(),
+      ),
       GoRoute(
         path: '/profile',
         builder: (_, _) => const ProfileScreen(),

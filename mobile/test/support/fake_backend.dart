@@ -36,6 +36,33 @@ typedef FakeHandler = FutureOr<FakeResponse> Function(RequestOptions request);
 /// A scripted backend: `backend.on('POST', '/auth/login', (r) => ...)`.
 /// Records every request, so tests can check what the app sent.
 class FakeBackend implements HttpClientAdapter {
+  /// Every Home screen polls the notification count, and professional homes
+  /// load their dashboard (M8): quiet defaults, so tests about other screens
+  /// need not script them. Tests replace them with `on(...)`.
+  FakeBackend() {
+    on('GET', '/notifications/unread-count', (_) {
+      return const FakeResponse(200, {'unread_count': 0});
+    });
+    on('GET', '/notifications', (_) {
+      return const FakeResponse(200, {'items': [], 'unread_count': 0});
+    });
+    on('GET', '/dashboard/doctor', (_) {
+      return const FakeResponse(200, {
+        'low_adherence': [],
+        'unanswered_today': [],
+        'patients': 0,
+        'patients_not_sharing_medications': 0,
+      });
+    });
+    on('GET', '/dashboard/physiotherapist', (_) {
+      return const FakeResponse(200, {
+        'high_pain': [],
+        'no_answers': [],
+        'accepted_referrals': 0,
+      });
+    });
+  }
+
   final requests = <RequestOptions>[];
   final _handlers = <String, FakeHandler>{};
 
