@@ -574,7 +574,6 @@
   "fieldDosage": "Dosage",
   "fieldInstructions": "Instructions (optional)",
   "nameCannotChange": "The name cannot be changed. For a different medicine, add a new medication.",
-  "nameSavedAsTyped": "The name is saved as typed; it is not checked against a medication list yet.",
   "scheduleInPatientZone": "Times are the patient's local times.",
   "todayGroupNow": "Now",
   "todayGroupUpcoming": "Upcoming",

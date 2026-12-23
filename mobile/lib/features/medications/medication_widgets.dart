@@ -5,6 +5,7 @@ import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart' show formatDate;
+import '../safety/safety_widgets.dart' show ingredientList, productTitle;
 import 'medications_models.dart';
 
 /// A count such as "24", written with the same digits as the times on screen.
@@ -174,9 +175,18 @@ class MedicationSectionHeader extends StatelessWidget {
 /// and whether it is stopped or completed. [trailing] holds the doctor's
 /// buttons, if any.
 class MedicationCard extends StatelessWidget {
-  const MedicationCard({super.key, required this.medication, this.trailing});
+  const MedicationCard({
+    super.key,
+    required this.medication,
+    this.forDoctor = false,
+    this.trailing,
+  });
 
   final DoctorMedication medication;
+
+  /// Doctors also see that a medication is free text (safety checks cannot
+  /// compare it).
+  final bool forDoctor;
   final Widget? trailing;
 
   @override
@@ -204,6 +214,23 @@ class MedicationCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (medication.product case final product?) ...[
+              IconLine(
+                icon: Icons.link,
+                text: l10n.linkedToMedicine(productTitle(context, product)),
+              ),
+              IconLine(
+                icon: Icons.science_outlined,
+                text: l10n.activeIngredients(
+                  ingredientList(product.ingredients),
+                ),
+              ),
+            ] else if (forDoctor)
+              IconLine(
+                icon: Icons.link_off,
+                color: AppColors.statusWarning,
+                text: l10n.freeTextLabel,
+              ),
             if (medication.state == MedicationState.stopped)
               IconLine(
                 icon: Icons.block,

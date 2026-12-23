@@ -2,6 +2,8 @@ import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/time/clock.dart';
 import 'package:eldercare/features/records/records_models.dart'
     show formatApiDate;
+import 'package:eldercare/features/safety/medicine_search_screen.dart'
+    show searchDelay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../../support/care_fixtures.dart';
 import '../../support/fake_backend.dart';
 import '../../support/medications_fixtures.dart';
 import '../../support/records_fixtures.dart' show items;
+import '../../support/safety_fixtures.dart';
 
 /// The signed-in doctor is u1; the linked patient is p1.
 const _base = '/patients/p1';
@@ -66,11 +69,27 @@ class DoctorMedsBackend {
           id: 'm9',
           prescriberId: 'u1',
           prescriberName: 'Dr. Mona Adel',
-          name: body['entered_name'] as String,
+          name: body['entered_name'] as String? ?? 'Cordarone',
+          product: body['catalog_product_id'] == null ? null : productJson(),
           dosage: body['dosage'] as String,
         );
         meds.insert(0, created);
         return FakeResponse(201, created);
+      })
+      ..on(
+        'GET',
+        '/catalog/search',
+        (r) => FakeResponse(200, {
+          'query': 'x',
+          'items': r.queryParameters['q'] == 'cordarone'
+              ? [matchJson(productJson(), confident: true)]
+              : <Object>[],
+        }),
+      )
+      ..on('POST', '$_base/safety-checks', (r) {
+        checkRequests.add(r.data as Map<String, dynamic>);
+        lastCheck = nextCheck('c${checkRequests.length}');
+        return FakeResponse(201, lastCheck);
       })
       ..on('PATCH', '$_base/medications/m1', (r) {
         final body = r.data as Map<String, dynamic>;
@@ -95,6 +114,30 @@ class DoctorMedsBackend {
 
   final backend = FakeBackend();
   final List<String> scopes;
+
+  /// What the next safety check answers; ids are c1, c2, ...
+  Map<String, dynamic> Function(String id) nextCheck = (id) =>
+      checkJson(id: id, findings: [findingJson()]);
+  final checkRequests = <Map<String, dynamic>>[];
+  Map<String, dynamic> lastCheck = const {};
+
+  /// Accepts decisions on check [id] and records them.
+  List<Object?> decisionsOn(String id) {
+    final sent = <Object?>[];
+    backend.on('POST', '$_base/safety-checks/$id/decision', (r) {
+      sent.add(r.data);
+      return FakeResponse(200, {
+        ...lastCheck,
+        'decision': (r.data as Map)['decision'],
+      });
+    });
+    return sent;
+  }
+
+  List<Map<String, dynamic>> get saved => [
+    for (final r in backend.calls('$_base/medications'))
+      if (r.method == 'POST') r.data as Map<String, dynamic>,
+  ];
   final meds = [
     medicationJson(prescriberId: 'u1', prescriberName: 'Dr. Mona Adel'),
     medicationJson(
@@ -159,6 +202,62 @@ Future<void> openMedications(
 Future<void> save(WidgetTester tester) async {
   await scrollTo(tester, find.byKey(const Key('save-record')));
   await tester.tap(find.byKey(const Key('save-record')));
+  await tester.pumpAndSettle();
+}
+
+/// Taps something further down a list.
+Future<void> tapKey(WidgetTester tester, String key) async {
+  final target = find.byKey(Key(key));
+  await scrollTo(tester, target);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+/// Searches for [name] and confirms the pre-selected product, or uses the
+/// name as free text.
+Future<void> chooseMedicine(
+  WidgetTester tester,
+  String name, {
+  bool freeText = false,
+}) async {
+  await tester.tap(find.byKey(const Key('choose-medicine')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('medicine-search')), name);
+  await tester.pump(searchDelay);
+  await tester.pumpAndSettle();
+  if (freeText) {
+    await tapKey(tester, 'use-free-text');
+    await tester.tap(find.byKey(const Key('confirm-free-text')));
+  } else {
+    await tester.tap(find.byKey(const Key('confirm-medicine')));
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Opens the add form, fills it in, and runs the safety check.
+Future<void> fillAndCheck(
+  WidgetTester tester, {
+  String medicine = 'cordarone',
+  bool freeText = false,
+}) async {
+  await tester.tap(find.byKey(const Key('add-medication')));
+  await tester.pumpAndSettle();
+  await chooseMedicine(tester, medicine, freeText: freeText);
+  await tester.enterText(
+    find.byKey(const Key('medication-dosage')),
+    '1 tablet',
+  );
+  await tapKey(tester, 'add-time');
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  await tapKey(tester, 'run-safety-check');
+}
+
+Future<void> giveReason(WidgetTester tester, String reason) async {
+  await scrollTo(tester, find.byKey(const Key('proceed-reason')));
+  await tester.enterText(find.byKey(const Key('proceed-reason')), reason);
   await tester.pumpAndSettle();
 }
 
@@ -231,45 +330,29 @@ void main() {
     expect(find.text('Taken 3 · Skipped 2 · Not recorded 2'), findsOneWidget);
   });
 
-  testWidgets('add a medication: the form sends name, dosage and schedule', (
+  testWidgets('add: choose, check, give a reason, proceed, save', (
     tester,
   ) async {
     final doctor = DoctorMedsBackend();
+    final decisions = doctor.decisionsOn('c1');
     await openMedications(tester, doctor);
+    await fillAndCheck(tester);
 
-    await tester.tap(find.byKey(const Key('add-medication')));
-    await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'The name is saved as typed; it is not checked against a '
-        'medication list yet.',
-      ),
-      findsOneWidget,
-    );
-    // No preview here: the doctor's phone may be in another zone.
-    expect(find.byKey(const Key('next-reminders')), findsNothing);
+    expect(doctor.checkRequests, [
+      {'catalog_product_id': 'cat-cordarone'},
+    ]);
+    expect(find.text('Severity: Major'), findsOneWidget);
+    expect(doctor.saved, isEmpty); // nothing is saved before the decision
 
-    await tester.enterText(
-      find.byKey(const Key('medication-name')),
-      'Bisoprolol 5 mg',
-    );
-    await tester.enterText(
-      find.byKey(const Key('medication-dosage')),
-      '1 tablet',
-    );
-    await scrollTo(tester, find.byKey(const Key('add-time')));
-    await tester.tap(find.byKey(const Key('add-time')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    await save(tester);
+    await giveReason(tester, ' INR will be monitored ');
+    await tapKey(tester, 'decision-proceed');
 
-    final post = doctor.backend
-        .calls('$_base/medications')
-        .singleWhere((r) => r.method == 'POST');
+    expect(decisions, [
+      {'decision': 'proceeded', 'reason': 'INR will be monitored'},
+    ]);
     final local = _now.toLocal();
-    expect(post.data, {
-      'entered_name': 'Bisoprolol 5 mg',
+    expect(doctor.saved.single, {
+      'catalog_product_id': 'cat-cordarone',
       'dosage': '1 tablet',
       'instructions': null,
       'schedule': {
@@ -281,8 +364,181 @@ void main() {
         ),
         'end_date': null,
       },
+      'safety_check_id': 'c1',
     });
-    expect(find.text('Bisoprolol 5 mg'), findsOneWidget);
+    // Back on the list, with the product and its ingredients.
+    expect(find.text('Saved'), findsOneWidget);
+    expect(
+      find.text('Linked to: \u2068Cordarone\u2069 \u2066200 mg\u2069'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a Major finding: no reason, nothing sent or saved', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    final decisions = doctor.decisionsOn('c1');
+    await openMedications(tester, doctor);
+    await fillAndCheck(tester);
+
+    await giveReason(tester, '   ');
+    await tapKey(tester, 'decision-proceed');
+
+    expect(find.text('This field is required'), findsOneWidget);
+    expect(decisions, isEmpty);
+    expect(doctor.saved, isEmpty);
+  });
+
+  testWidgets('an empty form runs no check and says what is missing', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    await openMedications(tester, doctor);
+    await tester.tap(find.byKey(const Key('add-medication')));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'run-safety-check');
+
+    expect(doctor.checkRequests, isEmpty);
+    expect(
+      find.text(
+        'Some information is not valid. Check the fields and try again.',
+      ),
+      findsOneWidget,
+    );
+    await tester.fling(find.byType(ListView).last, const Offset(0, 3000), 5000);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose the medicine first.'), findsOneWidget);
+  });
+
+  testWidgets('free text is checked too, and saved with the typed name', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend()
+      ..nextCheck = (id) => checkJson(
+        id: id,
+        proposed: {'kind': 'free_text', 'name': 'Herbal mix'},
+        gaps: [
+          {
+            'reason': 'unmapped_medication',
+            'proposed': {'kind': 'free_text', 'name': 'Herbal mix'},
+          },
+        ],
+      );
+    final decisions = doctor.decisionsOn('c1');
+    await openMedications(tester, doctor);
+    await fillAndCheck(tester, medicine: 'Herbal mix', freeText: true);
+
+    expect(find.text('Incomplete check: review manually'), findsOneWidget);
+    await tapKey(tester, 'decision-proceed');
+
+    expect(doctor.checkRequests, [
+      {'entered_name': 'Herbal mix'},
+    ]);
+    expect(decisions, [
+      {'decision': 'proceeded'},
+    ]);
+    expect(doctor.saved.single['entered_name'], 'Herbal mix');
+    expect(doctor.saved.single, isNot(contains('catalog_product_id')));
+    expect(doctor.saved.single['safety_check_id'], 'c1');
+  });
+
+  testWidgets('Modify records it and returns to the filled-in form', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    final decisions = doctor.decisionsOn('c1');
+    await openMedications(tester, doctor);
+    await fillAndCheck(tester);
+    await tapKey(tester, 'decision-modify');
+
+    expect(decisions, [
+      {'decision': 'modified'},
+    ]);
+    await tester.fling(find.byType(ListView).last, const Offset(0, 3000), 5000);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chosen-medicine')), findsOneWidget);
+    expect(find.text('1 tablet'), findsWidgets);
+    expect(doctor.saved, isEmpty);
+  });
+
+  testWidgets('Cancel records it, closes the form and saves nothing', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    final decisions = doctor.decisionsOn('c1');
+    await openMedications(tester, doctor);
+    await fillAndCheck(tester);
+    await tapKey(tester, 'decision-cancel');
+
+    expect(decisions, [
+      {'decision': 'cancelled'},
+    ]);
+    expect(find.byKey(const Key('doctor-meds-section')), findsOneWidget);
+    expect(doctor.saved, isEmpty);
+  });
+
+  testWidgets('a stale check is run again and needs a new decision', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    final first = doctor.decisionsOn('c1');
+    final second = doctor.decisionsOn('c2');
+    doctor.backend.on('POST', '$_base/medications', (r) {
+      final body = r.data as Map<String, dynamic>;
+      return body['safety_check_id'] == 'c1'
+          ? FakeResponse.error(409, 'safety_check_stale')
+          : FakeResponse(201, medicationJson());
+    });
+    await openMedications(tester, doctor);
+    await fillAndCheck(tester);
+    await giveReason(tester, 'INR monitored');
+    await tapKey(tester, 'decision-proceed');
+
+    expect(first, hasLength(1));
+    expect(doctor.checkRequests, hasLength(2));
+    expect(find.byKey(const Key('check-run-again')), findsOneWidget);
+    // The old reason was for the old result.
+    await scrollTo(tester, find.byKey(const Key('proceed-reason')));
+    expect(find.text('INR monitored'), findsNothing);
+
+    await giveReason(tester, 'Still needed');
+    await tapKey(tester, 'decision-proceed');
+    expect(second, [
+      {'decision': 'proceeded', 'reason': 'Still needed'},
+    ]);
+    expect(doctor.saved.last['safety_check_id'], 'c2');
+    expect(find.byKey(const Key('doctor-meds-section')), findsOneWidget);
+  });
+
+  testWidgets('a failed save can be tried again without a second decision', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    final decisions = doctor.decisionsOn('c1');
+    var failures = 1;
+    doctor.backend.on(
+      'POST',
+      '$_base/medications',
+      (_) => failures-- > 0
+          ? FakeResponse.error(500, 'x')
+          : FakeResponse(201, medicationJson()),
+    );
+    await openMedications(tester, doctor);
+    await fillAndCheck(tester);
+    await giveReason(tester, 'INR monitored');
+    await tapKey(tester, 'decision-proceed');
+
+    expect(find.byKey(const Key('decision-recorded')), findsOneWidget);
+    // Final: it can no longer be modified or cancelled.
+    expect(find.byKey(const Key('decision-modify')), findsNothing);
+    expect(find.byKey(const Key('decision-cancel')), findsNothing);
+
+    await tapKey(tester, 'decision-proceed');
+    expect(decisions, hasLength(1));
+    expect(doctor.saved, hasLength(2));
+    expect(doctor.saved.last['safety_check_id'], 'c1');
+    expect(find.byKey(const Key('doctor-meds-section')), findsOneWidget);
   });
 
   testWidgets('edit: the name is fixed; only the changed dosage is sent', (
