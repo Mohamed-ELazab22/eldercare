@@ -1,4 +1,4 @@
-/// Doctor instructions (FR-057–FR-063). The backend decides who sees what: a
+/// Doctor instructions (FR-057–FR-064). The backend decides who sees what: a
 /// recipient gets only the delivered (approved) version; the author doctor
 /// also gets the history.
 library;
@@ -84,6 +84,7 @@ class Instruction {
     required this.origin,
     required this.status,
     this.current,
+    this.draft,
     this.history,
     required this.updatedAt,
   });
@@ -103,11 +104,15 @@ class Instruction {
   /// The delivered version (null while a voice draft is not approved).
   final InstructionVersion? current;
 
+  /// The AI draft waiting for approval: only for the author doctor (FR-063).
+  final InstructionVersion? draft;
+
   /// Every version, newest first: only for the author doctor.
   final List<InstructionVersion>? history;
   final DateTime updatedAt;
 
   bool get isDelivered => status == 'approved';
+  bool get isVoiceDraft => origin == 'voice_ai' && status == 'draft';
 
   factory Instruction.fromJson(Map<String, dynamic> json) => Instruction(
     id: json['id'] as String,
@@ -120,9 +125,69 @@ class Instruction {
     current: json['current'] == null
         ? null
         : InstructionVersion.fromJson(json['current'] as Map<String, dynamic>),
+    draft: json['draft'] == null
+        ? null
+        : InstructionVersion.fromJson(json['draft'] as Map<String, dynamic>),
     history: (json['history'] as List?)
         ?.map((v) => InstructionVersion.fromJson(v as Map<String, dynamic>))
         .toList(),
     updatedAt: DateTime.parse(json['updated_at'] as String),
+  );
+}
+
+/// Processing state of a voice instruction (FR-060), author only.
+enum VoiceStatus {
+  uploaded,
+  transcribing,
+  structuring,
+  draftReady,
+  failed;
+
+  static VoiceStatus fromApi(String value) => switch (value) {
+    'draft_ready' => draftReady,
+    _ => values.byName(value),
+  };
+
+  bool get inProgress =>
+      this == uploaded || this == transcribing || this == structuring;
+}
+
+class VoiceState {
+  const VoiceState({
+    required this.instructionId,
+    required this.status,
+    this.errorStage,
+    this.errorCode,
+    required this.durationSeconds,
+    this.transcript,
+    this.rawTranscript,
+    required this.transcriptEdited,
+    required this.audioAvailable,
+  });
+
+  final String instructionId;
+  final VoiceStatus status;
+
+  /// transcription or structuring, when failed.
+  final String? errorStage;
+  final String? errorCode;
+  final int durationSeconds;
+
+  /// The doctor's corrected text if any, else what was heard.
+  final String? transcript;
+  final String? rawTranscript;
+  final bool transcriptEdited;
+  final bool audioAvailable;
+
+  factory VoiceState.fromJson(Map<String, dynamic> json) => VoiceState(
+    instructionId: json['instruction_id'] as String,
+    status: VoiceStatus.fromApi(json['status'] as String),
+    errorStage: json['error_stage'] as String?,
+    errorCode: json['error_code'] as String?,
+    durationSeconds: json['duration_seconds'] as int,
+    transcript: json['transcript'] as String?,
+    rawTranscript: json['raw_transcript'] as String?,
+    transcriptEdited: json['transcript_edited'] as bool,
+    audioAvailable: json['audio_available'] as bool,
   );
 }

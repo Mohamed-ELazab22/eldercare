@@ -66,7 +66,17 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'report_not_found' => l10n.errorRecordNotFound,
     // M7: instructions.
     'referral_not_for_patient' => l10n.errorInvalidTransition,
-    'instruction_not_delivered' => l10n.errorInvalidTransition,
+    'instruction_not_delivered' ||
+    'instruction_not_draft' ||
+    'voice_not_failed' ||
+    'no_draft' ||
+    'no_transcript' ||
+    'not_voice_instruction' => l10n.errorInvalidTransition,
+    'voice_not_configured' => l10n.errorVoiceNotConfigured,
+    'voice_processing' => l10n.errorVoiceProcessing,
+    'audio_too_long' => l10n.errorAudioTooLong,
+    'audio_deleted' => l10n.errorAudioDeleted,
+    'unsupported_audio' => l10n.errorUnsupportedFileType,
     _ => l10n.errorUnknown,
   };
 }
