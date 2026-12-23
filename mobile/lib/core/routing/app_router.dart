@@ -12,6 +12,7 @@ import '../../features/care/invite_screen.dart';
 import '../../features/directory/directory_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/instructions/instructions_screens.dart';
 import '../../features/medications/adherence_view.dart';
 import '../../features/medications/my_medications_screen.dart';
 import '../../features/profile/account_screens.dart';
@@ -95,6 +96,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'rehabilitation',
                 builder: (_, _) => const MyRehabScreen(),
+              ),
+            // M7: the patient's delivered instructions.
+            if (role == UserRole.patient)
+              GoRoute(
+                path: 'instructions',
+                builder: (_, _) => const MyInstructionsScreen(),
               ),
             if (role == UserRole.physiotherapist)
               GoRoute(

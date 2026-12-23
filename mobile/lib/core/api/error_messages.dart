@@ -64,6 +64,9 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'exercise_not_found' ||
     'plan_not_found' ||
     'report_not_found' => l10n.errorRecordNotFound,
+    // M7: instructions.
+    'referral_not_for_patient' => l10n.errorInvalidTransition,
+    'instruction_not_delivered' => l10n.errorInvalidTransition,
     _ => l10n.errorUnknown,
   };
 }
