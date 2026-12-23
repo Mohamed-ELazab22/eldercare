@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
@@ -310,8 +310,21 @@ def empty_demo(db_session):
     inside the test transaction, so it is rolled back: the real demo users stay.
     After a live demo the local database also holds invitations and relationships of
     these users (M2), their medical records (M3), their medications (M4) and safety
-    checks (M5); they are removed first because they reference the users. Stored files
-    are not touched (rows only, rolled back)."""
+    checks (M5), and after `seed_rehab` referrals, plans and reports (M6) and, later,
+    instructions (M7); they are removed first because they reference the users. Stored
+    files are not touched (rows only, rolled back).
+
+    The M6 and M7 tables are emptied with one TRUNCATE (as dev_reset does), because the
+    report tables refuse DELETE (append-only triggers). Inside the test transaction this
+    is rolled back too."""
+    db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_type == "exercise"))
+    db_session.execute(
+        text(
+            "TRUNCATE instruction_versions, instructions, report_comments, "
+            "progress_report_versions, progress_reports, exercise_adherence_logs, "
+            "exercise_versions, exercises, rehab_plans, referral_document_shares, referrals"
+        )
+    )
     demo_ids = select(User.id).where(DEMO_EMAILS)
     demo_relationships = select(CareRelationship.id).where(
         CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)

@@ -6,6 +6,7 @@ Alembic (migrations/env.py) and the tests import this module; add new model modu
 from app.core.audit import AuditLog
 from app.modules.auth.models import RefreshToken, User
 from app.modules.care.models import CareRelationship, ConnectionInvitation, ConsentRecord
+from app.modules.instructions.models import Instruction, InstructionVersion
 from app.modules.medications.models import (
     DoctorMedication,
     MedicationAdherenceLog,
@@ -42,6 +43,8 @@ from app.modules.safety.models import (
 from app.modules.scheduling.models import ScheduleVersion
 
 __all__ = [
+    "Instruction",
+    "InstructionVersion",
     "ReportComment",
     "RehabPlan",
     "ReferralDocumentShare",
