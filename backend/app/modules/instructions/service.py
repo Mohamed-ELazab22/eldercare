@@ -34,7 +34,7 @@ from app.modules.profiles.models import ProviderProfile
 from app.modules.rehab.models import Referral, ReferralStatus
 
 
-def _content(content: InstructionContent) -> dict[str, str | None]:
+def content_dict(content: InstructionContent) -> dict[str, str | None]:
     return {name: getattr(content, name) for name in CONTENT_FIELDS}
 
 
@@ -61,15 +61,19 @@ def instruction_out(db: Session, user: User, instruction: Instruction) -> Instru
         else None
     )
     history = None
+    draft = None
     if user.id == instruction.doctor_id:
-        history = [
-            _version_out(v)
-            for v in db.scalars(
+        versions = list(
+            db.scalars(
                 select(InstructionVersion)
                 .where(InstructionVersion.instruction_id == instruction.id)
                 .order_by(InstructionVersion.version_number.desc())
             )
-        ]
+        )
+        history = [_version_out(v) for v in versions]
+        if instruction.status == InstructionStatus.DRAFT and versions:
+            if not versions[0].is_approved:
+                draft = history[0]
     return InstructionOut(
         id=instruction.id,
         patient_id=instruction.patient_id,
@@ -79,6 +83,7 @@ def instruction_out(db: Session, user: User, instruction: Instruction) -> Instru
         origin=instruction.origin,
         status=instruction.status,
         current=_version_out(current) if current is not None else None,
+        draft=draft,
         history=history,
         created_at=instruction.created_at,
         updated_at=instruction.updated_at,
@@ -106,7 +111,7 @@ def _add_approved_version(
     version = InstructionVersion(
         instruction_id=instruction.id,
         version_number=number,
-        content=_content(content),
+        content=content_dict(content),
         is_approved=True,
         approved_at=clock.now(),
         created_by_id=user.id,
@@ -118,7 +123,7 @@ def _add_approved_version(
     return version
 
 
-def _accepted_referral(
+def accepted_referral(
     db: Session, user: User, patient_id: uuid.UUID, referral_id: uuid.UUID, request: Request
 ) -> Referral:
     referral, _ = access.require_referral(db, user, referral_id, "instruct", request, lock=True)
@@ -140,7 +145,7 @@ def create_plain(
     access.require_access(db, user, patient_id, None, "write", request)
     if body.recipient == RecipientRole.PHYSIOTHERAPIST:
         assert body.referral_id is not None  # the schema requires it
-        _accepted_referral(db, user, patient_id, body.referral_id, request)
+        accepted_referral(db, user, patient_id, body.referral_id, request)
     instruction = Instruction(
         patient_id=patient_id,
         doctor_id=user.id,

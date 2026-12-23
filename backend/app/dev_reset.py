@@ -36,12 +36,16 @@ from sqlalchemy.orm import Session
 from app.adapters.storage import StorageService, get_storage
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.modules.instructions.models import VoiceRecording
 from app.modules.records.models import MedicalDocument
 
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 TABLES = (
     # M7
+    "ai_draft_runs",
+    "transcripts",
+    "voice_recordings",
     "instruction_versions",
     "instructions",
     # M6 (children first; TRUNCATE of one statement handles the order anyway)
@@ -85,10 +89,14 @@ def refusal_reason(environment: str, database_url: str, confirmed: bool) -> str 
 
 
 def reset(db: Session) -> list[str]:
-    """TRUNCATE the activity tables and return the storage keys of the deleted documents.
+    """TRUNCATE the activity tables and return the storage keys of the deleted documents
+    and voice recordings.
     The caller commits, then deletes those files (after the commit, so a failed reset
     never leaves rows without their files)."""
     keys = list(db.scalars(select(MedicalDocument.storage_key)))
+    keys += db.scalars(
+        select(VoiceRecording.storage_key).where(VoiceRecording.storage_key.is_not(None))
+    )
     db.execute(text(f"TRUNCATE {', '.join(TABLES)}"))
     return keys
 
@@ -126,9 +134,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "documents, medications, personal reminders, adherence answers, safety checks and "
         "audit log entries. The imported catalog is unchanged."
     )
-    print(
-        f"Deleted {len(keys) - failed} stored document file(s). Users and profiles are unchanged."
-    )
+    print(f"Deleted {len(keys) - failed} stored file(s). Users and profiles are unchanged.")
     if failed:
         sys.exit(f"{failed} stored file(s) could not be deleted from {settings.storage_dir}.")
 

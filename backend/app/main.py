@@ -15,6 +15,7 @@ from app.modules.account.router import router as account_router
 from app.modules.auth.router import router as auth_router
 from app.modules.care.router import invitations_router, relationships_router
 from app.modules.health.router import router as health_router
+from app.modules.instructions.models import MAX_AUDIO_BYTES
 from app.modules.instructions.router import (
     instructions_router,
     patient_instructions_router,
@@ -37,13 +38,21 @@ from app.modules.safety.router import catalog_router, checks_router
 API_PREFIX = "/api/v1"
 # The largest document plus room for the multipart form around it.
 MAX_BODY_BYTES = MAX_DOCUMENT_BYTES + 64 * 1024
+# A voice instruction upload (FR-058): the largest recording plus the form around it.
+LARGE_UPLOADS = (
+    (
+        API_PREFIX + r"/patients/[^/]+/instructions/voice",
+        MAX_AUDIO_BYTES + 64 * 1024,
+        "The recording is too large. The limit is 25 MB.",
+    ),
+)
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title=get_settings().app_name, version=__version__)
     register_error_handlers(app)
     register_rate_limiting(app)
-    app.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES)
+    app.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES, large_paths=LARGE_UPLOADS)
 
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(health_router)

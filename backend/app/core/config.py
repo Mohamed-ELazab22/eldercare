@@ -55,6 +55,16 @@ class Settings(BaseSettings):
     # needs a provider, so it does nothing while LLM_PROVIDER is "none".
     ai_warning_enabled: bool = True
 
+    # Speech recognition for voice instructions (M7, ADR-028 as amended 2026-12-23).
+    # "none" switches voice off; "fake" is for tests only; "whisper" runs a Whisper model
+    # on this computer (needs the optional "voice" packages: pip install -e ".[voice]").
+    # The model is a ready-made Egyptian Arabic whisper-small; our own fine-tuned model
+    # can replace it here only: ASR_MODEL for a full model, ASR_ADAPTER for a LoRA adapter
+    # folder applied on top of ASR_MODEL. Audio never leaves this computer.
+    asr_provider: Literal["none", "fake", "whisper"] = "none"
+    asr_model: str = "MAdel121/whisper-small-egyptian-arabic"
+    asr_adapter: str | None = None
+
     @field_validator("storage_dir")
     @classmethod
     def _storage_is_private(cls, value: Path) -> Path:
@@ -72,6 +82,8 @@ class Settings(BaseSettings):
         # The app must never show test answers as if they came from a real model.
         if self.environment == "production" and self.llm_provider == "fake":
             raise ValueError("LLM_PROVIDER=fake is for tests only, not production.")
+        if self.environment == "production" and self.asr_provider == "fake":
+            raise ValueError("ASR_PROVIDER=fake is for tests only, not production.")
         return self
 
     @model_validator(mode="after")

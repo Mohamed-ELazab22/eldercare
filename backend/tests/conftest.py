@@ -320,7 +320,8 @@ def empty_demo(db_session):
     db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_type == "exercise"))
     db_session.execute(
         text(
-            "TRUNCATE instruction_versions, instructions, report_comments, "
+            "TRUNCATE ai_draft_runs, transcripts, voice_recordings, instruction_versions, "
+            "instructions, report_comments, "
             "progress_report_versions, progress_reports, exercise_adherence_logs, "
             "exercise_versions, exercises, rehab_plans, referral_document_shares, referrals"
         )
