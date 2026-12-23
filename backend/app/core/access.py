@@ -9,7 +9,8 @@ scope, ownership, operation.
 - relationship, scope, ownership, operation: require_access() for anything that belongs
   to a patient. A patient reaches only their own data; a doctor needs an ACTIVE care
   relationship and, for a data category, an active consent for its scope (BR-002);
-  a physiotherapist needs an accepted referral, which arrives in M6, so for now always 403.
+  a physiotherapist never passes require_access(): they reach a patient's data only
+  through one referral, with require_referral() below (BR-003, M6).
 
 Every 403 goes through deny(): it writes an "access.denied" audit row in its own short
 transaction (audit.record_independently) and returns the error to raise. The request's
@@ -20,6 +21,7 @@ relationship takes effect on the very next request (FR-015).
 
 import uuid
 from collections.abc import Callable
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from fastapi import Depends, Request
@@ -39,6 +41,7 @@ from app.modules.care.models import (
     ConsentRecord,
     RelationshipStatus,
 )
+from app.modules.rehab.models import Referral, ReferralStatus
 
 Operation = Literal["read", "write"]
 
@@ -205,11 +208,11 @@ def require_access(
             )
         return relationship
 
-    # Physiotherapists reach patient data only through an accepted referral (BR-003),
-    # which is built in M6. Until then they have no patient access at all.
+    # Physiotherapists never use the patient-wide endpoints: everything they may see
+    # belongs to one referral and is reached through require_referral() (BR-003).
     raise deny(
         user,
-        "no_accepted_referral",
+        "physiotherapist_patient_endpoint",
         resource_type="patient",
         resource_id=patient_id,
         details=details,
@@ -232,3 +235,129 @@ def patient_access(
         return patient_id
 
     return dependency
+
+
+# --- referrals (M6; FR-047–FR-056a, BR-003, BR-004; M6 points C and G) ------------------
+
+
+class ReferralView(StrEnum):
+    """How much of one referral a caller may see.
+
+    FULL: the patient; a doctor with an active relationship and the rehabilitation scope;
+          the physiotherapist while the referral is accepted.
+    PREVIEW: the physiotherapist before acceptance (pending), and after rejecting it or
+          after a cancellation that came before acceptance: reason, goals and
+          precautions only, no patient name (Limited Referral Preview, FR-049).
+    PLAN_AND_REPORTS: the physiotherapist after completion: the plan and their reports,
+          read-only; no documents, no patient details.
+    REPORTS_ONLY: the physiotherapist after an accepted referral was cancelled (the
+          patient ended it or revoked the doctor's scope): only the reports they wrote.
+    """
+
+    FULL = "full"
+    PREVIEW = "preview"
+    PLAN_AND_REPORTS = "plan_and_reports"
+    REPORTS_ONLY = "reports_only"
+
+
+ReferralAction = Literal[
+    "read",  # the referral itself, at the caller's view
+    "read_plan",  # plan, exercises, occurrences and answers
+    "read_reports",
+    "consent",  # patient: consent / decline / end
+    "answer",  # patient: answer an exercise occurrence
+    "cancel",  # referring doctor
+    "comment",  # referring doctor, on a report
+    "respond",  # physiotherapist: accept / reject
+    "manage",  # physiotherapist: plan, exercises, reports
+    "download",  # physiotherapist: a document shared through the referral
+]
+
+# Which view each read needs. Writes are decided by who the caller is (_ACTORS below);
+# whether the referral's status allows the write is the service's 409, not a 403.
+_READ_NEEDS: dict[str, frozenset[ReferralView]] = {
+    "read": frozenset(ReferralView),
+    "read_plan": frozenset({ReferralView.FULL, ReferralView.PLAN_AND_REPORTS}),
+    "read_reports": frozenset(
+        {ReferralView.FULL, ReferralView.PLAN_AND_REPORTS, ReferralView.REPORTS_ONLY}
+    ),
+    "download": frozenset({ReferralView.FULL}),
+}
+_ACTORS: dict[str, str] = {
+    "consent": "patient",
+    "answer": "patient",
+    "cancel": "referring_doctor",
+    "comment": "referring_doctor",
+    "respond": "physiotherapist",
+    "manage": "physiotherapist",
+    "download": "physiotherapist",
+}
+
+
+def referral_view(db: Session, user: User, referral: Referral) -> ReferralView | None:
+    """The caller's view of this referral, or None for no access at all."""
+    if user.role == Role.PATIENT:
+        return ReferralView.FULL if referral.patient_id == user.id else None
+    if user.role == Role.DOCTOR:
+        relationship = active_relationship(db, referral.patient_id, user.id)
+        if relationship is not None and has_active_consent(
+            db, relationship.id, Scope.REHABILITATION
+        ):
+            return ReferralView.FULL
+        return None
+    if referral.physiotherapist_id != user.id:
+        return None
+    status = referral.status
+    if status == ReferralStatus.AWAITING_PATIENT_CONSENT:
+        return None  # hidden until the patient consents (FR-048)
+    if status == ReferralStatus.ACCEPTED:
+        return ReferralView.FULL
+    if status == ReferralStatus.COMPLETED:
+        return ReferralView.PLAN_AND_REPORTS
+    if referral.accepted_at is not None:  # cancelled after acceptance
+        return ReferralView.REPORTS_ONLY
+    return ReferralView.PREVIEW  # pending, rejected, or cancelled before acceptance
+
+
+def require_referral(
+    db: Session,
+    user: User,
+    referral_id: uuid.UUID,
+    action: ReferralAction,
+    request: Request | None = None,
+    lock: bool = False,
+) -> tuple[Referral, ReferralView]:
+    """Load one referral and allow `action` on it, or raise 403 (audited).
+
+    An unknown id, someone else's referral and a referral the physiotherapist may not
+    see yet all get the same 403, so ids cannot be probed. lock=True takes a row lock
+    (SELECT ... FOR UPDATE) for actions that change the referral or its plan."""
+    query = select(Referral).where(Referral.id == referral_id)
+    if lock:
+        query = query.with_for_update()
+    referral = db.scalar(query)
+    details: dict[str, str] = {"operation": action}
+    if request is not None:
+        details.update(_route_details(request))
+
+    def refuse(reason: str) -> ApiError:
+        return deny(
+            user, reason, resource_type="referral", resource_id=referral_id, details=details
+        )
+
+    if referral is None:
+        raise refuse("unknown_referral")
+    view = referral_view(db, user, referral)
+    if view is None:
+        raise refuse("no_referral_access")
+    needed = _READ_NEEDS.get(action)
+    if needed is not None and view not in needed:
+        raise refuse("referral_view_too_limited")
+    actor = _ACTORS.get(action)
+    if actor == "patient" and user.id != referral.patient_id:
+        raise refuse("not_referral_patient")
+    if actor == "referring_doctor" and user.id != referral.doctor_id:
+        raise refuse("not_referring_doctor")
+    if actor == "physiotherapist" and user.id != referral.physiotherapist_id:
+        raise refuse("not_referral_physiotherapist")
+    return referral, view

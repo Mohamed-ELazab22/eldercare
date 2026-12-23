@@ -22,6 +22,11 @@ from app.modules.profiles.router import router as profiles_router
 from app.modules.records.models import MAX_DOCUMENT_BYTES
 from app.modules.records.router import documents_router
 from app.modules.records.router import router as records_router
+from app.modules.rehab.router import (
+    exercise_adherence_router,
+    patient_referrals_router,
+    referrals_router,
+)
 from app.modules.safety.router import catalog_router, checks_router
 
 API_PREFIX = "/api/v1"
@@ -51,6 +56,9 @@ def create_app() -> FastAPI:
     api.include_router(adherence_router)
     api.include_router(catalog_router)
     api.include_router(checks_router)
+    api.include_router(patient_referrals_router)
+    api.include_router(referrals_router)
+    api.include_router(exercise_adherence_router)
     app.include_router(api)
     return app
 

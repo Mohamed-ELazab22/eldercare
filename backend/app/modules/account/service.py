@@ -4,7 +4,8 @@ Built in steps (M1 decision 5); each milestone adds its part with tests:
 - M1: block login and end every session (this file).
 - M2: end the user's active care relationships, revoke their consents, and cancel the
   user's open invitations (this file).
-- M6: cancel the user's referrals that are not yet accepted.
+- M6: cancel the user's referrals: a patient's or doctor's open ones (accepted too,
+  because their relationships end), a physiotherapist's not yet accepted ones (FR-009).
 All steps run in one transaction (database design, section 10). Records are kept.
 """
 
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core import audit
 from app.core.errors import ApiError
+from app.core.roles import Role
 from app.core.security import verify_password
 from app.modules.auth.models import AccountState, User
 from app.modules.auth.service import revoke_all_refresh_tokens
@@ -25,6 +27,8 @@ from app.modules.care.models import (
     RelationshipStatus,
 )
 from app.modules.care.relationships import end_relationship
+from app.modules.rehab.cascade import NOT_YET_ACCEPTED, cancel_open_referrals
+from app.modules.rehab.models import CancelReason
 
 VIA = "account_deactivation"
 
@@ -38,8 +42,8 @@ def deactivate_account(db: Session, user: User, password: str) -> None:
     # Invalidates every access token at once; login is refused for deactivated accounts.
     user.token_version += 1
     revoke_all_refresh_tokens(db, user.id)
+    _cancel_referrals(db, user)
     _end_care_relationships(db, user)
-    # M6: cancel referrals that are not yet accepted here.
     audit.record(
         db,
         actor_id=user.id,
@@ -48,6 +52,25 @@ def deactivate_account(db: Session, user: User, password: str) -> None:
         resource_id=user.id,
     )
     db.commit()
+
+
+def _cancel_referrals(db: Session, user: User) -> None:
+    """M6 step, before the relationships end, so the audit rows give the real reason."""
+    reason = CancelReason.ACCOUNT_DEACTIVATED
+    if user.role == Role.PATIENT:
+        cancel_open_referrals(db, reason=reason, actor_id=user.id, patient_id=user.id)
+    elif user.role == Role.DOCTOR:
+        cancel_open_referrals(db, reason=reason, actor_id=user.id, doctor_id=user.id)
+    else:
+        # FR-009: only referrals not yet accepted. An accepted referral of a deactivated
+        # physiotherapist stays accepted; the patient can end it (FR-056a).
+        cancel_open_referrals(
+            db,
+            reason=reason,
+            actor_id=user.id,
+            physiotherapist_id=user.id,
+            statuses=NOT_YET_ACCEPTED,
+        )
 
 
 def _end_care_relationships(db: Session, user: User) -> None:

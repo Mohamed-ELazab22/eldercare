@@ -58,6 +58,7 @@ python -m app.seed_records   # optional: synthetic records for patient1 (M3)
 python -m app.import_ddinter --dir D:\ElderCare-Data\ddinter --retrieved 2026-12-18  # M5, see below
 python -m app.import_catalog   # M5: the 45-product brand list (after import_ddinter)
 python -m app.seed_medications  # optional: medications, reminders, answers (M4/M5; needs the imports)
+python -m app.seed_rehab   # optional: doctor2 -> physio1 referral of patient1, plan, a week of answers (M6)
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -170,6 +171,13 @@ run.
 PDF for `patient1` (all synthetic). doctor1 sees them only after linking with patient1 and getting the
 scopes. It adds nothing if patient1 already has records.
 
+`seed_rehab` adds the M6 story: a care relationship doctor2 – patient1 with only the
+`rehabilitation` scope (the one seed that creates a link; M6 decision 7), doctor2's referral of
+patient1 to physio1, consented and accepted, a plan with 3 exercises, and a week of answers with
+two painful ones (pain 7 and 8) and some left unanswered. If doctor2 and patient1 are already
+linked, the existing link is used; the command stops if it lacks the rehabilitation scope. It adds
+nothing if patient1 already has a referral.
+
 Developer commands (from `backend/`, local development only):
 
 ```powershell
@@ -179,7 +187,8 @@ python -m app.demo_denied_access   # with the server running: doctor2 asks for p
 ```
 
 `dev_reset` deletes all invitations, relationships, consents, medical records, documents,
-medications, reminders, adherence answers, safety checks and audit entries (users and the
+medications, reminders, adherence answers, safety checks, referrals, rehabilitation plans,
+exercise answers, progress reports and audit entries (users and the
 imported medicine catalog stay), so a demo can start again. Stored files are deleted one by one, only those the
 database lists; the storage folder itself is never removed. It refuses when `ENVIRONMENT=production`, when the database host is not
 `localhost` or `127.0.0.1`, or without the confirmation flag. The audit log is otherwise

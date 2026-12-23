@@ -124,11 +124,24 @@ def test_doctor_relationship_with_another_patient_does_not_count(
 
 @pytest.mark.parametrize("operation", OPERATIONS)
 @pytest.mark.parametrize("scope", [None, *SCOPES])
-def test_physiotherapist_has_no_patient_access_before_m6(
-    db_session, audit_session, people, scope, operation
+def test_physiotherapist_never_passes_patient_wide_access(
+    # M6: physiotherapists reach data only through require_referral() (BR-003).
+    db_session,
+    audit_session,
+    people,
+    scope,
+    operation,
 ):
     physio, patient = people["physiotherapist"], people["patient"]
-    _check(db_session, audit_session, physio, patient.id, scope, operation, "no_accepted_referral")
+    _check(
+        db_session,
+        audit_session,
+        physio,
+        patient.id,
+        scope,
+        operation,
+        "physiotherapist_patient_endpoint",
+    )
 
 
 def test_unknown_patient_id_is_denied_like_an_unrelated_one(db_session, audit_session, people):
