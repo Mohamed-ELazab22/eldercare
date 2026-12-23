@@ -50,6 +50,20 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'safety_check_stale' ||
     'safety_check_not_found' ||
     'safety_check_decided' => l10n.errorSafetyCheckStale,
+    // M6: referrals and rehabilitation.
+    'invalid_transition' ||
+    'referral_not_accepted' ||
+    'plan_exists' => l10n.errorInvalidTransition,
+    'referral_already_open' => l10n.errorReferralAlreadyOpen,
+    'plan_closed' => l10n.errorPlanClosed,
+    'exercise_ended' => l10n.errorExerciseEnded,
+    'physiotherapist_not_available' => l10n.errorPhysiotherapistNotAvailable,
+    'unknown_document' ||
+    'document_not_proposed' ||
+    'document_not_shared' => l10n.errorDocumentNotShared,
+    'exercise_not_found' ||
+    'plan_not_found' ||
+    'report_not_found' => l10n.errorRecordNotFound,
     _ => l10n.errorUnknown,
   };
 }
