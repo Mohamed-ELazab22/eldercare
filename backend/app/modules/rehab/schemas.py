@@ -67,6 +67,7 @@ class PatientOut(PersonOut):
 class SharedDocumentOut(BaseModel):
     document_id: uuid.UUID
     title: str
+    mime_type: str
     status: Literal["proposed", "active", "revoked"]
 
 

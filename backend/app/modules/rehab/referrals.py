@@ -81,7 +81,7 @@ def _documents(
         if relationship is None or not has_active_consent(db, relationship.id, Scope.DOCUMENTS):
             return None
     query = (
-        select(ReferralDocumentShare, MedicalDocument.title)
+        select(ReferralDocumentShare, MedicalDocument.title, MedicalDocument.mime_type)
         .join(MedicalDocument, MedicalDocument.id == ReferralDocumentShare.document_id)
         .where(ReferralDocumentShare.referral_id == referral.id)
         .order_by(MedicalDocument.title, MedicalDocument.id)
@@ -89,8 +89,10 @@ def _documents(
     if user.role == Role.PHYSIOTHERAPIST:
         query = query.where(ReferralDocumentShare.status == ShareStatus.ACTIVE)
     return [
-        SharedDocumentOut(document_id=share.document_id, title=title, status=share.status)
-        for share, title in db.execute(query)
+        SharedDocumentOut(
+            document_id=share.document_id, title=title, mime_type=mime, status=share.status
+        )
+        for share, title, mime in db.execute(query)
     ]
 
 
