@@ -19,16 +19,30 @@ from app.modules.records.models import (
     MedicalHistoryEntry,
     VitalSign,
 )
+from app.modules.safety.models import (
+    CatalogProduct,
+    CatalogProductIngredient,
+    DataSource,
+    Ingredient,
+    InteractionPair,
+    SafetyCheck,
+    SafetyCheckFinding,
+)
 from app.modules.scheduling.models import ScheduleVersion
 
 __all__ = [
     "Allergy",
     "AuditLog",
     "CareRelationship",
+    "CatalogProduct",
+    "CatalogProductIngredient",
     "ConnectionInvitation",
     "ConsentRecord",
+    "DataSource",
     "Diagnosis",
     "DoctorMedication",
+    "Ingredient",
+    "InteractionPair",
     "MedicalDocument",
     "MedicalHistoryEntry",
     "MedicationAdherenceLog",
@@ -36,6 +50,8 @@ __all__ = [
     "PersonalReminder",
     "ProviderProfile",
     "RefreshToken",
+    "SafetyCheck",
+    "SafetyCheckFinding",
     "ScheduleVersion",
     "User",
     "VitalSign",

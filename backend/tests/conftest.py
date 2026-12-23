@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
 from pwdlib.hashers.argon2 import Argon2Hasher
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
@@ -40,6 +40,7 @@ from app.modules.records.models import (
     MedicalHistoryEntry,
     VitalSign,
 )
+from app.modules.safety.models import SafetyCheck, SafetyCheckFinding
 from app.modules.scheduling.models import ScheduleVersion
 from app.seed_demo import DEMO_EMAIL_DOMAIN
 
@@ -273,9 +274,9 @@ def empty_demo(db_session):
     """Remove demo users that may already be seeded in the local database. This happens
     inside the test transaction, so it is rolled back: the real demo users stay.
     After a live demo the local database also holds invitations and relationships of
-    these users (M2), their medical records (M3) and their medications (M4); they are
-    removed first because they reference the users. Stored files are not touched (rows
-    only, rolled back)."""
+    these users (M2), their medical records (M3), their medications (M4) and safety
+    checks (M5); they are removed first because they reference the users. Stored files
+    are not touched (rows only, rolled back)."""
     demo_ids = select(User.id).where(DEMO_EMAILS)
     demo_relationships = select(CareRelationship.id).where(
         CareRelationship.patient_id.in_(demo_ids) | CareRelationship.doctor_id.in_(demo_ids)
@@ -285,6 +286,17 @@ def empty_demo(db_session):
         select(PersonalReminder.id).where(PersonalReminder.patient_id.in_(demo_ids))
     )
     db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_id.in_(demo_sources)))
+    # Medications and checks refer to each other: unlink first, then delete the checks.
+    demo_checks = select(SafetyCheck.id).where(SafetyCheck.patient_id.in_(demo_ids))
+    db_session.execute(
+        update(DoctorMedication)
+        .where(DoctorMedication.patient_id.in_(demo_ids))
+        .values(safety_check_id=None)
+    )
+    db_session.execute(
+        delete(SafetyCheckFinding).where(SafetyCheckFinding.check_id.in_(demo_checks))
+    )
+    db_session.execute(delete(SafetyCheck).where(SafetyCheck.patient_id.in_(demo_ids)))
     for model in (
         MedicationAdherenceLog,
         DoctorMedication,

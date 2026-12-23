@@ -1,10 +1,11 @@
 """Development-only reset of demo activity (M2 decision 9 and answer B; M3 decision 10;
-M4 decision 9).
+M4 decision 9; M5).
 
 Deletes ALL invitations, care relationships, consents, medical records, documents (rows
 and their stored files), medications, personal reminders, schedule versions, adherence
-answers and audit log entries, so the demo can start again from the
-seeded users. Users and profiles are kept.
+answers, safety checks and audit log entries, so the demo can start again from the
+seeded users. Users and profiles are kept, and so is the imported catalog (DDInter data
+and the brand list): re-importing it is a separate step.
 
 Run from backend/ with the virtual environment active:
 
@@ -39,6 +40,8 @@ from app.modules.records.models import MedicalDocument
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 TABLES = (
+    "safety_check_findings",
+    "safety_checks",
     "medication_adherence_logs",
     "schedule_versions",
     "personal_reminders",
@@ -90,8 +93,8 @@ def delete_files(storage: StorageService, keys: list[str]) -> int:
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Delete all invitations, relationships, consents, medical records, "
-        "documents, medications, reminders, adherence answers and audit entries "
-        "(local development only)."
+        "documents, medications, reminders, adherence answers, safety checks and audit "
+        "entries (local development only). The imported catalog is kept."
     )
     parser.add_argument(CONFIRM_FLAG, dest="confirmed", action="store_true")
     args = parser.parse_args(argv)
@@ -106,7 +109,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     failed = delete_files(get_storage(), keys)
     print(
         "Deleted all invitations, care relationships, consents, medical records, "
-        "documents, medications, personal reminders, adherence answers and audit log entries."
+        "documents, medications, personal reminders, adherence answers, safety checks and "
+        "audit log entries. The imported catalog is unchanged."
     )
     print(
         f"Deleted {len(keys) - failed} stored document file(s). Users and profiles are unchanged."
