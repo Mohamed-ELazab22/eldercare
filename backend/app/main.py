@@ -7,6 +7,7 @@ API docs:                     http://127.0.0.1:8000/docs
 from fastapi import APIRouter, FastAPI
 
 from app import __version__
+from app.adapters.asr import warm_up as warm_up_speech_model
 from app.core.body_limit import BodySizeLimit
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
@@ -50,6 +51,7 @@ LARGE_UPLOADS = (
 
 def create_app() -> FastAPI:
     app = FastAPI(title=get_settings().app_name, version=__version__)
+    warm_up_speech_model()
     register_error_handlers(app)
     register_rate_limiting(app)
     app.add_middleware(BodySizeLimit, max_bytes=MAX_BODY_BYTES, large_paths=LARGE_UPLOADS)

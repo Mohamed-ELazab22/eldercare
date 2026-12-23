@@ -73,3 +73,20 @@ def test_missing_voice_packages_are_a_clear_failure(monkeypatch):
     with pytest.raises(asr.AsrError) as caught:
         asr.WhisperAsr("openai/whisper-small", None).transcribe(b"x")
     assert caught.value.code == "asr_unavailable"
+
+
+def test_warm_up_runs_only_for_whisper(tmp_path, monkeypatch):
+    monkeypatch.setattr(asr, "get_settings", lambda: settings(tmp_path))
+    assert asr.warm_up() is None  # no thread, nothing loaded
+
+    loaded = []
+
+    class Model:
+        def _load(self):
+            loaded.append(True)
+
+    monkeypatch.setattr(asr, "get_settings", lambda: settings(tmp_path, asr_provider="whisper"))
+    monkeypatch.setattr(asr, "_whisper", lambda: Model())
+    thread = asr.warm_up()
+    thread.join(timeout=5)
+    assert loaded == [True]

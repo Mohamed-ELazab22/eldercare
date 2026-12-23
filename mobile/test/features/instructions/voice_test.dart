@@ -12,16 +12,22 @@ import '../../support/records_fixtures.dart' show items;
 /// Voice instructions on the doctor's side (FR-058–FR-064). The microphone is
 /// a fake recorder; the server is the scripted FakeBackend.
 class FakeRecorder implements VoiceRecorder {
-  FakeRecorder({this.permission = true});
+  FakeRecorder({this.permission = true, this.failStart = false});
   final bool permission;
+  final bool failStart;
   int starts = 0;
   bool cancelled = false;
+  bool disposed = false;
 
   @override
   Future<bool> hasPermission() async => permission;
 
   @override
-  Future<void> start() async => starts++;
+  Future<void> start() async {
+    if (disposed) throw StateError('disposed');
+    if (failStart) throw StateError('microphone busy');
+    starts++;
+  }
 
   @override
   Future<List<int>?> stop() async => [0, 0, 0, 24, 102, 116, 121, 112, 1, 2];
@@ -30,7 +36,7 @@ class FakeRecorder implements VoiceRecorder {
   Future<void> cancel() async => cancelled = true;
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => disposed = true;
 }
 
 const _content = {
@@ -151,7 +157,7 @@ Future<void> _openForm(
     backend: backend,
     storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
     languageStore: language,
-    overrides: [voiceRecorderProvider.overrideWithValue(recorder)],
+    overrides: [voiceRecorderFactoryProvider.overrideWithValue(() => recorder)],
   );
   await pushRoute(tester, '/doctor/patients/p1');
   await scrollTo(tester, find.byKey(const Key('section-instructions')));
@@ -262,6 +268,26 @@ void main() {
     expect(backend.calls('/patients/p1/instructions/voice'), isEmpty);
   });
 
+  testWidgets('the screen keeps its recorder while open and disposes it when '
+      'closed; a microphone error is shown', (tester) async {
+    final recorder = FakeRecorder(failStart: true);
+    final backend = _backend(states: [_voice('draft_ready')]);
+    await _openForm(tester, backend, recorder);
+    await scrollTo(tester, find.byKey(const Key('record-instruction')));
+    await tester.tap(find.byKey(const Key('record-instruction')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('voice-start')));
+    await tester.pumpAndSettle();
+    expect(recorder.disposed, isFalse);
+    expect(
+      find.text('Something went wrong. Try again.'),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(recorder.disposed, isTrue);
+  });
+
   testWidgets('after a failure the doctor can retry, or reject and write '
       'plain text instead', (tester) async {
     final backend =
@@ -336,7 +362,9 @@ void main() {
       tester,
       backend: backend,
       storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
-      overrides: [voiceRecorderProvider.overrideWithValue(FakeRecorder())],
+      overrides: [
+        voiceRecorderFactoryProvider.overrideWithValue(FakeRecorder.new),
+      ],
     );
     await pushRoute(tester, '/doctor/patients/p1');
     await scrollTo(tester, find.byKey(const Key('section-instructions')));
