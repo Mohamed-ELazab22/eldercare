@@ -54,30 +54,56 @@ def answering(body: dict, status: int = 200):
     return handler, seen
 
 
-# --- possible_interaction (the AI warning, FR-045a) -------------------------------------
+# --- possible_interactions (the AI warning, FR-045a) -------------------------------------
 
 
 def test_the_request_asks_the_right_model_for_json_and_sends_only_names():
-    handler, seen = answering(reply({"possible_interaction": True}))
+    handler, seen = answering(reply({"interacting": ["p1"]}))
 
-    assert adapter(handler).possible_interaction("Amiodarone", "Bisoprolol") is True
+    assert adapter(handler).possible_interactions([("Amiodarone", "Bisoprolol")]) == [True]
 
     [request] = seen
     assert request.url.path == f"/v1beta/models/{MODEL}:generateContent"
     assert request.headers["x-goog-api-key"] == KEY
     body = json.loads(request.content)
     assert body["generationConfig"]["responseMimeType"] == "application/json"
-    assert body["generationConfig"]["responseJsonSchema"]["required"] == ["possible_interaction"]
+    assert body["generationConfig"]["responseJsonSchema"]["required"] == ["interacting"]
     # Only the two medicine names, no patient data of any kind (rule 7).
     text = body["contents"][0]["parts"][0]["text"]
-    assert "Amiodarone" in text and "Bisoprolol" in text
+    assert "p1: Amiodarone + Bisoprolol" in text
     assert len(body["contents"]) == 1
 
 
-def test_a_no_answer_is_passed_through_as_false():
-    handler, _seen = answering(reply({"possible_interaction": False}))
+def test_all_pairs_of_one_check_go_in_a_single_request():
+    """A safety check with several uncovered pairs costs one call, not one per pair."""
+    handler, seen = answering(reply({"interacting": ["p3", "p1"]}))
+    pairs = [("Amiodarone", "Bisoprolol"), ("Warfarin", "Metformin"), ("Digoxin", "Verapamil")]
 
-    assert adapter(handler).possible_interaction("Amiodarone", "Bisoprolol") is False
+    assert adapter(handler).possible_interactions(pairs) == [True, False, True]
+
+    assert len(seen) == 1
+    text = json.loads(seen[0].content)["contents"][0]["parts"][0]["text"]
+    assert "p2: Warfarin + Metformin" in text and "p3: Digoxin + Verapamil" in text
+
+
+def test_an_empty_answer_means_nothing_is_suggested():
+    handler, seen = answering(reply({"interacting": []}))
+
+    assert adapter(handler).possible_interactions([("A", "B"), ("C", "D")]) == [False, False]
+    assert len(seen) == 1
+
+
+def test_an_id_that_was_not_asked_about_is_ignored():
+    handler, _seen = answering(reply({"interacting": ["p9", "p1"]}))
+
+    assert adapter(handler).possible_interactions([("A", "B")]) == [True]
+
+
+def test_no_pairs_asks_nothing():
+    handler, seen = answering(reply({"interacting": []}))
+
+    assert adapter(handler).possible_interactions([]) == []
+    assert seen == []
 
 
 @pytest.mark.parametrize(
@@ -88,15 +114,16 @@ def test_a_no_answer_is_passed_through_as_false():
         {"candidates": [{"content": {"parts": [{"text": "not json"}]}}]},
         {"candidates": [{"content": {"parts": [{"text": '"a string"'}]}}]},
         {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]},  # field missing
-        {"candidates": [{"content": {"parts": [{"text": '{"possible_interaction": "yes"}'}]}}]},
-        reply({"possible_interaction": True}, finish="MAX_TOKENS"),  # answer cut off
+        {"candidates": [{"content": {"parts": [{"text": '{"interacting": "p1"}'}]}}]},
+        {"candidates": [{"content": {"parts": [{"text": '{"interacting": [1]}'}]}}]},
+        reply({"interacting": ["p1"]}, finish="MAX_TOKENS"),  # answer cut off
     ],
 )
 def test_a_broken_answer_raises_llm_error(body):
     handler, _seen = answering(body)
 
     with pytest.raises(LlmError):
-        adapter(handler).possible_interaction("Amiodarone", "Bisoprolol")
+        adapter(handler).possible_interactions([("Amiodarone", "Bisoprolol")])
 
 
 def test_a_non_json_body_raises_llm_error():
@@ -104,7 +131,7 @@ def test_a_non_json_body_raises_llm_error():
         return httpx.Response(200, text="<html>gateway</html>")
 
     with pytest.raises(LlmError):
-        adapter(handler).possible_interaction("Amiodarone", "Bisoprolol")
+        adapter(handler).possible_interactions([("Amiodarone", "Bisoprolol")])
 
 
 # --- choose_products (AI name suggestions, FR-045) --------------------------------------
@@ -150,20 +177,20 @@ def test_a_timeout_is_retried_once_and_then_gives_llm_error():
         raise httpx.ReadTimeout("too slow", request=request)
 
     with pytest.raises(LlmError):
-        adapter(handler).possible_interaction("A", "B")
+        adapter(handler).possible_interactions([("A", "B")])
     assert len(tries) == 2
 
 
 def test_a_server_error_is_retried_and_a_good_second_answer_is_used():
     answers = [
         httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}}),
-        httpx.Response(200, json=reply({"possible_interaction": True})),
+        httpx.Response(200, json=reply({"interacting": ["p1"]})),
     ]
 
     def handler(request: httpx.Request) -> httpx.Response:
         return answers.pop(0)
 
-    assert adapter(handler).possible_interaction("A", "B") is True
+    assert adapter(handler).possible_interactions([("A", "B")]) == [True]
     assert answers == []
 
 
@@ -175,13 +202,13 @@ def test_a_client_error_is_not_retried():
         return httpx.Response(400, json={"error": {"status": "INVALID_ARGUMENT"}})
 
     with pytest.raises(LlmError) as error:
-        adapter(handler).possible_interaction("A", "B")
+        adapter(handler).possible_interactions([("A", "B")])
     assert len(tries) == 1
     assert KEY not in str(error.value)  # the key never appears in a message
 
 
 def test_the_model_id_is_the_configured_model():
-    handler, _seen = answering(reply({"possible_interaction": True}))
+    handler, _seen = answering(reply({"interacting": []}))
 
     assert adapter(handler).model_id == MODEL  # stored with every AI warning
     assert adapter(handler).enabled is True
@@ -236,7 +263,7 @@ def test_the_retry_waits_first(monkeypatch):
     monkeypatch.setattr("app.adapters.gemini.time.sleep", waited.append)
     answers = [
         httpx.Response(429, json={"error": {"status": "RESOURCE_EXHAUSTED"}}),
-        httpx.Response(200, json=reply({"possible_interaction": False})),
+        httpx.Response(200, json=reply({"interacting": []})),
     ]
 
     slow = GeminiLlm(
@@ -246,5 +273,5 @@ def test_the_retry_waits_first(monkeypatch):
         transport=httpx.MockTransport(lambda request: answers.pop(0)),
     )
 
-    assert slow.possible_interaction("A", "B") is False
+    assert slow.possible_interactions([("A", "B")]) == [False]
     assert waited == [2.5]

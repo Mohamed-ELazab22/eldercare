@@ -3,8 +3,13 @@
 One HTTP request per question, to the Gemini `generateContent` endpoint, asking for
 structured JSON output so the answer is a small object and never free text:
 
-- choose_products -> {"keys": ["c3", "c1"]}       (keys of offered candidates only)
-- possible_interaction -> {"possible_interaction": true}
+- choose_products -> {"keys": ["c3", "c1"]}          (keys of offered candidates only)
+- possible_interactions -> {"interacting": ["p2"]}   (ids of the asked pairs only)
+
+One safety check asks about all its uncovered pairs (at most 10) in a single request:
+the pairs are numbered p1, p2, ..., and the model answers with the ids it considers
+interacting. Ids it did not receive are ignored, and a pair the answer leaves out counts
+as "no interaction suggested", so a short or empty answer can never invent a warning.
 
 Rules this module follows:
 - **Only medicine names are sent.** No patient name, id, age, diagnosis or dosage ever
@@ -39,8 +44,8 @@ RETRY_STATUS = {408, 429, 500, 502, 503, 504}
 # The provider is asked to answer with JSON only; these schemas are what we accept back.
 INTERACTION_SCHEMA = {
     "type": "object",
-    "properties": {"possible_interaction": {"type": "boolean"}},
-    "required": ["possible_interaction"],
+    "properties": {"interacting": {"type": "array", "items": {"type": "string"}}},
+    "required": ["interacting"],
 }
 PRODUCT_SCHEMA = {
     "type": "object",
@@ -49,15 +54,15 @@ PRODUCT_SCHEMA = {
 }
 
 INTERACTION_PROMPT = (
-    "You are helping a doctor review a prescription. Two medicines are given by their "
-    "international non-proprietary names only.\n"
-    "Question: might taking both together cause a clinically relevant drug-drug "
-    "interaction?\n"
-    "Answer true only if you are aware of a described interaction between them. Answer "
-    "false if you are not aware of one, or if you are unsure.\n"
+    "You are helping a doctor review a prescription. Below are pairs of medicines, each "
+    "given by its international non-proprietary name only, with an id.\n"
+    "Question: for which pairs might taking both together cause a clinically relevant "
+    "drug-drug interaction?\n"
+    "Answer with the ids of those pairs only. Include an id only if you are aware of a "
+    "described interaction between that pair; leave it out if you are not aware of one, "
+    "or if you are unsure. Answer with an empty list if that is true of every pair.\n"
     "Answer with JSON only, no explanation.\n\n"
-    "Medicine A: {a}\n"
-    "Medicine B: {b}"
+    "Pairs:\n{pairs}"
 )
 PRODUCT_PROMPT = (
     "A doctor typed a medicine name into a search field. It may be misspelled, written "
@@ -100,14 +105,18 @@ class GeminiLlm:
         # The caller discards any key that is not one of the offered candidates.
         return keys
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
-        answer = self._ask(
-            INTERACTION_PROMPT.format(a=ingredient_a, b=ingredient_b), INTERACTION_SCHEMA
-        )
-        value = answer.get("possible_interaction")
-        if not isinstance(value, bool):
-            raise LlmError("The provider did not answer with possible_interaction.")
-        return value
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
+        if not pairs:
+            return []
+        ids = [f"p{n}" for n in range(1, len(pairs) + 1)]
+        listed = "\n".join(f"{i}: {a} + {b}" for i, (a, b) in zip(ids, pairs, strict=True))
+        answer = self._ask(INTERACTION_PROMPT.format(pairs=listed), INTERACTION_SCHEMA)
+        flagged = answer.get("interacting")
+        if not isinstance(flagged, list) or not all(isinstance(i, str) for i in flagged):
+            raise LlmError("The provider did not answer with a list of pair ids.")
+        # An id we did not ask about is ignored; a missing id means "none suggested".
+        chosen = set(flagged)
+        return [i in chosen for i in ids]
 
     # --- HTTP ---------------------------------------------------------------------
 

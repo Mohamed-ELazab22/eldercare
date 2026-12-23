@@ -3,7 +3,8 @@
 The rest of the app asks only two questions, and sends only medicine names, never
 patient data (rule 7):
 - choose_products: which of these candidate catalog products might the typed name mean?
-- possible_interaction: might these two generic ingredients interact?
+- possible_interactions: of these ingredient pairs, which might interact? One safety
+  check asks about all its uncovered pairs (at most 10) in a single call.
 
 Providers (setting LLM_PROVIDER):
 - "none" (default): no LLM; `enabled` is False and the AI steps are skipped.
@@ -23,7 +24,9 @@ from fastapi import Depends
 from app.core.config import get_settings
 
 # Changes whenever the questions sent to the provider change; stored with each AI warning.
-PROMPT_VERSION = "m5-1"
+# m5-2: the interaction question asks about a whole list of pairs in one call (was one
+# call per pair in m5-1).
+PROMPT_VERSION = "m5-2"
 
 
 class LlmError(Exception):
@@ -46,8 +49,9 @@ class LlmAdapter(Protocol):
     def choose_products(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
         """Keys of the candidates the typed name may mean, best first (may be empty)."""
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
-        """True if the model suggests a possible interaction between the two."""
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
+        """One answer per given pair, in the same order: True where the model suggests a
+        possible interaction. Asked once for the whole list."""
 
 
 class NoLlm:
@@ -59,7 +63,7 @@ class NoLlm:
     def choose_products(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
         raise LlmError("No LLM provider is configured.")
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
         raise LlmError("No LLM provider is configured.")
 
 
@@ -90,11 +94,11 @@ class FakeLlm:
         wanted = self.choices.get(typed_name.lower(), [])
         return [by_text.get(text.lower(), "c999") for text in wanted]
 
-    def possible_interaction(self, ingredient_a: str, ingredient_b: str) -> bool:
-        self.calls.append(("possible_interaction", ingredient_a, ingredient_b))
+    def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
+        self.calls.append(("possible_interactions", tuple(pairs)))
         if self.fail:
             raise LlmError("Fake failure.")
-        return frozenset((ingredient_a.lower(), ingredient_b.lower())) in self.interactions
+        return [frozenset((a.lower(), b.lower())) in self.interactions for a, b in pairs]
 
 
 @lru_cache
