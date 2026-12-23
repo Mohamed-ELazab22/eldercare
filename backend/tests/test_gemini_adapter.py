@@ -275,3 +275,50 @@ def test_the_retry_waits_first(monkeypatch):
 
     assert slow.possible_interactions([("A", "B")]) == [False]
     assert waited == [2.5]
+
+
+# --- structure_instruction (M7 voice instructions, FR-059) ---------------------------------
+
+
+def test_structure_instruction_sends_the_transcript_hints_and_schema():
+    answer = {
+        "goals": "",
+        "patient_instructions": "Concor 2.5 mg once daily",
+        "rehab_instructions": "",
+        "precautions": "",
+    }
+    handler, seen = answering(reply(answer))
+
+    got = adapter(handler).structure_instruction(
+        "[PATIENT] takes concor 2.5 daily", "patient", ["Concor (كونكور)"]
+    )
+
+    assert got == answer
+    [request] = seen
+    body = json.loads(request.content)
+    schema = body["generationConfig"]["responseJsonSchema"]
+    assert schema["required"] == [
+        "goals",
+        "patient_instructions",
+        "rehab_instructions",
+        "precautions",
+    ]
+    text = body["contents"][0]["parts"][0]["text"]
+    assert "[PATIENT] takes concor 2.5 daily" in text
+    assert "- Concor (كونكور)" in text
+    assert "Use only what the transcript says" in text
+    assert "addressed to the patient" in text
+
+
+def test_structure_instruction_without_hints_says_none():
+    handler, seen = answering(reply(dict.fromkeys(["goals"], "x")))
+    adapter(handler).structure_instruction("walk daily", "physiotherapist", [])
+    text = json.loads(seen[0].content)["contents"][0]["parts"][0]["text"]
+    assert "- (none)" in text
+    assert "addressed to the physiotherapist" in text
+
+
+def test_structure_instruction_errors_raise_llm_error():
+    handler, _ = answering({"error": "x"}, status=400)
+    with pytest.raises(LlmError):
+        adapter(handler).structure_instruction("walk daily", "patient", [])

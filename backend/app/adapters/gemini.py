@@ -36,7 +36,7 @@ from typing import Any
 import httpx2 as httpx
 from pydantic import SecretStr
 
-from app.adapters.llm import Candidate, LlmError
+from app.adapters.llm import INSTRUCTION_FIELDS, Candidate, LlmError
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}
@@ -52,6 +52,35 @@ PRODUCT_SCHEMA = {
     "properties": {"keys": {"type": "array", "items": {"type": "string"}}},
     "required": ["keys"],
 }
+
+INSTRUCTION_SCHEMA = {
+    "type": "object",
+    "properties": {name: {"type": "string"} for name in INSTRUCTION_FIELDS},
+    "required": list(INSTRUCTION_FIELDS),
+}
+# M7 (FR-059). The transcript never contains the patient's name: the caller replaces it
+# with [PATIENT] before asking. Only the transcript and catalog medicine names are sent.
+INSTRUCTION_PROMPT = (
+    "A doctor dictated an instruction, in Egyptian Arabic, English or both. Below is the "
+    "automatic transcript, which may contain recognition errors.\n"
+    "Put its content into four fields: goals, patient_instructions (what the patient "
+    "should do: medicines, doses, times, activity, diet), rehab_instructions (what the "
+    "physiotherapist should do), precautions (warnings, things to avoid, when to stop).\n"
+    "Rules:\n"
+    "- Use only what the transcript says. Never add advice, doses, medicines or warnings "
+    "that are not in it. Leave a field empty if the transcript says nothing for it.\n"
+    "- Keep every dose, number, time and frequency exactly as said.\n"
+    "- Write in the language the doctor used; fix obvious recognition errors only.\n"
+    "- Medicine names are often misheard: split into two words, a letter changed or "
+    "missing. If a word, or two neighbouring words, sound like one of the medicines "
+    "listed below, write that medicine's name exactly as listed, in the script the "
+    "doctor used (the English name for Latin script, the Arabic name for Arabic). Do "
+    "not add a listed medicine that the doctor did not say.\n"
+    "- This instruction is addressed to the {recipient}.\n"
+    "Answer with JSON only.\n\n"
+    "Medicines in our catalog that may be mentioned:\n{hints}\n\n"
+    "Transcript:\n{transcript}"
+)
 
 INTERACTION_PROMPT = (
     "You are helping a doctor review a prescription. Below are pairs of medicines, each "
@@ -89,6 +118,7 @@ class GeminiLlm:
     retry_delay_seconds: float = 1.0
     transport: httpx.BaseTransport | None = None
     enabled: bool = True
+    provider = "gemini"  # a class attribute, not a dataclass field
     _client: httpx.Client | None = field(default=None, init=False, repr=False)
 
     @property
@@ -118,6 +148,16 @@ class GeminiLlm:
         chosen = set(flagged)
         return [i in chosen for i in ids]
 
+    def structure_instruction(
+        self, transcript: str, recipient: str, medicine_hints: list[str]
+    ) -> dict:
+        prompt = INSTRUCTION_PROMPT.format(
+            recipient="patient" if recipient == "patient" else "physiotherapist",
+            hints="\n".join(f"- {h}" for h in medicine_hints) or "- (none)",
+            transcript=transcript,
+        )
+        return self._ask(prompt, INSTRUCTION_SCHEMA, timeout_seconds=30.0)
+
     # --- HTTP ---------------------------------------------------------------------
 
     def client(self) -> httpx.Client:
@@ -135,7 +175,9 @@ class GeminiLlm:
             )
         return self._client
 
-    def _ask(self, prompt: str, schema: dict[str, Any]) -> dict[str, Any]:
+    def _ask(
+        self, prompt: str, schema: dict[str, Any], timeout_seconds: float | None = None
+    ) -> dict[str, Any]:
         body = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
@@ -143,15 +185,17 @@ class GeminiLlm:
                 "responseJsonSchema": schema,
             },
         }
-        response = self._post(body)
+        response = self._post(body, timeout_seconds)
         return _parse(response)
 
-    def _post(self, body: dict[str, Any]) -> httpx.Response:
+    def _post(self, body: dict[str, Any], timeout_seconds: float | None = None) -> httpx.Response:
         url = f"/models/{self.model}:generateContent"
         last = ""
         for attempt in (1, 2):  # one retry
             try:
-                response = self.client().post(url, json=body)
+                response = self.client().post(
+                    url, json=body, timeout=timeout_seconds or self.timeout_seconds
+                )
             except httpx.HTTPError as error:  # timeout, connection problem
                 last = type(error).__name__
             else:

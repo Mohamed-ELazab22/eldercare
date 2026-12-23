@@ -150,6 +150,20 @@ Medication Safety Check (M5):
   `GEMINI_MODEL`, default `gemini-3.5-flash-lite`):
   `POST /api/v1/catalog/suggest` (doctors, 20 per minute) and the "AI warning, unverified" for
   uncovered pairs, which also needs `AI_WARNING_ENABLED=true`. Only medicine names are sent.
+- Voice instructions (M7) need `ASR_PROVIDER=whisper` (a Whisper model run on the backend's
+  CPU; install the optional packages with `pip install -e ".[voice]"`) and a real
+  `LLM_PROVIDER`; otherwise the upload answers 503 `voice_not_configured` and the doctor writes
+  plain text. `POST /api/v1/patients/{id}/instructions/voice` takes an M4A file (at most
+  5 minutes and 25 MB) and returns at once; the draft is made in the background (poll
+  `GET /api/v1/instructions/{id}/voice`). The LLM gets the transcript with the patient's name
+  replaced by `[PATIENT]` and catalog medicine names as spelling hints. Drafts stay visible to
+  the author only until `POST .../approve`; `.../reject`, `.../voice/retry`,
+  `.../voice/restructure` and `PUT .../draft` complete the flow. Audio is deleted 30 days after
+  approval or rejection (at each upload, or `python -m app.purge_voice_audio`).
+- `python -m app.eval_voice --out <folder>` (needs a real `LLM_PROVIDER` and the imported catalog)
+  runs the synthetic transcripts in `backend/tests/data/voice_faithfulness_cases.csv` through the
+  drafting steps and checks each draft for omitted doses or precautions, wrong fields, wrong or
+  added medicines and the patient's name; it writes `voice_report.md` and `voice_drafts.json`.
 - `python -m app.eval_safety --data <folder>` measures name matching (on
   `backend/tests/data/name_matching_testset.csv`), a local pair set and, with a provider, the
   AI-warning sample; it writes `eval_report.md` to that folder.

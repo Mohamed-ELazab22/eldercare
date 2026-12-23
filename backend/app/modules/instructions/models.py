@@ -4,7 +4,8 @@ An instruction is written by one doctor for one patient, addressed either to the
 or to the physiotherapist of one accepted referral. Its text lives in versions:
 
 - plain text (FR-057): version 1 is created approved, so it is delivered at once;
-- voice (M7 PR 3): versions start as unapproved drafts that only the doctor sees.
+- voice (FR-058–FR-064): the AI draft is an unapproved version that only the doctor
+  sees; approving it delivers it (it becomes the current version).
 
 An approved version is never changed or deleted (FR-062): editing a delivered
 instruction adds a new approved version, and `current_version_id` moves to it. A
@@ -37,6 +38,9 @@ from app.core.database import Base
 # The four fields of an instruction (FR-059). Plain text uses patient_instructions (to a
 # patient) or rehab_instructions (to a physiotherapist), but any field may be filled.
 CONTENT_FIELDS = ("goals", "patient_instructions", "rehab_instructions", "precautions")
+
+MAX_AUDIO_BYTES = 25 * 1024 * 1024  # FR-058
+MAX_AUDIO_SECONDS = 5 * 60  # FR-058
 
 
 class RecipientRole(StrEnum):
@@ -109,4 +113,86 @@ class InstructionVersion(Base):
     is_approved: Mapped[bool] = mapped_column(Boolean, server_default=false())
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _created_at()
+
+
+# --- Voice instructions (FR-058–FR-064) ----------------------------------------------
+
+
+class VoiceStatus(StrEnum):
+    """FR-060. The pipeline moves uploaded -> transcribing -> structuring -> draft_ready,
+    or to failed at any step (error_stage says which)."""
+
+    UPLOADED = "uploaded"
+    TRANSCRIBING = "transcribing"
+    STRUCTURING = "structuring"
+    DRAFT_READY = "draft_ready"
+    FAILED = "failed"
+
+
+class VoiceStage(StrEnum):
+    TRANSCRIPTION = "transcription"
+    STRUCTURING = "structuring"
+
+
+class VoiceRecording(Base):
+    """The doctor's recording for one voice instruction (one recording per instruction;
+    re-recording starts a new instruction). The audio file is in private storage until
+    30 days after the instruction is approved or rejected (NFR-011); then the file is
+    deleted, storage_key becomes null and audio_deleted_at is set."""
+
+    __tablename__ = "voice_recordings"
+    __table_args__ = (
+        CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
+        CheckConstraint(
+            "storage_key IS NOT NULL OR audio_deleted_at IS NOT NULL", name="audio_or_deleted"
+        ),
+        Index("ix_voice_recordings_finalized_at", "finalized_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    instruction_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("instructions.id"), unique=True)
+    storage_key: Mapped[str | None] = mapped_column(String(64))
+    mime_type: Mapped[str] = mapped_column(String(40))
+    duration_seconds: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20))
+    error_stage: Mapped[str | None] = mapped_column(String(20))
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    # When the instruction was approved or rejected: the 30-day audio clock starts here.
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    audio_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+    # Set by the service from clock.now() at every status change; a run that has not
+    # moved for 10 minutes is shown as interrupted (the server stopped mid-run).
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Transcript(Base):
+    """What the speech recognizer heard (raw_text) and the doctor's correction
+    (edited_text, FR-061). Kept after the audio is deleted."""
+
+    __tablename__ = "transcripts"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    recording_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("voice_recordings.id"), unique=True)
+    raw_text: Mapped[str] = mapped_column(String)
+    edited_text: Mapped[str | None] = mapped_column(String)
+    asr_provider: Mapped[str] = mapped_column(String(20))
+    asr_model: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class AiDraftRun(Base):
+    """One question to the LLM and its raw answer, valid or not (supports FR-065)."""
+
+    __tablename__ = "ai_draft_runs"
+    __table_args__ = (Index("ix_ai_draft_runs_recording_id", "recording_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    recording_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("voice_recordings.id"))
+    llm_provider: Mapped[str] = mapped_column(String(20))
+    llm_model: Mapped[str] = mapped_column(String(120))
+    prompt_version: Mapped[str] = mapped_column(String(20))
+    output: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    valid: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = _created_at()

@@ -1,4 +1,4 @@
-"""Request and response bodies for instructions (FR-057–FR-063)."""
+"""Request and response bodies for instructions (FR-057–FR-064)."""
 
 import uuid
 from typing import Annotated, Literal
@@ -76,6 +76,8 @@ class InstructionOut(BaseModel):
     origin: Literal["plain_text", "voice_ai"]
     status: Literal["draft", "approved", "rejected"]
     current: VersionOut | None
+    # The AI draft waiting for approval (author only; FR-063: never shown to recipients).
+    draft: VersionOut | None = None
     history: list[VersionOut] | None = None
     created_at: UtcDatetime
     updated_at: UtcDatetime
@@ -83,3 +85,39 @@ class InstructionOut(BaseModel):
 
 class InstructionList(BaseModel):
     items: list[InstructionOut]
+
+
+# --- voice (FR-058–FR-064) ------------------------------------------------------------
+
+TranscriptText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=10000),
+    AfterValidator(_no_nul),
+]
+
+
+class Restructure(StrictModel):
+    """The doctor's corrected transcript; the draft is made again from it (FR-061)."""
+
+    transcript: TranscriptText
+
+
+class VoiceOut(BaseModel):
+    """Processing state of a voice instruction, for its author only (FR-060, FR-064).
+
+    `status` is failed with error_code "interrupted" when a run stopped moving for 10
+    minutes (for example the server restarted mid-run); retry is then allowed.
+    `transcript` is the doctor's corrected text if there is one, else what was heard."""
+
+    instruction_id: uuid.UUID
+    status: Literal["uploaded", "transcribing", "structuring", "draft_ready", "failed"]
+    error_stage: Literal["transcription", "structuring"] | None
+    error_code: str | None
+    duration_seconds: int
+    transcript: str | None
+    raw_transcript: str | None
+    transcript_edited: bool
+    asr_model: str | None
+    audio_available: bool
+    created_at: UtcDatetime
+    updated_at: UtcDatetime

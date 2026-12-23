@@ -22,6 +22,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Voice instructions with a local Whisper model (ASR_PROVIDER=whisper). Large (PyTorch),
+# so not part of the default install; CI and tests use a fake speech adapter.
+voice = [
+    "torch>=2.5",
+    "transformers>=4.46",
+    "peft>=0.13",
+    "av>=13",
+    "numpy>=1.26",
+]
 dev = [
     "pytest>=9.2",
     "ruff>=0.17",

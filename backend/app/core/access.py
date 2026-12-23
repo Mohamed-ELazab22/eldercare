@@ -374,7 +374,7 @@ def require_referral(
 
 # --- instructions (M7; FR-057–FR-063; M7 record, decision 1) -------------------------------
 
-InstructionAction = Literal["read", "revise"]
+InstructionAction = Literal["read", "revise", "voice"]
 
 
 def require_instruction(
@@ -387,7 +387,8 @@ def require_instruction(
 ) -> Instruction:
     """Load one instruction and allow `action` on it, or raise 403 (audited).
 
-    - The author doctor reads and revises it while their care relationship with the
+    - The author doctor reads and revises it, and handles its voice recording ("voice":
+      status, transcript, draft, approve, reject), while their care relationship with the
       patient is active (an instruction is the doctor's own writing, so no consent scope
       is needed). Whether a revision is allowed now (e.g. the referral is still
       accepted) is the service's 409.
