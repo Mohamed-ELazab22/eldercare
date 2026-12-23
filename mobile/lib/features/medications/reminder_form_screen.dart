@@ -9,6 +9,9 @@ import '../../core/time/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart'
     show RecordFormState, optionalText, requiredText;
+import '../safety/medicine_search_screen.dart';
+import '../safety/safety_models.dart';
+import '../safety/safety_widgets.dart';
 import 'medication_widgets.dart';
 import 'medications_models.dart';
 import 'medications_repository.dart';
@@ -36,6 +39,10 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
   );
   late final _note = TextEditingController(text: widget.reminder?.dosageNote);
   late bool _shared = widget.reminder?.sharedWithDoctors ?? false;
+
+  /// The optional catalog link. It only matters to doctors' safety checks,
+  /// and only while the reminder is shared (M5 decision 10).
+  late CatalogItem? _product = widget.reminder?.product;
   Schedule? _schedule; // set on first build, once "today" is known
   bool _triedToSave = false;
   bool _deleting = false;
@@ -81,6 +88,7 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
     if (original == null) {
       return {
         'medication_name': name,
+        'catalog_product_id': ?_product?.id,
         'dosage_note': note,
         'schedule': _schedule!.toJson(),
         'shared_with_doctors': _shared,
@@ -88,6 +96,9 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
     }
     return {
       if (name != original.medicationName) 'medication_name': name,
+      // null removes the link.
+      if (_product?.id != original.product?.id)
+        'catalog_product_id': _product?.id,
       if (note != original.dosageNote) 'dosage_note': note,
       if (_scheduleChanged) 'schedule': _schedule!.toJson(),
       if (_shared != original.sharedWithDoctors) 'shared_with_doctors': _shared,
@@ -104,6 +115,35 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
       if (body.isNotEmpty) await repository.editReminder(original.id, body);
     }
   });
+
+  /// The search starts with the name already typed. An empty name is filled
+  /// in from the chosen medicine; a typed name is never replaced.
+  Future<void> _chooseProduct() async {
+    final choice = await Navigator.of(context).push<MedicineChoice>(
+      MaterialPageRoute(
+        builder: (_) => MedicineSearchScreen(initialQuery: _name.text.trim()),
+      ),
+    );
+    if (choice is! CatalogChoice || !mounted) return;
+    final item = choice.item;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _product = item;
+      if (_name.text.trim().isEmpty) {
+        _name.text = arabic
+            ? item.brandNameAr ?? item.displayName
+            : item.displayName;
+      }
+    });
+  }
+
+  /// An existing link was kept although the name was changed.
+  bool get _linkMayBeWrong {
+    final original = widget.reminder;
+    return original?.product != null &&
+        _product?.id == original!.product!.id &&
+        _name.text.trim() != original.medicationName;
+  }
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
@@ -190,6 +230,17 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
                 validator: (v) => requiredText(l10n, v, 200),
               ),
               const SizedBox(height: 16),
+              // Follows the name, for the "check the link" line.
+              ListenableBuilder(
+                listenable: _name,
+                builder: (_, _) => _ProductLink(
+                  product: _product,
+                  mayBeWrong: _linkMayBeWrong,
+                  onChoose: _chooseProduct,
+                  onRemove: () => setState(() => _product = null),
+                ),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 key: const Key('reminder-note'),
                 autovalidateMode: _fieldValidation,
@@ -238,6 +289,78 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Link to a medicine from the list (optional)".
+class _ProductLink extends StatelessWidget {
+  const _ProductLink({
+    required this.product,
+    required this.mayBeWrong,
+    required this.onChoose,
+    required this.onRemove,
+  });
+
+  final CatalogItem? product;
+  final bool mayBeWrong;
+  final VoidCallback onChoose;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final product = this.product;
+    return Card(
+      key: const Key('reminder-link'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.reminderLinkTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            IconLine(icon: Icons.info_outline, text: l10n.reminderLinkHint),
+            const SizedBox(height: 12),
+            if (product != null) ...[
+              ProductSummary(item: product),
+              if (mayBeWrong)
+                IconLine(
+                  key: const Key('link-may-be-wrong'),
+                  icon: Icons.warning_amber_outlined,
+                  color: AppColors.statusWarning,
+                  bold: true,
+                  text: l10n.reminderLinkCheckName,
+                ),
+              const SizedBox(height: 12),
+            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('choose-link'),
+                  onPressed: onChoose,
+                  icon: const Icon(Icons.search),
+                  label: Text(
+                    product == null ? l10n.chooseFromList : l10n.changeMedicine,
+                  ),
+                ),
+                if (product != null)
+                  TextButton.icon(
+                    key: const Key('remove-link'),
+                    onPressed: onRemove,
+                    icon: const Icon(Icons.link_off),
+                    label: Text(l10n.removeLink),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );

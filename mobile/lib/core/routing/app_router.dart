@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/about/about_screen.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
@@ -124,6 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ProfileScreen(),
         routes: [
           GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+          GoRoute(path: 'about', builder: (_, _) => const AboutScreen()),
           GoRoute(
             path: 'password',
             builder: (_, _) => const ChangePasswordScreen(),

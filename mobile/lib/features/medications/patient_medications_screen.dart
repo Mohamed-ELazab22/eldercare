@@ -11,6 +11,10 @@ import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart'
     show RecordFormState, optionalText, requiredText;
+import '../safety/medicine_search_screen.dart';
+import '../safety/safety_check_screen.dart';
+import '../safety/safety_models.dart';
+import '../safety/safety_widgets.dart';
 import 'adherence_view.dart';
 import 'medication_widgets.dart';
 import 'medications_models.dart';
@@ -70,6 +74,55 @@ class PatientMedicationsScreen extends ConsumerWidget {
     if (stopped == true) _reload(ref);
   }
 
+  /// Links a free-text medication to a product, once (M5 decision 9): choose
+  /// the product, then the same Safety Check panel. "Modify" or going back
+  /// from the panel returns to the search.
+  Future<void> _link(
+    BuildContext context,
+    WidgetRef ref,
+    DoctorMedication medication,
+  ) async {
+    final repository = ref.read(medicationsRepositoryProvider);
+    var query = medication.enteredName;
+    while (context.mounted) {
+      final choice = await Navigator.of(context).push<MedicineChoice>(
+        MaterialPageRoute(
+          builder: (_) => MedicineSearchScreen(
+            initialQuery: query,
+            offerAiSuggestions: true,
+          ),
+        ),
+      );
+      if (choice is! CatalogChoice || !context.mounted) return;
+      final outcome = await Navigator.of(context).push<SafetyOutcome>(
+        MaterialPageRoute(
+          builder: (_) => SafetyCheckScreen(
+            patientId: patientId,
+            medicine: choice,
+            linkMedicationId: medication.id,
+            onProceed: (check) => repository.linkProduct(
+              patientId,
+              medication.id,
+              productId: choice.item.id,
+              checkId: check.id,
+            ),
+          ),
+        ),
+      );
+      if (outcome == SafetyOutcome.cancelled || !context.mounted) return;
+      if (outcome == SafetyOutcome.saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).medicationLinked),
+          ),
+        );
+        _reload(ref);
+        return;
+      }
+      query = choice.item.displayName;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -111,11 +164,15 @@ class PatientMedicationsScreen extends ConsumerWidget {
                     MedicationCard(
                       key: Key('medication-${medication.id}'),
                       medication: medication,
+                      forDoctor: true,
                       trailing: medication.canChange(doctorId)
                           ? _OwnMedicationButtons(
                               medication: medication,
                               onEdit: () => _openForm(context, ref, medication),
                               onStop: () => _stop(context, ref, medication),
+                              onLink: medication.canLink(doctorId)
+                                  ? () => _link(context, ref, medication)
+                                  : null,
                             )
                           : null,
                     ),
@@ -203,11 +260,15 @@ class _OwnMedicationButtons extends StatelessWidget {
     required this.medication,
     required this.onEdit,
     required this.onStop,
+    this.onLink,
   });
 
   final DoctorMedication medication;
   final VoidCallback onEdit;
   final VoidCallback onStop;
+
+  /// Set only for a free-text medication, which can be linked once.
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +279,15 @@ class _OwnMedicationButtons extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
+          if (onLink != null) ...[
+            IconLine(icon: Icons.info_outline, text: l10n.linkToMedicineHint),
+            OutlinedButton.icon(
+              key: Key('link-medication-${medication.id}'),
+              onPressed: onLink,
+              icon: const Icon(Icons.link),
+              label: Text(l10n.linkToMedicine),
+            ),
+          ],
           OutlinedButton.icon(
             key: Key('edit-medication-${medication.id}'),
             onPressed: onEdit,
@@ -335,10 +405,15 @@ class _StopDialogState extends ConsumerState<_StopDialog> {
   }
 }
 
-/// Adds a medication for the patient, or edits the doctor's own one. The
-/// name is free text until the catalog arrives in M5, and it cannot be
-/// changed afterwards (a different medicine is a new prescription). A
-/// schedule change applies from now on.
+/// Adds a medication for the patient, or edits the doctor's own one.
+///
+/// A new medication: choose the medicine, fill in the form, then the Safety
+/// Check panel runs the check and saves when the doctor proceeds (FR-039).
+/// "Modify" there comes back to this form with everything still filled in.
+///
+/// The medicine cannot be changed afterwards (a different medicine is a new
+/// prescription), so an edit needs no check. A schedule change applies from
+/// now on.
 class DoctorMedicationForm extends ConsumerStatefulWidget {
   const DoctorMedicationForm({
     super.key,
@@ -358,11 +433,11 @@ class DoctorMedicationForm extends ConsumerStatefulWidget {
 
 class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
     with RecordFormState<DoctorMedicationForm> {
-  late final _name = TextEditingController();
   late final _dosage = TextEditingController(text: widget.medication?.dosage);
   late final _instructions = TextEditingController(
     text: widget.medication?.instructions,
   );
+  MedicineChoice? _medicine;
   Schedule? _schedule;
   bool _triedToSave = false;
 
@@ -376,7 +451,6 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
 
   @override
   void dispose() {
-    _name.dispose();
     _dosage.dispose();
     _instructions.dispose();
     super.dispose();
@@ -397,10 +471,24 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
 
   @override
   bool validateExtra() {
-    setState(() => _triedToSave = true);
-    return _scheduleProblem(AppLocalizations.of(context)) == null;
+    final l10n = AppLocalizations.of(context);
+    // The form checks only the fields near the screen (a list drops the
+    // others), so the texts are checked here too: no check is run for a
+    // medication the server would refuse.
+    final ok =
+        _scheduleProblem(l10n) == null &&
+        requiredText(l10n, _dosage.text, 200) == null &&
+        optionalText(l10n, _instructions.text, 1000) == null &&
+        (widget.medication != null || _medicine != null);
+    setState(() {
+      _triedToSave = true;
+      error = ok ? null : l10n.errorValidation;
+    });
+    return ok;
   }
 
+  /// The changed fields of an edit, or everything for a new medication
+  /// (the safety check id is added when it is saved).
   Map<String, dynamic> _body() {
     final dosage = _dosage.text.trim();
     final instructions = _instructions.text.trim().isEmpty
@@ -409,7 +497,10 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
     final original = widget.medication;
     if (original == null) {
       return {
-        'entered_name': _name.text.trim(),
+        ...switch (_medicine!) {
+          CatalogChoice(:final item) => {'catalog_product_id': item.id},
+          FreeTextChoice(:final name) => {'entered_name': name},
+        },
         'dosage': dosage,
         'instructions': instructions,
         'schedule': _schedule!.toJson(),
@@ -422,18 +513,61 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
     };
   }
 
-  void _save() => save(() async {
-    final repository = ref.read(medicationsRepositoryProvider);
-    final original = widget.medication;
-    if (original == null) {
-      await repository.addMedication(widget.patientId, _body());
-    } else {
-      final body = _body();
-      if (body.isNotEmpty) {
-        await repository.editMedication(widget.patientId, original.id, body);
-      }
-    }
+  void _saveEdit() => save(() async {
+    final body = _body();
+    if (body.isEmpty) return;
+    await ref
+        .read(medicationsRepositoryProvider)
+        .editMedication(widget.patientId, widget.medication!.id, body);
   });
+
+  Future<void> _chooseMedicine() async {
+    final choice = await Navigator.of(context).push<MedicineChoice>(
+      MaterialPageRoute(
+        builder: (_) => MedicineSearchScreen(
+          initialQuery: switch (_medicine) {
+            CatalogChoice(:final item) => item.displayName,
+            FreeTextChoice(:final name) => name,
+            null => '',
+          },
+          allowFreeText: true,
+          offerAiSuggestions: true,
+        ),
+      ),
+    );
+    if (choice != null && mounted) setState(() => _medicine = choice);
+  }
+
+  Future<void> _checkAndSave() async {
+    final fieldsOk = form.currentState!.validate();
+    if (!validateExtra() || !fieldsOk) return;
+    final body = _body();
+    final outcome = await Navigator.of(context).push<SafetyOutcome>(
+      MaterialPageRoute(
+        builder: (_) => SafetyCheckScreen(
+          patientId: widget.patientId,
+          medicine: _medicine!,
+          onProceed: (check) =>
+              ref.read(medicationsRepositoryProvider).addMedication(
+                widget.patientId,
+                {...body, 'safety_check_id': check.id},
+              ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (outcome) {
+      case SafetyOutcome.saved:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).saved)),
+        );
+        Navigator.of(context).pop(true);
+      case SafetyOutcome.cancelled:
+        Navigator.of(context).pop(false);
+      case SafetyOutcome.modified || null:
+        break; // stay on the form
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -456,16 +590,11 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
             padding: const EdgeInsets.all(24),
             children: [
               if (original == null) ...[
-                TextFormField(
-                  key: const Key('medication-name'),
-                  controller: _name,
-                  autovalidateMode: _fieldValidation,
-                  decoration: InputDecoration(
-                    labelText: l10n.fieldMedicationName,
-                  ),
-                  validator: (v) => requiredText(l10n, v, 200),
+                _MedicineField(
+                  medicine: _medicine,
+                  onChoose: _chooseMedicine,
+                  showError: _triedToSave && _medicine == null,
                 ),
-                IconLine(icon: Icons.info_outline, text: l10n.nameSavedAsTyped),
               ] else ...[
                 UserText(
                   original.enteredName,
@@ -501,9 +630,103 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
                 errorText: _triedToSave ? _scheduleProblem(l10n) : null,
                 onChanged: (s) => setState(() => _schedule = s),
               ),
-              ...saveButton(l10n, _save),
+              if (original != null)
+                ...saveButton(l10n, _saveEdit)
+              else ...[
+                const SizedBox(height: 24),
+                if (error != null) ...[
+                  ErrorMessage(error!),
+                  const SizedBox(height: 16),
+                ],
+                IconLine(
+                  icon: Icons.info_outline,
+                  text: l10n.safetyCheckBeforeSaving,
+                ),
+                const SizedBox(height: 12),
+                SubmitButton(
+                  key: const Key('run-safety-check'),
+                  label: l10n.runSafetyCheck,
+                  onPressed: _checkAndSave,
+                  height: 56,
+                ),
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The medicine of a new medication: a button to choose it, or the confirmed
+/// product or free text with "Change".
+class _MedicineField extends StatelessWidget {
+  const _MedicineField({
+    required this.medicine,
+    required this.onChoose,
+    required this.showError,
+  });
+
+  final MedicineChoice? medicine;
+  final VoidCallback onChoose;
+  final bool showError;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final medicine = this.medicine;
+    if (medicine == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 56,
+            child: OutlinedButton.icon(
+              key: const Key('choose-medicine'),
+              onPressed: onChoose,
+              icon: const Icon(Icons.search),
+              label: Text(l10n.chooseMedicineTitle),
+            ),
+          ),
+          if (showError) ...[
+            const SizedBox(height: 8),
+            ErrorMessage(l10n.errorChooseMedicine),
+          ],
+        ],
+      );
+    }
+    return Card(
+      key: const Key('chosen-medicine'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            switch (medicine) {
+              CatalogChoice(:final item) => ProductSummary(item: item),
+              FreeTextChoice(:final name) => UserText(
+                name,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            },
+            if (medicine is FreeTextChoice)
+              IconLine(
+                icon: Icons.warning_amber_outlined,
+                color: AppColors.statusWarning,
+                bold: true,
+                text: l10n.freeTextLabel,
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('change-medicine'),
+                onPressed: onChoose,
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(l10n.changeMedicine),
+              ),
+            ),
+          ],
         ),
       ),
     );

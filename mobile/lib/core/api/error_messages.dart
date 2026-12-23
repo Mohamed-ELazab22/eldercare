@@ -43,6 +43,13 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'already_answered' => l10n.errorAlreadyAnswered,
     'outside_answer_window' => l10n.errorOutsideAnswerWindow,
     'not_an_occurrence' || 'source_not_found' => l10n.errorDoseNotFound,
+    // M5: the catalog and the safety check.
+    'product_not_found' => l10n.errorProductNotFound,
+    'medication_already_linked' => l10n.errorMedicationAlreadyLinked,
+    'reason_required' => l10n.errorReasonRequired,
+    'safety_check_stale' ||
+    'safety_check_not_found' ||
+    'safety_check_decided' => l10n.errorSafetyCheckStale,
     _ => l10n.errorUnknown,
   };
 }

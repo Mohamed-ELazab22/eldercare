@@ -6,6 +6,7 @@ import '../../support/app_harness.dart';
 import '../../support/fake_backend.dart';
 import '../../support/medications_fixtures.dart';
 import '../../support/records_fixtures.dart' show items;
+import '../../support/safety_fixtures.dart';
 
 /// Friday 18 December 2026, 11:00 in Cairo.
 final _now = DateTime.utc(2026, 12, 18, 9);
@@ -328,5 +329,81 @@ void main() {
     await openForm(tester, RemindersBackend(), editId: 'r1');
 
     await expectAccessibleTapTargets(tester);
+  });
+
+  group('link to a medicine from the list', () {
+    Map<String, dynamic> lastBody(RemindersBackend reminders, String method) =>
+        reminders.backend.requests.lastWhere((r) => r.method == method).data
+            as Map<String, dynamic>;
+
+    RemindersBackend withCatalog({List<Map<String, dynamic>>? initial}) =>
+        RemindersBackend(initial: initial)
+          ..backend.on(
+            'GET',
+            '/catalog/search',
+            (_) => FakeResponse(200, {
+              'query': 'x',
+              'items': [matchJson(productJson(), confident: true)],
+            }),
+          );
+
+    Future<void> tapInForm(WidgetTester tester, String key) async {
+      await scrollTo(tester, find.byKey(Key(key)));
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is optional, explained, and sent when chosen', (tester) async {
+      final reminders = withCatalog();
+      await openForm(tester, reminders);
+      await scrollTo(tester, find.byKey(const Key('choose-link')));
+      expect(
+        find.textContaining('it is included when your doctors check'),
+        findsOneWidget,
+      );
+
+      await tapInForm(tester, 'choose-link');
+      await tester.enterText(
+        find.byKey(const Key('medicine-search')),
+        'cordarone',
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('use-free-text')), findsNothing);
+      await tester.tap(find.byKey(const Key('confirm-medicine')));
+      await tester.pumpAndSettle();
+
+      await addEightOClock(tester);
+      await save(tester);
+      final body = lastBody(reminders, 'POST');
+      expect(body['catalog_product_id'], 'cat-cordarone');
+      expect(body['medication_name'], 'Cordarone'); // the name was empty
+    });
+
+    testWidgets('removing it sends null and nothing else', (tester) async {
+      final reminders = withCatalog(
+        initial: [reminderJson(product: productJson())],
+      );
+      await openForm(tester, reminders, editId: 'r1');
+      await tapInForm(tester, 'remove-link');
+      await save(tester);
+
+      expect(lastBody(reminders, 'PATCH'), {'catalog_product_id': null});
+    });
+
+    testWidgets('a changed name asks to check the link', (tester) async {
+      await openForm(
+        tester,
+        withCatalog(initial: [reminderJson(product: productJson())]),
+        editId: 'r1',
+      );
+      expect(find.byKey(const Key('link-may-be-wrong')), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('reminder-name')), 'Aspirin');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('link-may-be-wrong')), findsOneWidget);
+    });
   });
 }

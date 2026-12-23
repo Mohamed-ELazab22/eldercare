@@ -47,7 +47,9 @@ class MedicationsRepository {
   Future<List<DoctorMedication>> medications(String patientId) =>
       _list('/patients/$patientId/medications', DoctorMedication.fromJson);
 
-  /// Doctors only. [body]: entered_name, dosage, instructions, schedule.
+  /// Doctors only. [body]: catalog_product_id or entered_name, dosage,
+  /// instructions, schedule, and safety_check_id (a check decided
+  /// "proceeded"). `safety_check_stale` (409): run the check again.
   Future<DoctorMedication> addMedication(
     String patientId,
     Map<String, dynamic> body,
@@ -79,6 +81,20 @@ class MedicationsRepository {
     'reason': reason,
   }, DoctorMedication.fromJson);
 
+  /// Links a free-text medication to a catalog product, once, by its
+  /// prescriber and with a check run for this medication.
+  Future<DoctorMedication> linkProduct(
+    String patientId,
+    String medicationId, {
+    required String productId,
+    required String checkId,
+  }) => _send(
+    'POST',
+    '/patients/$patientId/medications/$medicationId/link-product',
+    {'catalog_product_id': productId, 'safety_check_id': checkId},
+    DoctorMedication.fromJson,
+  );
+
   /// For a doctor: the reminders this patient shares (patient-reported,
   /// unverified).
   Future<List<PersonalReminder>> sharedReminders(String patientId) => _list(
@@ -91,7 +107,8 @@ class MedicationsRepository {
   Future<List<PersonalReminder>> myReminders() =>
       _list('/personal-reminders', PersonalReminder.fromJson);
 
-  /// [body]: medication_name, dosage_note, schedule, shared_with_doctors.
+  /// [body]: medication_name, catalog_product_id (optional link),
+  /// dosage_note, schedule, shared_with_doctors.
   Future<PersonalReminder> addReminder(Map<String, dynamic> body) =>
       _send('POST', '/personal-reminders', body, PersonalReminder.fromJson);
 
