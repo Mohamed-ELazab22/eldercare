@@ -39,7 +39,7 @@ class VoiceRecordScreen extends ConsumerStatefulWidget {
 enum _RecordPhase { idle, recording, recorded }
 
 class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
-  late final VoiceRecorder _recorder = ref.read(voiceRecorderProvider);
+  late final VoiceRecorder _recorder = ref.read(voiceRecorderFactoryProvider)();
   _RecordPhase _phase = _RecordPhase.idle;
   Timer? _ticker;
   int _seconds = 0;
@@ -51,16 +51,27 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    if (_phase == _RecordPhase.recording) _recorder.cancel();
+    final recorder = _recorder;
+    if (_phase == _RecordPhase.recording) {
+      recorder.cancel().whenComplete(recorder.dispose);
+    } else {
+      recorder.dispose();
+    }
     super.dispose();
   }
 
   Future<void> _start() async {
-    if (!await _recorder.hasPermission()) {
-      if (mounted) setState(() => _denied = true);
+    try {
+      if (!await _recorder.hasPermission()) {
+        if (mounted) setState(() => _denied = true);
+        return;
+      }
+      await _recorder.start();
+    } catch (e) {
+      // The microphone could not be opened (for example in use elsewhere).
+      if (mounted) setState(() => _error = e);
       return;
     }
-    await _recorder.start();
     if (!mounted) return;
     setState(() {
       _denied = false;

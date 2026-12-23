@@ -14,12 +14,15 @@ recording failed and the doctor can retry, re-record or write plain text (FR-064
 """
 
 import io
+import logging
 import threading
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Protocol
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 SAMPLE_RATE = 16_000
 MAX_SECONDS = 5 * 60  # FR-058
@@ -159,6 +162,25 @@ class WhisperAsr:
 def _whisper() -> AsrAdapter:
     settings = get_settings()
     return WhisperAsr(settings.asr_model, settings.asr_adapter)
+
+
+def warm_up() -> threading.Thread | None:
+    """With ASR_PROVIDER=whisper, load the model in a background thread at startup, so
+    the first recording does not wait for it (the first load imports PyTorch and reads
+    about 1 GB: minutes on a laptop). The server answers requests meanwhile; a failure
+    here is only logged, and the job tries again on first use."""
+    if get_settings().asr_provider != "whisper":
+        return None
+
+    def load() -> None:
+        try:
+            _whisper()._load()  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - logged; the job reports its own failure
+            logger.exception("speech model warm-up failed")
+
+    thread = threading.Thread(target=load, name="asr-warm-up", daemon=True)
+    thread.start()
+    return thread
 
 
 def get_asr() -> AsrAdapter:

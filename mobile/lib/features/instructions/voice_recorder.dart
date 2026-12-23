@@ -70,9 +70,8 @@ class DeviceVoiceRecorder implements VoiceRecorder {
   Future<void> dispose() => _recorder.dispose();
 }
 
-/// A new recorder for each recording screen; tests override it.
-final voiceRecorderProvider = Provider.autoDispose<VoiceRecorder>((ref) {
-  final recorder = DeviceVoiceRecorder();
-  ref.onDispose(recorder.dispose);
-  return recorder;
-});
+/// Makes the recorder of one recording screen; the screen owns it and
+/// disposes it when it closes. Tests override this with a fake recorder.
+final voiceRecorderFactoryProvider = Provider<VoiceRecorder Function()>(
+  (ref) => DeviceVoiceRecorder.new,
+);
