@@ -40,8 +40,13 @@ class Settings(BaseSettings):
     seed_demo_password: SecretStr | None = None
 
     # AI steps of the safety check (M5 point G). "none" switches them off; "fake" gives
-    # test answers and is refused in production. The real provider comes in M5 PR 3.
-    llm_provider: Literal["none", "fake"] = "none"
+    # test answers and is refused in production; "gemini" is the real provider (PR 3).
+    llm_provider: Literal["none", "fake", "gemini"] = "none"
+    # Google Gemini (LLM_PROVIDER=gemini). The key is personal and never committed; the
+    # model is recorded with every AI warning. Only medicine names are ever sent.
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = 10.0
     # The "AI warning, unverified" (FR-045a) stays off until the ADR-027 evaluation
     # meets its thresholds; it also needs a provider.
     ai_warning_enabled: bool = False
@@ -63,6 +68,13 @@ class Settings(BaseSettings):
         # The app must never show test answers as if they came from a real model.
         if self.environment == "production" and self.llm_provider == "fake":
             raise ValueError("LLM_PROVIDER=fake is for tests only, not production.")
+        return self
+
+    @model_validator(mode="after")
+    def _gemini_needs_a_key(self) -> "Settings":
+        # Fail at startup rather than at the first doctor's search.
+        if self.llm_provider == "gemini" and self.gemini_api_key is None:
+            raise ValueError("LLM_PROVIDER=gemini needs GEMINI_API_KEY.")
         return self
 
 

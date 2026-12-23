@@ -8,13 +8,14 @@ patient data (rule 7):
 Providers (setting LLM_PROVIDER):
 - "none" (default): no LLM; `enabled` is False and the AI steps are skipped.
 - "fake": deterministic answers for tests; refused when ENVIRONMENT=production.
-- a real provider (Gemini) is added in M5 PR 3, once the team has the key.
+- "gemini": Google Gemini (`adapters/gemini.py`), with GEMINI_API_KEY from `.env`.
 
 An adapter raises LlmError when the provider fails, times out or answers invalidly; the
 callers then show nothing from the LLM.
 """
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Annotated, Protocol
 
 from fastapi import Depends
@@ -96,11 +97,27 @@ class FakeLlm:
         return frozenset((ingredient_a.lower(), ingredient_b.lower())) in self.interactions
 
 
+@lru_cache
+def _gemini() -> LlmAdapter:
+    """Built once, so its HTTP connection is reused across requests."""
+    from app.adapters.gemini import GeminiLlm  # imported here: only this provider needs httpx
+
+    settings = get_settings()
+    assert settings.gemini_api_key is not None  # the settings validator requires it
+    return GeminiLlm(
+        api_key=settings.gemini_api_key,
+        model=settings.gemini_model,
+        timeout_seconds=settings.gemini_timeout_seconds,
+    )
+
+
 def get_llm() -> LlmAdapter:
     """FastAPI dependency: the configured provider. Tests override it."""
     provider = get_settings().llm_provider
     if provider == "fake":
         return FakeLlm()
+    if provider == "gemini":
+        return _gemini()
     return NoLlm()
 
 
