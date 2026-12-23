@@ -54,3 +54,18 @@ T52,Concor Amlo 5/5,negative,no_match,,,different product (Bisoprolol + Amlodipi
 T53,Diamicron MR 60,negative,no_match,,,gliclazide: not in the catalog and not in DDInter
 T54,zylorik 300,negative,no_match,,,ZYLORIC (allopurinol); must NOT become ZOCOR
 T55,فيتامين د,negative,no_match,,,vitamin D: not a demo product
+T56,كنكور 5,arabic_variant,product,EG-001,Bisoprolol,missing و (كونكور)
+T57,جلوكوفاچ 1000,arabic_variant,product,EG-019,Metformin,چ for ج (جلوكوفاج)
+T58,ماريفن 5,arabic_variant,product,EG-026,Warfarin,missing alef (ماريفان)
+T59,كوردرون,arabic_variant,product,EG-012,Amiodarone,missing alef (كوردارون)
+T60,بلافكس 75,arabic_variant,product,EG-029,Clopidogrel,missing ي (بلافيكس)
+T61,ليبىتور 20,arabic_variant,product,EG-016,Atorvastatin,ى for ي (ليبيتور)
+T62,اوميز كبسوله,arabic_variant,product,EG-040,Omeprazole,"alef without hamza, ه for ة (أوميز كبسولة)"
+T63,اليكويس 5,arabic_variant,product,EG-028,Apixaban,alef without hamza (إليكويس)
+T64,زارلتو 20,arabic_variant,product,EG-027,Rivaroxaban,missing ي (زاريلتو)
+T65,كرستور 10,arabic_variant,product,EG-017,Rosuvastatin,missing ي (كريستور)
+T66,سيليبريكس 200,arabic_variant,product,EG-036,Celecoxib,extra ي (سيليبركس)
+T67,ألدكتون 25,arabic_variant,product,EG-010,Spironolactone,missing alef (ألداكتون)
+T68,ناتريلكس,arabic_variant,product,EG-015,Indapamide,missing ي (ناتريليكس)
+T69,جاردينز 10,arabic_variant,product,EG-023,Empagliflozin,ز for س (جاردينس)
+T70,كونترلوك 40,arabic_variant,product,EG-039,Pantoprazole,missing و (كونترولوك)

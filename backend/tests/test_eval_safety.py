@@ -44,11 +44,11 @@ def brand_catalog(db_session, tmp_path):
 
 def test_brand_name_matching_meets_the_targets(brand_catalog):
     rows = [r for r in eval_safety.read_matching_set() if r["input_type"] != "generic"]
-    assert len(rows) == 52  # 46 brand inputs and 6 must-not-match inputs
+    assert len(rows) == 67  # 61 brand inputs (15 Arabic variants) and 6 must-not-match
 
     result = eval_safety.evaluate_matching(brand_catalog, rows)
 
-    assert result.positives == 46
+    assert result.positives == 61
     assert result.rate >= eval_safety.MATCHING_TARGET, result.misses
     assert result.confident_must_not_match == 0, result.misses
     assert result.passed
