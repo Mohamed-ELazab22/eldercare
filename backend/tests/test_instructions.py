@@ -81,7 +81,9 @@ def test_revision_replaces_for_the_recipient_and_keeps_history(world):
 
 
 def test_approved_versions_are_immutable_in_the_database(world, db_session):
-    version = db_session.scalar(sa.select(InstructionVersion).limit(1))
+    version = db_session.scalar(
+        sa.select(InstructionVersion).where(InstructionVersion.instruction_id == world.ip)
+    )
     with pytest.raises(DBAPIError, match="immutable"):
         db_session.execute(
             sa.update(InstructionVersion)
@@ -162,7 +164,7 @@ def test_writing_is_audited_without_content(world, db_session):
     from app.core import audit
 
     rows = db_session.scalars(
-        sa.select(audit.AuditLog).where(audit.AuditLog.resource_type == "instruction")
+        sa.select(audit.AuditLog).where(audit.AuditLog.resource_id.in_([world.ip, world.iph]))
     ).all()
     assert {r.action for r in rows} == {"instruction.delivered"}
     assert {r.details["recipient"] for r in rows} == {"patient", "physiotherapist"}

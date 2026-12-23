@@ -21,6 +21,7 @@ from app.core import audit
 from app.modules.instructions import voice
 from app.modules.instructions.models import (
     AiDraftRun,
+    Instruction,
     InstructionVersion,
     Transcript,
     VoiceRecording,
@@ -93,7 +94,15 @@ def env(app, client, create_user, create_doctor, make_relationship, db_session, 
     def recording(iid):
         return env.db.scalar(sa.select(VoiceRecording).where(VoiceRecording.instruction_id == iid))
 
-    env.record, env.recorded, env.state = record, recorded, state
+    def runs(iid):
+        return env.db.scalars(
+            sa.select(AiDraftRun)
+            .join(VoiceRecording, VoiceRecording.id == AiDraftRun.recording_id)
+            .where(VoiceRecording.instruction_id == iid)
+            .order_by(AiDraftRun.created_at)
+        ).all()
+
+    env.record, env.recorded, env.state, env.runs = record, recorded, state, runs
     env.instruction, env.recording = instruction, recording
     return env
 
@@ -286,7 +295,7 @@ def test_invalid_llm_answer_is_asked_once_more_then_fails(env):
         "structuring",
         "llm_invalid_output",
     )
-    runs = env.db.scalars(sa.select(AiDraftRun)).all()
+    runs = env.runs(iid)
     assert [r.valid for r in runs] == [False, False]
     assert {r.prompt_version for r in runs} == {"m7-2"}
 
@@ -301,7 +310,7 @@ def test_second_answer_is_used_when_the_first_is_invalid(env):
     env.llm.drafts = [{"wrong": "x"}, DRAFT]
     iid = env.recorded()
     assert env.state(iid)["status"] == "draft_ready"
-    runs = env.db.scalars(sa.select(AiDraftRun).order_by(AiDraftRun.created_at)).all()
+    runs = env.runs(iid)
     assert sorted(r.valid for r in runs) == [False, True]
 
 
@@ -348,14 +357,17 @@ def test_a_result_is_dropped_when_the_recording_changed_meanwhile(env):
 
     class SlowAsr(FakeAsr):
         def transcribe(self, audio):
-            rec = db.scalar(sa.select(VoiceRecording))
+            rec = db.scalar(
+                sa.select(VoiceRecording).order_by(VoiceRecording.created_at.desc()).limit(1)
+            )
             rec.updated_at = NOW + timedelta(seconds=1)  # what a retry would do
             db.commit()
             return super().transcribe(audio)
 
     env.asr = SlowAsr(text=SPOKEN)
     iid = env.recorded()
-    assert db.scalar(sa.select(Transcript)) is None
+    rec = env.recording(iid)
+    assert db.scalar(sa.select(Transcript).where(Transcript.recording_id == rec.id)) is None
     assert env.recording(iid).status == "transcribing"
 
 
@@ -364,7 +376,12 @@ def test_voice_is_refused_when_not_configured(env):
     response = env.record()
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "voice_not_configured"
-    assert env.db.scalar(sa.select(sa.func.count()).select_from(VoiceRecording)) == 0
+    mine = (
+        sa.select(sa.func.count())
+        .select_from(Instruction)
+        .where(Instruction.patient_id == env.patient.user.id, Instruction.origin == "voice_ai")
+    )
+    assert env.db.scalar(mine) == 0
 
 
 @pytest.mark.parametrize(
@@ -420,7 +437,7 @@ def test_voice_steps_are_audited_without_content(env):
     approve(env, iid)
     rows = env.db.scalars(
         sa.select(audit.AuditLog)
-        .where(audit.AuditLog.resource_type == "instruction")
+        .where(audit.AuditLog.resource_id == iid)
         .order_by(audit.AuditLog.created_at)
     ).all()
     assert [r.action for r in rows] == ["instruction.recorded", "instruction.delivered"]
