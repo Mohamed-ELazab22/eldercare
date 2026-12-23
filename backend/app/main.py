@@ -15,6 +15,11 @@ from app.modules.account.router import router as account_router
 from app.modules.auth.router import router as auth_router
 from app.modules.care.router import invitations_router, relationships_router
 from app.modules.health.router import router as health_router
+from app.modules.instructions.router import (
+    instructions_router,
+    patient_instructions_router,
+    referral_instructions_router,
+)
 from app.modules.medications.router import adherence_router, me_router, reminders_router
 from app.modules.medications.router import router as medications_router
 from app.modules.patients.router import router as patients_router
@@ -58,6 +63,9 @@ def create_app() -> FastAPI:
     api.include_router(checks_router)
     api.include_router(patient_referrals_router)
     api.include_router(referrals_router)
+    api.include_router(patient_instructions_router)
+    api.include_router(referral_instructions_router)
+    api.include_router(instructions_router)
     api.include_router(exercise_adherence_router)
     app.include_router(api)
     return app
