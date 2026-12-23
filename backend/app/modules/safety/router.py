@@ -7,24 +7,30 @@ a personal reminder, M5 decision 10) may search it. Physiotherapists have no use
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
+from app.adapters.llm import LlmAdapter, get_llm
 from app.core.access import patient_access, require_roles
 from app.core.database import get_db
+from app.core.rate_limit import suggest_limit
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.safety import catalog, checks
+from app.modules.safety import catalog, checks, suggest
 from app.modules.safety.schemas import (
+    CatalogItem,
     CatalogMatch,
     CatalogSearchResult,
+    CatalogSuggestResult,
     CheckCreate,
     CheckOut,
     DecisionCreate,
+    SuggestRequest,
 )
 
 Db = Annotated[Session, Depends(get_db)]
+Llm = Annotated[LlmAdapter, Depends(get_llm)]
 DoctorOrPatient = Annotated[User, Depends(require_roles(Role.DOCTOR, Role.PATIENT))]
 Doctor = Annotated[User, Depends(require_roles(Role.DOCTOR))]
 ReadMedications = Annotated[uuid.UUID, Depends(patient_access(Scope.MEDICATIONS, "read"))]
@@ -46,22 +52,38 @@ def search_catalog(
     return CatalogSearchResult(
         query=q,
         items=[
-            CatalogMatch(
-                id=m.product.id,
-                product_code=m.product.product_code,
-                kind=m.product.kind,
-                display_name=m.product.display_name,
-                brand_name_en=m.product.brand_name_en,
-                brand_name_ar=m.product.brand_name_ar,
-                strength=m.product.strength,
-                dosage_form=m.product.dosage_form,
-                ingredients=list(m.product.ingredients),
-                source_reference=m.product.source_reference,
-                score=m.score,
-                confident=m.confident,
-            )
+            CatalogMatch(**_item(m.product).model_dump(), score=m.score, confident=m.confident)
             for m in matches
         ],
+    )
+
+
+@catalog_router.post("/suggest")
+@suggest_limit
+def suggest_products(
+    request: Request, user: Doctor, body: SuggestRequest, db: Db, llm: Llm
+) -> CatalogSuggestResult:
+    """Ask the LLM which catalog products a typed name may mean, when search has no
+    confident match (FR-045). Only the typed name and catalog names are sent, never
+    patient data. Show the results labelled "AI suggestion"; the doctor confirms."""
+    chosen = suggest.suggest(catalog.load_index(db), llm, body.query)
+    return CatalogSuggestResult(
+        query=body.query, available=llm.enabled, items=[_item(p) for p in chosen]
+    )
+
+
+def _item(product: catalog.IndexedProduct) -> CatalogItem:
+    return CatalogItem(
+        id=product.id,
+        product_code=product.product_code,
+        kind=product.kind,
+        display_name=product.display_name,
+        brand_name_en=product.brand_name_en,
+        brand_name_ar=product.brand_name_ar,
+        strength=product.strength,
+        dosage_form=product.dosage_form,
+        ingredients=list(product.ingredients),
+        source_reference=product.source_reference,
     )
 
 

@@ -303,6 +303,7 @@ RESOURCE_MATRIX += [
 
 RESOURCE_MATRIX += [
     _row("GET", "/api/v1/catalog/search?q=synthetic", None, 401, 200, 200, 200, 200, 403),
+    _row("POST", "/api/v1/catalog/suggest", {"query": "synthetic"}, 401, 403, 200, 200, 403, 403),
     _row("POST", f"{P}/safety-checks", {"entered_name": "Synthetic"}, *CREATE_BY_DOCTOR),
     _row("GET", P + "/safety-checks/{pending_check_id}", None, *DOCTORS_OWN),
     _row(

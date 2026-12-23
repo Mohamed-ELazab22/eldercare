@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # eldercare/backend/app/core/config.py -> parents[3] is the repository root (eldercare/)
@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     # Only for the demo seed script (never used by the running API).
     seed_demo_password: SecretStr | None = None
 
+    # AI steps of the safety check (M5 point G). "none" switches them off; "fake" gives
+    # test answers and is refused in production. The real provider comes in M5 PR 3.
+    llm_provider: Literal["none", "fake"] = "none"
+    # The "AI warning, unverified" (FR-045a) stays off until the ADR-027 evaluation
+    # meets its thresholds; it also needs a provider.
+    ai_warning_enabled: bool = False
+
     @field_validator("storage_dir")
     @classmethod
     def _storage_is_private(cls, value: Path) -> Path:
@@ -50,6 +57,13 @@ class Settings(BaseSettings):
         if resolved.is_relative_to(REPO_ROOT):
             raise ValueError("STORAGE_DIR must be outside the repository.")
         return resolved
+
+    @model_validator(mode="after")
+    def _no_fake_ai_in_production(self) -> "Settings":
+        # The app must never show test answers as if they came from a real model.
+        if self.environment == "production" and self.llm_provider == "fake":
+            raise ValueError("LLM_PROVIDER=fake is for tests only, not production.")
+        return self
 
 
 @lru_cache

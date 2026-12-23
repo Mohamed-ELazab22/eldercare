@@ -19,6 +19,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every table)
+from app.adapters.llm import NoLlm, get_llm
 from app.adapters.storage import LocalStorage, get_storage
 from app.core import audit, security
 from app.core.database import get_db, get_engine
@@ -147,6 +148,8 @@ def app(db_session, storage):
     application = create_app()
     application.dependency_overrides[get_db] = lambda: db_session
     application.dependency_overrides[get_storage] = lambda: storage
+    # No test reaches a real AI provider; tests that need answers use FakeLlm.
+    application.dependency_overrides[get_llm] = NoLlm
     return application
 
 

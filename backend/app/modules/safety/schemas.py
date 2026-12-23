@@ -35,6 +35,23 @@ class CatalogSearchResult(BaseModel):
     items: list[CatalogMatch]
 
 
+class SuggestRequest(StrictModel):
+    query: str = Field(min_length=2, max_length=100, description="Typed medicine name")
+
+
+class CatalogSuggestResult(BaseModel):
+    """LLM name suggestions (FR-045). Show them in their own section labelled
+    "AI suggestion"; the doctor still confirms a product."""
+
+    query: str
+    available: bool = Field(description="False when no LLM provider is configured.")
+    label: Literal["AI suggestion"] = "AI suggestion"
+    items: list[CatalogItem] = Field(
+        description="Only catalog products; empty when search already has a confident match, "
+        "or the LLM chose none, failed or answered invalidly."
+    )
+
+
 # --- safety checks (FR-039–FR-044) ----------------------------------------------------
 
 DecisionReason = _text(500)

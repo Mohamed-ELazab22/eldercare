@@ -190,3 +190,25 @@ def search(index: tuple[IndexedProduct, ...], text: str) -> list[Match]:
             Match(product=product, score=round(min(score, 100.0), 1), confident=confident)
         )
     return matches
+
+
+def candidates(index: tuple[IndexedProduct, ...], text: str, limit: int) -> list[IndexedProduct]:
+    """What the LLM may choose from (FR-045, M5 PR 1 plan): every brand product, then the
+    generic entries closest to the typed name, up to `limit` products in all. Unlike
+    search(), weak scores are kept: the LLM is asked exactly when search found no good
+    match (for example an Arabic name for a generic)."""
+    query = normalize(text)
+    brands = sorted(
+        (p for p in index if p.kind == "brand"), key=lambda p: (p.display_name, p.product_code)
+    )[:limit]
+    room = limit - len(brands)
+    generics = []
+    if room > 0 and query.words:
+        queries = [query]
+        synonym = SYNONYMS.get(query.name)
+        if synonym:
+            queries.append(Normalized(words=tuple(synonym.split()), numbers=query.numbers))
+        scored = [(max(_score(q, p)[0] for q in queries), p) for p in index if p.kind == "generic"]
+        scored.sort(key=lambda item: (-item[0], item[1].display_name, item[1].product_code))
+        generics = [p for _score_value, p in scored[:room]]
+    return brands + generics
