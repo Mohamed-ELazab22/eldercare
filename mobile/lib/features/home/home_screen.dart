@@ -8,15 +8,18 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
+import '../dashboard/dashboard_sections.dart';
 import '../medications/reminder_setup.dart';
 import '../medications/today_section.dart';
+import '../notifications/notifications_screen.dart';
 import '../profile/profile_models.dart';
 import '../profile/profile_repository.dart';
 import '../profile/profile_widgets.dart';
 
 /// The home screen of each role. M2 adds the care team (patient) and the
-/// patient list (doctor); later milestones add today's occurrences (patient)
-/// and referrals (doctor, physiotherapist).
+/// patient list (doctor); later milestones add today's occurrences (patient),
+/// referrals (doctor, physiotherapist), and in M8 the notification bell and
+/// the professionals' dashboards.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.role});
   final UserRole role;
@@ -42,6 +45,8 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.homeTitle),
         actions: [
+          // M8: the notification center, for every role (FR-069, FR-070).
+          const NotificationBell(),
           TextButton.icon(
             key: const Key('open-profile'),
             style: TextButton.styleFrom(foregroundColor: AppColors.white),
@@ -96,19 +101,11 @@ class HomeScreen extends ConsumerWidget {
                   label: Text(l10n.adherenceTitle),
                 ),
               ),
-            ] else
-              EmptyState(
-                icon: switch (role) {
-                  UserRole.patient => Icons.medication_outlined,
-                  UserRole.doctor => Icons.groups_outlined,
-                  UserRole.physiotherapist => Icons.accessibility_new,
-                },
-                message: switch (role) {
-                  UserRole.patient => l10n.patientHomeEmpty,
-                  UserRole.doctor => l10n.doctorHomeEmpty,
-                  UserRole.physiotherapist => l10n.physiotherapistHomeEmpty,
-                },
-              ),
+            ],
+            // M8: what needs the professional's attention (FR-067, FR-068).
+            if (role == UserRole.doctor) const DoctorDashboardSection(),
+            if (role == UserRole.physiotherapist)
+              const PhysiotherapistDashboardSection(),
             if (role == UserRole.doctor) ...[
               const SizedBox(height: 24),
               SizedBox(
