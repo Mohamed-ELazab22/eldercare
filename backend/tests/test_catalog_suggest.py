@@ -128,12 +128,12 @@ def test_query_is_validated(client, doctor):
     assert ask(client, doctor, "a" * 101).status_code == 422
 
 
-def test_fake_provider_is_refused_in_production():
+def test_fake_provider_is_refused_in_production(tmp_path):
     base = {
         "_env_file": None,
         "database_url": "postgresql://x",
         "jwt_secret_key": "k" * 32,
-        "storage_dir": "C:/ElderCare-Test-Storage",
+        "storage_dir": tmp_path,  # absolute on every operating system
     }
     with pytest.raises(ValidationError, match="tests only"):
         Settings(**base, environment="production", llm_provider="fake")
