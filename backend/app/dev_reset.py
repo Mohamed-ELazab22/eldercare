@@ -41,6 +41,9 @@ from app.modules.records.models import MedicalDocument
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 TABLES = (
+    # M7
+    "instruction_versions",
+    "instructions",
     # M6 (children first; TRUNCATE of one statement handles the order anyway)
     "report_comments",
     "progress_report_versions",

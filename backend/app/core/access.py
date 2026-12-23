@@ -41,6 +41,7 @@ from app.modules.care.models import (
     ConsentRecord,
     RelationshipStatus,
 )
+from app.modules.instructions.models import Instruction, InstructionStatus, RecipientRole
 from app.modules.rehab.models import Referral, ReferralStatus
 
 Operation = Literal["read", "write"]
@@ -271,6 +272,8 @@ ReferralAction = Literal[
     "respond",  # physiotherapist: accept / reject
     "manage",  # physiotherapist: plan, exercises, reports
     "download",  # physiotherapist: a document shared through the referral
+    "instruct",  # referring doctor: write an instruction to the physiotherapist (M7)
+    "read_instructions",  # referring doctor or physiotherapist: instructions of the referral
 ]
 
 # Which view each read needs. Writes are decided by who the caller is (_ACTORS below);
@@ -282,6 +285,8 @@ _READ_NEEDS: dict[str, frozenset[ReferralView]] = {
         {ReferralView.FULL, ReferralView.PLAN_AND_REPORTS, ReferralView.REPORTS_ONLY}
     ),
     "download": frozenset({ReferralView.FULL}),
+    "instruct": frozenset({ReferralView.FULL}),
+    "read_instructions": frozenset({ReferralView.FULL, ReferralView.PLAN_AND_REPORTS}),
 }
 _ACTORS: dict[str, str] = {
     "consent": "patient",
@@ -291,6 +296,8 @@ _ACTORS: dict[str, str] = {
     "respond": "physiotherapist",
     "manage": "physiotherapist",
     "download": "physiotherapist",
+    "instruct": "referring_doctor",
+    "read_instructions": "professional",
 }
 
 
@@ -360,4 +367,77 @@ def require_referral(
         raise refuse("not_referring_doctor")
     if actor == "physiotherapist" and user.id != referral.physiotherapist_id:
         raise refuse("not_referral_physiotherapist")
+    if actor == "professional" and user.id not in (referral.doctor_id, referral.physiotherapist_id):
+        raise refuse("not_referral_professional")
     return referral, view
+
+
+# --- instructions (M7; FR-057–FR-063; M7 record, decision 1) -------------------------------
+
+InstructionAction = Literal["read", "revise"]
+
+
+def require_instruction(
+    db: Session,
+    user: User,
+    instruction_id: uuid.UUID,
+    action: InstructionAction,
+    request: Request | None = None,
+    lock: bool = False,
+) -> Instruction:
+    """Load one instruction and allow `action` on it, or raise 403 (audited).
+
+    - The author doctor reads and revises it while their care relationship with the
+      patient is active (an instruction is the doctor's own writing, so no consent scope
+      is needed). Whether a revision is allowed now (e.g. the referral is still
+      accepted) is the service's 409.
+    - The recipient reads the approved version only: the patient, for an instruction
+      addressed to them (also after the relationship ended: it was delivered); the
+      physiotherapist, for one addressed to them while the referral is accepted or
+      completed (FR-050). A draft or rejected instruction is never shown to a recipient
+      (FR-063).
+    Unknown ids and other people's instructions get the same 403.
+    """
+    query = select(Instruction).where(Instruction.id == instruction_id)
+    if lock:
+        query = query.with_for_update()
+    instruction = db.scalar(query)
+    details: dict[str, str] = {"operation": action}
+    if request is not None:
+        details.update(_route_details(request))
+
+    def refuse(reason: str) -> ApiError:
+        return deny(
+            user, reason, resource_type="instruction", resource_id=instruction_id, details=details
+        )
+
+    if instruction is None:
+        raise refuse("unknown_instruction")
+    if user.role == Role.DOCTOR:
+        if instruction.doctor_id != user.id:
+            raise refuse("not_instruction_author")
+        if active_relationship(db, instruction.patient_id, user.id) is None:
+            raise refuse("no_active_relationship")
+        return instruction
+    if action != "read":
+        raise refuse("not_instruction_author")
+    if instruction.status != InstructionStatus.APPROVED:
+        raise refuse("instruction_not_delivered")
+    if user.role == Role.PATIENT:
+        if (
+            instruction.recipient_role == RecipientRole.PATIENT
+            and instruction.patient_id == user.id
+        ):
+            return instruction
+        raise refuse("not_instruction_recipient")
+    referral = (
+        db.get(Referral, instruction.referral_id) if instruction.referral_id is not None else None
+    )
+    if (
+        referral is not None
+        and instruction.recipient_role == RecipientRole.PHYSIOTHERAPIST
+        and referral.physiotherapist_id == user.id
+        and referral_view(db, user, referral) in (ReferralView.FULL, ReferralView.PLAN_AND_REPORTS)
+    ):
+        return instruction
+    raise refuse("not_instruction_recipient")

@@ -70,7 +70,8 @@ ALLOWED_DETAIL_KEYS = frozenset(
         "plan_id",
         "exercise_id",
         "report_id",
-        "version",  # report version number
+        "version",  # report or instruction version number
+        "recipient",  # who an instruction is addressed to: patient or physiotherapist
         "documents",  # how many documents the patient shared with a referral
     }
 )
