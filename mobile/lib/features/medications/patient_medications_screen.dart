@@ -74,6 +74,55 @@ class PatientMedicationsScreen extends ConsumerWidget {
     if (stopped == true) _reload(ref);
   }
 
+  /// Links a free-text medication to a product, once (M5 decision 9): choose
+  /// the product, then the same Safety Check panel. "Modify" or going back
+  /// from the panel returns to the search.
+  Future<void> _link(
+    BuildContext context,
+    WidgetRef ref,
+    DoctorMedication medication,
+  ) async {
+    final repository = ref.read(medicationsRepositoryProvider);
+    var query = medication.enteredName;
+    while (context.mounted) {
+      final choice = await Navigator.of(context).push<MedicineChoice>(
+        MaterialPageRoute(
+          builder: (_) => MedicineSearchScreen(
+            initialQuery: query,
+            offerAiSuggestions: true,
+          ),
+        ),
+      );
+      if (choice is! CatalogChoice || !context.mounted) return;
+      final outcome = await Navigator.of(context).push<SafetyOutcome>(
+        MaterialPageRoute(
+          builder: (_) => SafetyCheckScreen(
+            patientId: patientId,
+            medicine: choice,
+            linkMedicationId: medication.id,
+            onProceed: (check) => repository.linkProduct(
+              patientId,
+              medication.id,
+              productId: choice.item.id,
+              checkId: check.id,
+            ),
+          ),
+        ),
+      );
+      if (outcome == SafetyOutcome.cancelled || !context.mounted) return;
+      if (outcome == SafetyOutcome.saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).medicationLinked),
+          ),
+        );
+        _reload(ref);
+        return;
+      }
+      query = choice.item.displayName;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -121,6 +170,9 @@ class PatientMedicationsScreen extends ConsumerWidget {
                               medication: medication,
                               onEdit: () => _openForm(context, ref, medication),
                               onStop: () => _stop(context, ref, medication),
+                              onLink: medication.canLink(doctorId)
+                                  ? () => _link(context, ref, medication)
+                                  : null,
                             )
                           : null,
                     ),
@@ -208,11 +260,15 @@ class _OwnMedicationButtons extends StatelessWidget {
     required this.medication,
     required this.onEdit,
     required this.onStop,
+    this.onLink,
   });
 
   final DoctorMedication medication;
   final VoidCallback onEdit;
   final VoidCallback onStop;
+
+  /// Set only for a free-text medication, which can be linked once.
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +279,15 @@ class _OwnMedicationButtons extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
+          if (onLink != null) ...[
+            IconLine(icon: Icons.info_outline, text: l10n.linkToMedicineHint),
+            OutlinedButton.icon(
+              key: Key('link-medication-${medication.id}'),
+              onPressed: onLink,
+              icon: const Icon(Icons.link),
+              label: Text(l10n.linkToMedicine),
+            ),
+          ],
           OutlinedButton.icon(
             key: Key('edit-medication-${medication.id}'),
             onPressed: onEdit,

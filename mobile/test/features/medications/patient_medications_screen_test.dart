@@ -541,6 +541,63 @@ void main() {
     expect(find.byKey(const Key('doctor-meds-section')), findsOneWidget);
   });
 
+  testWidgets('link: only on my free-text medication, with its own check', (
+    tester,
+  ) async {
+    final doctor = DoctorMedsBackend();
+    doctor.nextCheck = (id) => checkJson(id: id, gaps: [notCoveredJson()]);
+    doctor.decisionsOn('c1');
+    doctor.decisionsOn('c2');
+    doctor.backend
+      ..on(
+        'GET',
+        '/catalog/search',
+        (_) => FakeResponse(200, {
+          'query': 'x',
+          'items': [matchJson(productJson(), confident: true)],
+        }),
+      )
+      ..on('POST', '$_base/medications/m1/link-product', (_) {
+        doctor.meds[0] = medicationJson(
+          prescriberId: 'u1',
+          prescriberName: 'Dr. Mona Adel',
+          product: productJson(),
+        );
+        return FakeResponse(200, doctor.meds[0]);
+      });
+    await openMedications(tester, doctor);
+    expect(find.byKey(const Key('link-medication-m2')), findsNothing);
+
+    await tapKey(tester, 'link-medication-m1');
+    // The search starts with the typed name; free text makes no sense here.
+    expect(
+      doctor.backend.calls('/catalog/search').last.queryParameters['q'],
+      'Amlodipine 5 mg',
+    );
+    expect(find.byKey(const Key('use-free-text')), findsNothing);
+    await tester.tap(find.byKey(const Key('confirm-medicine')));
+    await tester.pumpAndSettle();
+
+    // Modify goes back to the search.
+    await tapKey(tester, 'decision-modify');
+    await tester.tap(find.byKey(const Key('confirm-medicine')));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'decision-proceed');
+
+    expect(doctor.checkRequests, [
+      for (var i = 0; i < 2; i++)
+        {'catalog_product_id': 'cat-cordarone', 'medication_id': 'm1'},
+    ]);
+    expect(
+      doctor.backend.calls('$_base/medications/m1/link-product').single.data,
+      {'catalog_product_id': 'cat-cordarone', 'safety_check_id': 'c2'},
+    );
+    expect(find.text('Medication linked'), findsOneWidget);
+    // Once only.
+    expect(find.byKey(const Key('edit-medication-m1')), findsOneWidget);
+    expect(find.byKey(const Key('link-medication-m1')), findsNothing);
+  });
+
   testWidgets('edit: the name is fixed; only the changed dosage is sent', (
     tester,
   ) async {
