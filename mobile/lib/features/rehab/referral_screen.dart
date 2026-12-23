@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_error.dart';
+import '../progress/progress_repository.dart';
+import '../progress/progress_screen.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/widgets/common.dart';
@@ -158,6 +160,27 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
           _Note(
             icon: Icons.check_circle_outline,
             text: l10n.referralCompletedNote,
+          ),
+        // M8: the physiotherapist's Patient progress (pain and events of
+        // this referral) while it is accepted.
+        if (isPhysio &&
+            r.view == ReferralView.full &&
+            r.status == ReferralStatus.accepted)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              key: const Key('open-progress'),
+              icon: const Icon(Icons.insights_outlined),
+              label: Text(l10n.progressTitle),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PatientProgressScreen(
+                    source: ReferralSource(r.id),
+                    patientName: r.patient?.fullName,
+                  ),
+                ),
+              ),
+            ),
           ),
         LabelledText(l10n.referralReason, r.reason),
         LabelledText(l10n.referralGoals, r.goals),

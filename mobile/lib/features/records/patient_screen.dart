@@ -13,6 +13,8 @@ import '../instructions/instructions_screens.dart';
 import '../rehab/rehab_screens.dart';
 import '../care/care_repository.dart';
 import '../care/care_widgets.dart' show ScopeChips;
+import '../progress/progress_repository.dart';
+import '../progress/progress_screen.dart';
 import 'record_widgets.dart';
 import 'records_screen.dart';
 
@@ -128,6 +130,24 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
                   rehabilitationShared: relationship.scopes.contains(
                     Scope.rehabilitation,
                   ),
+                ),
+              ),
+            ),
+          ),
+          // M8: weekly adherence, pain and events, each part within the
+          // scopes the patient shares (the backend leaves the others out).
+          SectionTile(
+            key: const Key('section-progress'),
+            icon: Icons.insights_outlined,
+            label: l10n.progressTitle,
+            shared:
+                relationship.scopes.contains(Scope.medications) ||
+                relationship.scopes.contains(Scope.rehabilitation),
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PatientProgressScreen(
+                  source: PatientSource(widget.patientId),
+                  patientName: relationship.counterpart.fullName,
                 ),
               ),
             ),
