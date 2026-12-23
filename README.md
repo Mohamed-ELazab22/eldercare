@@ -160,6 +160,10 @@ Medication Safety Check (M5):
   the author only until `POST .../approve`; `.../reject`, `.../voice/retry`,
   `.../voice/restructure` and `PUT .../draft` complete the flow. Audio is deleted 30 days after
   approval or rejection (at each upload, or `python -m app.purge_voice_audio`).
+- `python -m app.eval_voice --out <folder>` (needs a real `LLM_PROVIDER` and the imported catalog)
+  runs the synthetic transcripts in `backend/tests/data/voice_faithfulness_cases.csv` through the
+  drafting steps and checks each draft for omitted doses or precautions, wrong fields, wrong or
+  added medicines and the patient's name; it writes `voice_report.md` and `voice_drafts.json`.
 - `python -m app.eval_safety --data <folder>` measures name matching (on
   `backend/tests/data/name_matching_testset.csv`), a local pair set and, with a provider, the
   AI-warning sample; it writes `eval_report.md` to that folder.

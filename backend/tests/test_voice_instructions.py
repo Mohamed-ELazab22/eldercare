@@ -31,7 +31,9 @@ from tests.rehab_setup import NOW, build, set_clock
 
 # A few bytes that look like an M4A file (the "ftyp" box); FakeAsr never decodes them.
 M4A = b"\x00\x00\x00\x18ftypM4A \x00\x00\x00\x00M4A isom" + b"\x00" * 64
-SPOKEN = "المريض Patient Rehab ياخد كونكور اتنين ونص مللي مرة في اليوم بعد الفطار"
+# "كارديو براند" is the synthetic brand Cardiobrand (tests/fixtures), split in two words
+# as speech recognition often splits a medicine name.
+SPOKEN = "المريض Patient Rehab ياخد كارديو براند عشرين مللي مرة في اليوم بعد الفطار"
 DRAFT = {
     "goals": "",
     "patient_instructions": "كونكور ٢.٥ مللي مرة يوميًا بعد الفطار",
@@ -137,14 +139,14 @@ def test_recording_becomes_a_draft_only_the_doctor_sees(env):
     assert iid not in [i["id"] for i in items.json()["items"]]
 
 
-def test_the_llm_never_receives_the_patient_name_and_gets_catalog_hints(env):
+def test_the_llm_never_receives_the_patient_name_and_gets_catalog_hints(env, synthetic_catalog):
     env.recorded()
     [call] = [c for c in env.llm.calls if c[0] == "structure_instruction"]
     _, text, recipient, hints = call
     assert "Patient" not in text and "Rehab" not in text
     assert text.count("[PATIENT]") == 2
     assert recipient == "patient"
-    assert any(h.startswith("Concor") for h in hints)  # the M5 catalog matcher
+    assert "Cardiobrand (كارديوبراند)" in hints  # the M5 matcher, on the joined words
     assert env.asr.seen == [M4A]  # the audio went to the (local) speech adapter only
 
 
@@ -286,7 +288,7 @@ def test_invalid_llm_answer_is_asked_once_more_then_fails(env):
     )
     runs = env.db.scalars(sa.select(AiDraftRun)).all()
     assert [r.valid for r in runs] == [False, False]
-    assert {r.prompt_version for r in runs} == {"m7-1"}
+    assert {r.prompt_version for r in runs} == {"m7-2"}
 
     # Retrying re-runs only the structuring step.
     env.llm.drafts = [DRAFT]

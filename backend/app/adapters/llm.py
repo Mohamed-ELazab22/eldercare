@@ -31,7 +31,7 @@ from app.core.config import get_settings
 # call per pair in m5-1).
 PROMPT_VERSION = "m5-2"
 # The instruction-structuring question (M7); stored with every AI draft run.
-INSTRUCTION_PROMPT_VERSION = "m7-1"
+INSTRUCTION_PROMPT_VERSION = "m7-2"
 INSTRUCTION_FIELDS = ("goals", "patient_instructions", "rehab_instructions", "precautions")
 
 

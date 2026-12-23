@@ -1,0 +1,23 @@
+case_id,source_sentence,injected_error,recipient,patient_name,transcript,expected_drugs,expected_numbers,precaution_keyword
+C01,S001,drug name split into two words,patient,,اكتب له كون كور اتنين ونص مللي قرص مرة في اليوم بعد الفطار ولو حس بدوخة يوقفه ويكلمني,Concor,2.5~اتنين ونص,دوخ
+C02,S005,drug name split into two words,patient,,ضيف نور فاسك خمسة مللي مرة في اليوم بالليل لمدة أسبوع,Norvasc,5~خمس,
+C03,S013,"no hamza, ه for ة, spaced و",patient,,ضيف كابوتين خمسة و عشرين مللي تلات مرات في اليوم قبل الاكل بساعه لمده اسبوع,Capoten,25~خمسة و عشرين~خمسة وعشرين,
+C04,S101,misheard drug name,patient,,خلي المريض ياخد ماروان خمسة مللي مرة في اليوم ومياخدش أسبرين معاه,Marevan,5~خمس,أسبرين
+C05,S045,last letter dropped from drug name,patient,,ضيف كوردارو ميتين مللي مرة في اليوم بعد الأكل لحد ما نشوفك تاني,Cordarone,200~ميتين,
+C06,S073,"drug name split, ج heard as ش",patient,,ضيف جلوكو فاش ألف مللي مرتين في اليوم بعد الأكل لمدة أسبوعين,Glucophage,1000~ألف,
+C07,S097,"last letter dropped, ه for ة",patient,,لانتو عشرين وحده مرة في اليوم بالليل قبل النوم ولو السكر نزل عن سبعين ياكل حاجة مسكرة,Lantus SoloStar,20~عشرين,سبعين~70
+C08,S105,extra letter in drug name,patient,,خلي المريض ياخد زاريلتوا عشرين مللي مرة في اليوم مع العشا,Xarelto,20~عشرين,
+C09,S113,"drug name split, vowel lost",patient,,خلي المريض ياخد بلا فكس خمسة وسبعين مللي مرة في اليوم,Plavix,75~خمسة وسبعين,
+C10,S129,"no hamza, ه for ة",patient,,بانادول ادفانس خمسميه مللي كل تمن ساعات بعد الاكل ومايزدش عن أربع أقراص في اليوم,Panadol Advance,500~خمسميه~خمسمية,أربع~4
+C11,S133,"no hamza, ه for ة",patient,,اكتب له بروفين اربعميه مللي قرص تلات مرات في اليوم بعد الاكل وممنوع على معده فاضيه,Brufen,400~اربعميه~أربعمية,فاضي
+C12,S149,vowel lost in drug name,patient,,اكتب له نيكسيم أربعين مللي قرص مرة في اليوم قبل الفطار بنص ساعة,Nexium,40~أربعين,
+C13,S173,unit cut short,patient,,التروكسين خمسين ميكرو مرة في اليوم الصبح على الريق,Eltroxin,50~خمسين,
+C14,S081,drug name split into two words,patient,,ضيف جانو فيا مية مللي مرة في اليوم الصبح لمدة تلات شهور,Januvia,100~مية,
+C15,S061,drug name split into two words,patient,,ليبي تور أربعين مللي مرة في اليوم بالليل,Lipitor,40~أربعين,
+C16,S185,"two drugs, one split",patient,,اكتب له انتودين أربعين مللي ونور فاسك خمسة مللي,Antodine|Norvasc,40~أربعين|5~خمس,
+C17,S195,"two drugs, one split, follow-up added",patient,,اكتب له كليكسان أربعين مللي و ماري فان تلاتة مللي وتابع السيولة كل أسبوع,Clexane|Marevan,40~أربعين|3~تلات,
+C18,S009,hesitation fillers,patient,,اممم اكتب له يعني تريتاس خمسة مللي اه قرص مرة في اليوم الصبح,Tritace,5~خمس,
+C19,-,"physiotherapy instruction, no medicine",physiotherapist,,المريض يعمل تمارين تقوية للركبة عشر مرات تلات مجموعات كل يوم ويبعد عن السلالم أسبوعين,,10~عشر|3~تلات,سلالم~السلم
+C20,S157,patient name spoken,patient,محمد علي,المريض محمد علي ياخد أوميز عشرين مللي مرة في اليوم,Omez,20~عشرين,
+C21,S205,"a question, not an instruction",patient,,المريض بياخد ماريفان وبريمبران شوف في تداخل بينهم ولا لأ,,,
+C22,S145,precaution about driving,patient,,ترامال خمسين مللي عند اللزوم لما الوجع يزيد ومايسوقش بعدها,Tramal,50~خمسين,يسوق~سواق~القيادة

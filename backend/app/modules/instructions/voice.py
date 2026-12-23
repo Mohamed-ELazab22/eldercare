@@ -65,10 +65,15 @@ logger = logging.getLogger(__name__)
 AUDIO_RETENTION = timedelta(days=30)  # NFR-011
 STALE_AFTER = timedelta(minutes=10)
 IN_PROGRESS = (VoiceStatus.UPLOADED, VoiceStatus.TRANSCRIBING, VoiceStatus.STRUCTURING)
-# Medicine hints: transcript words of at least this many letters are looked up in the
-# catalog, and products scoring at least HINT_SCORE are offered to the LLM by name.
+# Medicine hints: transcript words of at least HINT_MIN_LETTERS letters, and pairs of
+# neighbouring words written together (speech recognition often splits a name: "كون كور"),
+# are looked up in the catalog. A product is offered to the LLM by name when it scores at
+# least HINT_SCORE, or at least HINT_LOW_SCORE while clearly ahead of the next product
+# (HINT_LEAD points): a misheard name such as "ماروان" for Marevan scores about 74.
 HINT_MIN_LETTERS = 4
-HINT_SCORE = 88
+HINT_SCORE = 85
+HINT_LOW_SCORE = 70
+HINT_LEAD = 15
 MAX_HINTS = 10
 MAX_HINT_WORDS = 80
 
@@ -210,19 +215,26 @@ def medicine_hints(db: Session, text: str) -> list[str]:
     a misheard medicine as it appears in our catalog. Uses the M5 matcher only; the
     LLM is told not to add a medicine the doctor did not mention."""
     index = catalog.load_index(db)
-    words: list[str] = []
-    for word in re.findall(r"\w+", text):
-        if len(word) >= HINT_MIN_LETTERS and not word.isdigit() and word not in words:
-            words.append(word)
+    words = [w for w in re.findall(r"\w+", text) if not w.isdigit()][:MAX_HINT_WORDS]
+    candidates: list[str] = []
+    for i, word in enumerate(words):
+        joined = word + words[i + 1] if i + 1 < len(words) else ""
+        for candidate in (word, joined):
+            if len(candidate) >= HINT_MIN_LETTERS and candidate not in candidates:
+                candidates.append(candidate)
     best: dict[str, float] = {}
-    for word in words[:MAX_HINT_WORDS]:
-        for match in catalog.search(index, word)[:1]:
-            if match.score >= HINT_SCORE:
-                product = match.product
-                name = product.display_name
-                if product.brand_name_ar:
-                    name = f"{name} ({product.brand_name_ar})"
-                best[name] = max(best.get(name, 0.0), match.score)
+    for candidate in candidates:
+        matches = catalog.search(index, candidate)[:2]
+        if not matches:
+            continue
+        top = matches[0]
+        lead = top.score - (matches[1].score if len(matches) > 1 else 0.0)
+        if top.score >= HINT_SCORE or (top.score >= HINT_LOW_SCORE and lead >= HINT_LEAD):
+            product = top.product
+            name = product.display_name
+            if product.brand_name_ar:
+                name = f"{name} ({product.brand_name_ar})"
+            best[name] = max(best.get(name, 0.0), top.score)
     ranked = sorted(best, key=lambda n: (-best[n], n))
     return ranked[:MAX_HINTS]
 
