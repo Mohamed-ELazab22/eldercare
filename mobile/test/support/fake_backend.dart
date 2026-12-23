@@ -142,6 +142,14 @@ class FakeDocumentFiles implements DocumentFiles {
   }
 
   @override
+  Future<String> saveAs(String id, String extension, Uint8List bytes) async {
+    _folder.createSync(recursive: true);
+    final file = File('${_folder.path}/$id.$extension')
+      ..writeAsBytesSync(bytes);
+    return file.path;
+  }
+
+  @override
   Future<bool> open(String path, String mimeType) async {
     opened.add((path: path, mimeType: mimeType));
     return viewerAvailable;

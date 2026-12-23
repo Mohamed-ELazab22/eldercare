@@ -131,6 +131,18 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            if (role == UserRole.physiotherapist) ...[
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('open-referrals'),
+                  onPressed: () => context.push('/physiotherapist/referrals'),
+                  icon: const Icon(Icons.assignment_outlined),
+                  label: Text(l10n.myReferralsTitle),
+                ),
+              ),
+            ],
             if (role == UserRole.patient) ...[
               const SizedBox(height: 24),
               // Patient primary actions are at least 56 dp high (UI/UX guide).
@@ -155,6 +167,19 @@ class HomeScreen extends ConsumerWidget {
                   icon: const Icon(Icons.medication_outlined),
                   label: Text(
                     l10n.myMedicationsTitle,
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('open-my-rehabilitation'),
+                  onPressed: () => context.push('/patient/rehabilitation'),
+                  icon: const Icon(Icons.accessibility_new),
+                  label: Text(
+                    l10n.myRehabilitation,
                     style: const TextStyle(fontSize: 18),
                   ),
                 ),

@@ -59,12 +59,14 @@ class DocumentFiles {
   }
 
   /// Saves a downloaded document in the private folder; returns its path.
-  Future<String> save(MedicalDocument document, Uint8List bytes) async {
+  Future<String> save(MedicalDocument document, Uint8List bytes) =>
+      saveAs(document.id, document.extension, bytes);
+
+  /// Saves downloaded bytes as `<id>.<extension>` in the private folder (M6:
+  /// a document shared through a referral); returns its path.
+  Future<String> saveAs(String id, String extension, Uint8List bytes) async {
     final dir = await folder();
-    final file = File(
-      '${dir.path}${Platform.pathSeparator}'
-      '${document.id}.${document.extension}',
-    );
+    final file = File('${dir.path}${Platform.pathSeparator}$id.$extension');
     await file.writeAsBytes(bytes, flush: true);
     return file.path;
   }

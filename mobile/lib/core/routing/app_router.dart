@@ -19,6 +19,7 @@ import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/records/patient_screen.dart';
 import '../../features/records/records_screen.dart';
+import '../../features/rehab/rehab_screens.dart';
 import '../auth/session.dart';
 
 /// Screens anyone can open without logging in.
@@ -87,6 +88,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'adherence',
                 builder: (_, _) => const MyAdherenceScreen(),
+              ),
+            // M6: rehabilitation for the patient, referrals for the
+            // physiotherapist.
+            if (role == UserRole.patient)
+              GoRoute(
+                path: 'rehabilitation',
+                builder: (_, _) => const MyRehabScreen(),
+              ),
+            if (role == UserRole.physiotherapist)
+              GoRoute(
+                path: 'referrals',
+                builder: (_, _) => const PhysioReferralsScreen(),
               ),
             if (role == UserRole.doctor)
               GoRoute(

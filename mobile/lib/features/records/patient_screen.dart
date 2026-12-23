@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../care/care_models.dart' show CareRelationship, Scope;
 import '../medications/patient_medications_screen.dart';
+import '../rehab/rehab_screens.dart';
 import '../care/care_repository.dart';
 import '../care/care_widgets.dart' show ScopeChips;
 import 'record_widgets.dart';
@@ -108,6 +109,23 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
                 builder: (_) => PatientMedicationsScreen(
                   patientId: widget.patientId,
                   doctorId: auth.user.id,
+                ),
+              ),
+            ),
+          ),
+          // M6: referrals to physiotherapists and their plans.
+          SectionTile(
+            key: const Key('section-rehabilitation'),
+            icon: Icons.accessibility_new,
+            label: l10n.sectionRehabilitation,
+            shared: relationship.scopes.contains(Scope.rehabilitation),
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PatientRehabScreen(
+                  patientId: widget.patientId,
+                  documentsShared: relationship.scopes.contains(
+                    Scope.documents,
+                  ),
                 ),
               ),
             ),

@@ -159,8 +159,12 @@
   "errorVitalOutOfRange": "Enter a value between {min} and {max}.",
   "@errorVitalOutOfRange": {
     "placeholders": {
-      "min": {"type": "String"},
-      "max": {"type": "String"}
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
     }
   },
   "errorVitalValueInvalid": "This value is not valid. Check it and try again.",
@@ -258,7 +262,9 @@
   "recordedByDoctor": "Added by {name} (doctor)",
   "@recordedByDoctor": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "edit": "Edit",
@@ -270,7 +276,9 @@
   "historySince": "Since {date}",
   "@historySince": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "fieldHistoryType": "Type",
@@ -282,7 +290,9 @@
   "diagnosedOn": "Diagnosed on {date}",
   "@diagnosedOn": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "fieldDiagnosis": "Diagnosis",
@@ -294,25 +304,31 @@
   "allergyReaction": "Reaction: {reaction}",
   "@allergyReaction": {
     "placeholders": {
-      "reaction": {"type": "String"}
+      "reaction": {
+        "type": "String"
+      }
     }
   },
   "allergySeverity": "Severity: {severity}",
   "@allergySeverity": {
     "placeholders": {
-      "severity": {"type": "String"}
+      "severity": {
+        "type": "String"
+      }
     }
   },
   "fieldAllergen": "Allergen",
   "fieldReaction": "Reaction",
   "fieldSeverity": "Severity",
   "severityMild": "Mild",
-  "severityModerate": "Moderate",
+  "severityModerate": "Severity: Moderate",
   "severitySevere": "Severe",
   "validationMaxLength": "Use at most {max} characters.",
   "@validationMaxLength": {
     "placeholders": {
-      "max": {"type": "int"}
+      "max": {
+        "type": "int"
+      }
     }
   },
   "sectionVitals": "Vital signs",
@@ -335,15 +351,23 @@
   "chartSummary": "Chart of {count} readings over the last {days} days. All values are listed below.",
   "@chartSummary": {
     "placeholders": {
-      "count": {"type": "int"},
-      "days": {"type": "int"}
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
     }
   },
   "moreReadings": "Showing the latest {shown} of {total} readings.",
   "@moreReadings": {
     "placeholders": {
-      "shown": {"type": "int"},
-      "total": {"type": "int"}
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "systolicLabel": "Systolic (upper number)",
@@ -367,7 +391,9 @@
   "deleteDocumentConfirm": "Delete \"{title}\"? The file is removed permanently.",
   "@deleteDocumentConfirm": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "documentDeleted": "Document deleted",
@@ -376,15 +402,21 @@
   "selectedFile": "Selected file: {name} ({size})",
   "@selectedFile": {
     "placeholders": {
-      "name": {"type": "String"},
-      "size": {"type": "String"}
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
     }
   },
   "uploadButton": "Upload",
   "uploadProgress": "Uploading… {percent}%",
   "@uploadProgress": {
     "placeholders": {
-      "percent": {"type": "int"}
+      "percent": {
+        "type": "int"
+      }
     }
   },
   "patientTitle": "Patient",
@@ -408,20 +440,26 @@
   "prescribedBy": "Prescribed by {name}",
   "@prescribedBy": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "medicationStoppedOn": "Stopped on {date}",
   "@medicationStoppedOn": {
     "placeholders": {
-      "date": {"type": "String"}
+      "date": {
+        "type": "String"
+      }
     }
   },
   "medicationCompleted": "Completed",
   "stopReasonLabel": "Reason: {reason}",
   "@stopReasonLabel": {
     "placeholders": {
-      "reason": {"type": "String"}
+      "reason": {
+        "type": "String"
+      }
     }
   },
   "scheduleAsNeeded": "As needed (no reminders)",
@@ -429,14 +467,20 @@
   "scheduleFrom": "From {start}",
   "@scheduleFrom": {
     "placeholders": {
-      "start": {"type": "String"}
+      "start": {
+        "type": "String"
+      }
     }
   },
   "scheduleFromTo": "{start} to {end}",
   "@scheduleFromTo": {
     "placeholders": {
-      "start": {"type": "String"},
-      "end": {"type": "String"}
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
     }
   },
   "sharedWithDoctors": "Shared with your doctors",
@@ -451,7 +495,9 @@
   "removeTime": "Remove {time}",
   "@removeTime": {
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "scheduleDaysLabel": "Days",
@@ -462,7 +508,9 @@
   "timesInProfileZone": "Times follow your profile time zone ({zone}).",
   "@timesInProfileZone": {
     "placeholders": {
-      "zone": {"type": "String"}
+      "zone": {
+        "type": "String"
+      }
     }
   },
   "noUpcomingReminders": "No reminders are coming with this schedule.",
@@ -486,7 +534,9 @@
   "statusTakenAt": "Taken at {time}",
   "@statusTakenAt": {
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "statusSkipped": "Marked as skipped",
@@ -504,7 +554,9 @@
   "answerNotSaved": "Not saved: {message}",
   "@answerNotSaved": {
     "placeholders": {
-      "message": {"type": "String"}
+      "message": {
+        "type": "String"
+      }
     }
   },
   "adherenceTitle": "Adherence history",
@@ -521,9 +573,15 @@
   "adherenceCountsLine": "Taken {taken} · Skipped {skipped} · Not recorded {notRecorded}",
   "@adherenceCountsLine": {
     "placeholders": {
-      "taken": {"type": "String"},
-      "skipped": {"type": "String"},
-      "notRecorded": {"type": "String"}
+      "taken": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      },
+      "notRecorded": {
+        "type": "String"
+      }
     }
   },
   "notificationTitle": "Time for your medication",
@@ -534,7 +592,9 @@
   "remindLaterSet": "We will remind you again at {time}.",
   "@remindLaterSet": {
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "notificationPermissionText": "ElderCare needs permission to show notifications so it can remind you at medication times.",
@@ -553,8 +613,12 @@
   "timezoneNotice": "Your phone's time zone ({phone}) is different from your profile ({profile}). Medication times follow your profile.",
   "@timezoneNotice": {
     "placeholders": {
-      "phone": {"type": "String"},
-      "profile": {"type": "String"}
+      "phone": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      }
     }
   },
   "sectionMedications": "Medications",
@@ -594,7 +658,9 @@
   "activeIngredients": "Active ingredients: {names}",
   "@activeIngredients": {
     "placeholders": {
-      "names": {"type": "String"}
+      "names": {
+        "type": "String"
+      }
     }
   },
   "aiSuggestionTitle": "AI suggestion",
@@ -605,7 +671,9 @@
   "freeTextWarningText": "{name} will not be linked to the medicine list, so its ingredients are not known and interactions cannot be checked. Review it manually.",
   "@freeTextWarningText": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "continueAsFreeText": "Continue as free text",
@@ -627,37 +695,46 @@
   "findingInteraction": "Drug interaction",
   "findingSameIngredient": "Same active ingredient",
   "severityMajor": "Severity: Major",
-  "severityModerate": "Severity: Moderate",
   "severityMinor": "Severity: Minor",
   "severityUnknown": "Severity not given by the source",
   "newMedicine": "New: {name}",
   "@newMedicine": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "existingMedicine": "Current: {name}",
   "@existingMedicine": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "sharedIngredient": "Ingredient in both: {name}",
   "@sharedIngredient": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "sourceDdinter": "Source: DDInter downloadable dataset. {version}",
   "@sourceDdinter": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "sourceCatalog": "Source: ElderCare medicine list. {version}",
   "@sourceCatalog": {
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "gapsTitle": "Review manually",
@@ -665,13 +742,17 @@
   "gapNotCovered": "The source does not cover this pair: {names}.",
   "@gapNotCovered": {
     "placeholders": {
-      "names": {"type": "String"}
+      "names": {
+        "type": "String"
+      }
     }
   },
   "gapNotInSource": "Not in the source: {names}.",
   "@gapNotInSource": {
     "placeholders": {
-      "names": {"type": "String"}
+      "names": {
+        "type": "String"
+      }
     }
   },
   "gapUnmappedProposed": "The new medicine is free text, so its ingredients are not known.",
@@ -681,8 +762,12 @@
   "aiWarningText": "An AI model suggests a possible interaction between {first} and {second}. This is not from the data source. Review manually.",
   "@aiWarningText": {
     "placeholders": {
-      "first": {"type": "String"},
-      "second": {"type": "String"}
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
     }
   },
   "comparedTitle": "Compared with",
@@ -702,7 +787,9 @@
   "linkedToMedicine": "Linked to: {name}",
   "@linkedToMedicine": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "reminderLinkTitle": "Link to a medicine from the list (optional)",
@@ -714,5 +801,181 @@
   "aboutPrototype": "ElderCare is an academic graduation project. It uses demonstration accounts and synthetic data only, and is not approved for real clinical use.",
   "aboutDataSources": "Data sources",
   "aboutDdinterTerms": "DDInter does not cover every medicine or every pair. An interaction that is not listed may still exist.",
-  "openLicences": "Licences"
+  "openLicences": "Licences",
+  "rehabTitle": "Rehabilitation",
+  "myRehabilitation": "My rehabilitation",
+  "myReferralsTitle": "My referrals",
+  "sectionRehabilitation": "Rehabilitation",
+  "rehabEmpty": "No referrals yet.",
+  "referralStatusAwaiting": "Waiting for the patient's consent",
+  "referralStatusPending": "Waiting for the physiotherapist",
+  "referralStatusAccepted": "Accepted",
+  "referralStatusRejected": "Rejected",
+  "referralStatusCancelled": "Ended",
+  "referralStatusCompleted": "Completed",
+  "referralReason": "Reason",
+  "referralGoals": "Goals",
+  "referralPrecautions": "Precautions",
+  "referralFrom": "Referred by {name}",
+  "@referralFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "referralTo": "Physiotherapist: {name}",
+  "@referralTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "referralPatient": "Patient: {name}",
+  "@referralPatient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "referralPatientAge": "Patient: {name}, {age} years",
+  "@referralPatientAge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "referralRejectedBecause": "Rejected: {reason}",
+  "@referralRejectedBecause": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "referralPreviewNote": "Limited preview. You will see the patient and the shared documents after you accept.",
+  "referralReportsOnlyNote": "This referral has ended. You can still read the reports you wrote.",
+  "referralCompletedNote": "This plan is completed. It can be read but not changed.",
+  "consentTitle": "Do you agree to this referral?",
+  "consentDocumentsHint": "These documents would be shared with the physiotherapist. Untick any you do not want to share.",
+  "consentButton": "I agree",
+  "declineButton": "Decline",
+  "endRehabButton": "End rehabilitation",
+  "endRehabConfirm": "The physiotherapist will lose access at once. This cannot be undone.",
+  "cancelReferralButton": "Cancel referral",
+  "acceptButton": "Accept",
+  "rejectButton": "Reject",
+  "rejectReasonLabel": "Reason for rejecting",
+  "newReferral": "New referral",
+  "choosePhysiotherapist": "Physiotherapist",
+  "proposeDocuments": "Documents to propose",
+  "sharedDocuments": "Shared documents",
+  "noSharedDocuments": "No documents shared.",
+  "sendReferral": "Send referral",
+  "planTitleLabel": "Plan title",
+  "createPlan": "Create plan",
+  "noPlanYet": "No plan yet.",
+  "exercisesTitle": "Exercises",
+  "addExercise": "Add exercise",
+  "editExercise": "Edit exercise",
+  "endExercise": "End exercise",
+  "exerciseName": "Exercise name",
+  "setsLabel": "Sets",
+  "repsLabel": "Repetitions",
+  "holdSecondsLabel": "Hold (seconds)",
+  "notesLabel": "Notes",
+  "exerciseDose": "{sets} sets × {reps}",
+  "@exerciseDose": {
+    "placeholders": {
+      "sets": {
+        "type": "int"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseHold": "hold {seconds} s",
+  "@exerciseHold": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseEnded": "Ended",
+  "completePlan": "Complete plan",
+  "completePlanConfirm": "Completing ends the referral and stops document sharing.",
+  "finalSummaryLabel": "Final report (optional)",
+  "todayExercises": "Today's exercises",
+  "noExercisesToday": "No exercises today.",
+  "exerciseDone": "Done",
+  "exerciseNotDone": "Not done",
+  "painLabel": "Pain: {value} of 10",
+  "@painLabel": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "painQuestion": "How much pain did you feel?",
+  "difficultyQuestion": "How hard was it?",
+  "difficultyEasy": "Easy",
+  "difficultyOk": "OK",
+  "difficultyHard": "Hard",
+  "ratingsOptional": "Both are optional.",
+  "occurrenceDone": "Done",
+  "occurrenceNotDone": "Not done",
+  "occurrenceDue": "Due",
+  "occurrenceNotRecorded": "Not recorded",
+  "answersTitle": "Answers, last 7 days",
+  "highPain": "High pain",
+  "answersCounts": "Done {done} · Not done {notDone} · Not recorded {notRecorded}",
+  "@answersCounts": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "notDone": {
+        "type": "int"
+      },
+      "notRecorded": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsTitle": "Reports",
+  "noReports": "No reports yet.",
+  "writeReport": "Write report",
+  "newVersion": "New version",
+  "reportSummary": "Summary",
+  "reportObservations": "Observations",
+  "reportVersions": "{count} versions",
+  "@reportVersions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finalReport": "Final report",
+  "progressNote": "Progress note",
+  "addComment": "Comment",
+  "commentLabel": "Your comment",
+  "errorInvalidTransition": "This referral has changed. Pull down to refresh.",
+  "errorReferralAlreadyOpen": "This patient already has an open referral to this physiotherapist.",
+  "errorPlanClosed": "This plan is closed and can no longer be changed.",
+  "errorExerciseEnded": "This exercise has ended.",
+  "errorPhysiotherapistNotAvailable": "Choose a physiotherapist from the directory.",
+  "errorDocumentNotShared": "This document is not shared with you.",
+  "docStatusProposed": "Proposed",
+  "docStatusActive": "Shared",
+  "docStatusRevoked": "No longer shared"
 }
