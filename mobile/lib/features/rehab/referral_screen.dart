@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../medications/medication_widgets.dart' show ScheduleText, SectionError;
 import '../records/document_files.dart';
+import '../instructions/instructions_screens.dart';
 import 'exercise_form_screen.dart';
 import 'rehab_models.dart';
 import 'rehab_repository.dart';
@@ -170,6 +171,14 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
         ..._actions(context, user, r),
         if (showPlan)
           _PlanSection(referral: r, role: role, busy: _busy, run: _run),
+        // M7: instructions between the referring doctor and the
+        // physiotherapist (FR-050); the patient's own are on their screen.
+        if (role != UserRole.patient &&
+            (r.view == ReferralView.full ||
+                r.view == ReferralView.planAndReports) &&
+            (r.status == ReferralStatus.accepted ||
+                r.status == ReferralStatus.completed))
+          ReferralInstructions(referral: r, user: user),
         if (r.view == ReferralView.reportsOnly || r.hasPlan)
           _ReportsSection(referral: r, user: user, busy: _busy, run: _run),
       ],

@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../care/care_models.dart' show CareRelationship, Scope;
 import '../medications/patient_medications_screen.dart';
+import '../instructions/instructions_screens.dart';
 import '../rehab/rehab_screens.dart';
 import '../care/care_repository.dart';
 import '../care/care_widgets.dart' show ScopeChips;
@@ -109,6 +110,24 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
                 builder: (_) => PatientMedicationsScreen(
                   patientId: widget.patientId,
                   doctorId: auth.user.id,
+                ),
+              ),
+            ),
+          ),
+          // M7: the doctor's own instructions; they need the relationship
+          // only, no consent scope.
+          SectionTile(
+            key: const Key('section-instructions'),
+            icon: Icons.description_outlined,
+            label: l10n.instructionsTitle,
+            shared: true,
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DoctorInstructionsScreen(
+                  patientId: widget.patientId,
+                  rehabilitationShared: relationship.scopes.contains(
+                    Scope.rehabilitation,
+                  ),
                 ),
               ),
             ),
