@@ -2,6 +2,9 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- The app talks to the ElderCare backend in every build type. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- M7 voice instructions: the doctor records an instruction (asked for only
+         when the doctor taps Record; the recording is uploaded, then deleted). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- The file viewer plugin (open_filex) asks for these, but the app only
          opens files from its own private folder and picks files with the
          system picker, so it needs none of them. Removed from the final app. -->

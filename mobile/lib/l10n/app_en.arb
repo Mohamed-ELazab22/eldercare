@@ -986,9 +986,21 @@
   "recipientPatient": "To the patient",
   "recipientPhysiotherapist": "To the physiotherapist",
   "instructionFrom": "From {name}",
-  "@instructionFrom": {"placeholders": {"name": {"type": "String"}}},
+  "@instructionFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "instructionVersion": "Version {number}",
-  "@instructionVersion": {"placeholders": {"number": {"type": "int"}}},
+  "@instructionVersion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "instructionStatusDraft": "Draft, not delivered",
   "instructionStatusRejected": "Rejected, not delivered",
   "instructionForPatient": "Instructions for the patient",
@@ -998,5 +1010,53 @@
   "instructionEmpty": "Write at least one field.",
   "noAcceptedReferral": "Instructions to a physiotherapist need an accepted referral.",
   "instructionReplacesNote": "Saving delivers a new version. It replaces the current one for the recipient; earlier versions stay in the history.",
-  "sendInstruction": "Send"
+  "sendInstruction": "Send",
+  "recordInstruction": "Record by voice",
+  "voiceTitle": "Voice instruction",
+  "voiceNoNameHint": "Do not say the patient's name. Say medicine names, doses and times clearly. Up to 5 minutes.",
+  "voiceStart": "Start recording",
+  "voiceStop": "Stop",
+  "voiceRecordAgain": "Record again",
+  "voiceSend": "Send for a draft",
+  "voiceRecording": "Recording… {time}",
+  "@voiceRecording": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceRecorded": "Recorded {time}",
+  "@voiceRecorded": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceMicDenied": "Microphone access was refused. Allow it in the phone settings, or write a plain-text instruction.",
+  "voiceStatusUploaded": "Uploaded. Waiting to start…",
+  "voiceStatusTranscribing": "Turning speech into text…",
+  "voiceStatusStructuring": "Preparing the draft…",
+  "voiceProcessingNote": "You can leave this screen; the draft is kept in the instruction list.",
+  "voiceAiDraftBanner": "AI DRAFT — not delivered. Check every field against the transcript before approving.",
+  "voiceTranscript": "Transcript",
+  "voiceTranscriptEdited": "Corrected by you",
+  "voiceRemakeDraft": "Make the draft again from this text",
+  "voiceSaveDraft": "Save draft",
+  "voiceApprove": "Approve and send",
+  "voiceReject": "Reject draft",
+  "voiceRejectConfirm": "Reject this draft? Nothing will be delivered.",
+  "voiceRetry": "Try again",
+  "voiceWritePlain": "Write plain text instead",
+  "voiceFailedSpeech": "The recording could not be turned into text.",
+  "voiceFailedNoSpeech": "No speech was heard in the recording.",
+  "voiceFailedDraft": "The draft could not be prepared.",
+  "voiceFailedDraftEmpty": "Nothing in the transcript fitted an instruction field.",
+  "voiceFailedInterrupted": "Processing stopped before it finished.",
+  "voiceOpenDraft": "Open draft",
+  "errorVoiceNotConfigured": "Voice instructions are not available on this server. Write a plain-text instruction.",
+  "errorVoiceProcessing": "The recording is still being processed. Try again in a moment.",
+  "errorAudioTooLong": "A recording may be at most 5 minutes long.",
+  "errorAudioDeleted": "The recording is no longer stored. Record again."
 }

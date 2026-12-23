@@ -12,6 +12,7 @@ import '../rehab/rehab_models.dart';
 import '../rehab/rehab_repository.dart';
 import 'instructions_models.dart';
 import 'instructions_repository.dart';
+import 'voice_screens.dart';
 
 /// One instruction: who it is from or to, its fields, and (for the author)
 /// the version number and an Edit button.
@@ -21,11 +22,15 @@ class InstructionCard extends StatelessWidget {
     required this.instruction,
     required this.forAuthor,
     this.onRevise,
+    this.onOpenDraft,
   });
 
   final Instruction instruction;
   final bool forAuthor;
   final VoidCallback? onRevise;
+
+  /// For the author: opens a voice draft that is not approved yet.
+  final VoidCallback? onOpenDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +80,16 @@ class InstructionCard extends StatelessWidget {
               field(l10n.instructionGoals, v.content.goals),
               field(l10n.instructionPrecautions, v.content.precautions),
             ],
+            if (onOpenDraft != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  key: Key('open-draft-${i.id}'),
+                  onPressed: onOpenDraft,
+                  icon: const Icon(Icons.smart_toy_outlined),
+                  label: Text(l10n.voiceOpenDraft),
+                ),
+              ),
             if (onRevise != null)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
@@ -100,12 +115,14 @@ class InstructionList extends StatelessWidget {
     required this.onRetry,
     required this.forAuthor,
     this.onRevise,
+    this.onOpenDraft,
   });
 
   final AsyncValue<List<Instruction>> instructions;
   final VoidCallback onRetry;
   final bool forAuthor;
   final void Function(Instruction)? onRevise;
+  final void Function(Instruction)? onOpenDraft;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +142,9 @@ class InstructionList extends StatelessWidget {
               forAuthor: forAuthor,
               onRevise: onRevise != null && i.isDelivered
                   ? () => onRevise!(i)
+                  : null,
+              onOpenDraft: onOpenDraft != null && i.isVoiceDraft
+                  ? () => onOpenDraft!(i)
                   : null,
             ),
         ],
@@ -203,6 +223,15 @@ class DoctorInstructionsScreen extends ConsumerWidget {
       if (saved == true) ref.invalidate(provider);
     }
 
+    Future<void> openDraft(Instruction i) async {
+      final outcome = await openVoiceDraft(context, i.id);
+      ref.invalidate(provider);
+      if (outcome == VoiceDraftOutcome.recordAgain ||
+          outcome == VoiceDraftOutcome.writePlain) {
+        await open();
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.instructionsTitle)),
       floatingActionButton: FloatingActionButton.extended(
@@ -222,6 +251,7 @@ class DoctorInstructionsScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(provider),
                 forAuthor: true,
                 onRevise: (i) => open(existing: i),
+                onOpenDraft: openDraft,
               ),
             ],
           ),
@@ -264,6 +294,16 @@ class ReferralInstructions extends ConsumerWidget {
       if (saved == true) ref.invalidate(provider);
     }
 
+    Future<void> openDraft(Instruction i) async {
+      final outcome = await openVoiceDraft(context, i.id);
+      ref.invalidate(provider);
+      if (canWrite &&
+          (outcome == VoiceDraftOutcome.recordAgain ||
+              outcome == VoiceDraftOutcome.writePlain)) {
+        await open();
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -279,6 +319,7 @@ class ReferralInstructions extends ConsumerWidget {
           onRetry: () => ref.invalidate(provider),
           forAuthor: isAuthorSide,
           onRevise: canWrite ? (i) => open(existing: i) : null,
+          onOpenDraft: isAuthorSide ? openDraft : null,
         ),
         if (canWrite)
           SizedBox(
@@ -385,6 +426,36 @@ class _InstructionFormScreenState extends ConsumerState<InstructionFormScreen> {
       if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Record instead of typing (FR-058): record, follow the draft, and come
+  /// back here only to record again or to write plain text.
+  Future<void> _recordVoice() async {
+    final toPhysio = _recipient == InstructionRecipient.physiotherapist;
+    if (toPhysio && _referralId == null) {
+      setState(() => _tried = true);
+      return;
+    }
+    final navigator = Navigator.of(context);
+    while (mounted) {
+      final id = await navigator.push<String>(
+        MaterialPageRoute(
+          builder: (_) => VoiceRecordScreen(
+            patientId: widget.patientId,
+            recipient: _recipient,
+            referralId: toPhysio ? _referralId : null,
+          ),
+        ),
+      );
+      if (id == null || !mounted) return;
+      final outcome = await openVoiceDraft(context, id);
+      if (!mounted) return;
+      if (outcome == VoiceDraftOutcome.recordAgain) continue;
+      if (outcome == VoiceDraftOutcome.writePlain) return;
+      // Approved, rejected, or left for later (the draft stays in the list).
+      navigator.pop(true);
+      return;
     }
   }
 
@@ -516,6 +587,18 @@ class _InstructionFormScreenState extends ConsumerState<InstructionFormScreen> {
               busy: _saving,
               onPressed: _save,
             ),
+            if (widget.existing == null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  key: const Key('record-instruction'),
+                  onPressed: _saving ? null : _recordVoice,
+                  icon: const Icon(Icons.mic_none),
+                  label: Text(l10n.recordInstruction),
+                ),
+              ),
+            ],
           ],
         ),
       ),

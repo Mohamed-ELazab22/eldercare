@@ -6,7 +6,7 @@ import '../../core/api/api_error.dart';
 import '../auth/auth_controller.dart';
 import 'instructions_models.dart';
 
-/// Instructions (FR-057, FR-062, FR-050). Every rule is checked by the
+/// Instructions (FR-050, FR-057–FR-064). Every rule is checked by the
 /// backend; the app only hides buttons that would be refused.
 class InstructionsRepository {
   InstructionsRepository(this._dio);
@@ -60,6 +60,85 @@ class InstructionsRepository {
         );
         return Instruction.fromJson(r.data!);
       });
+
+  // --- voice (FR-058–FR-064) ---------------------------------------------
+
+  /// Uploads an M4A recording; the draft is made in the background. Returns
+  /// the new (draft) instruction's id.
+  Future<String> uploadVoice(
+    String patientId, {
+    required InstructionRecipient recipient,
+    String? referralId,
+    required List<int> audio,
+    required int durationSeconds,
+  }) => callApi(() async {
+    final form = FormData.fromMap({
+      'recipient': recipient.name,
+      'referral_id': ?referralId,
+      'duration_seconds': '$durationSeconds',
+      'file': MultipartFile.fromBytes(
+        audio,
+        filename: 'instruction.m4a',
+        contentType: DioMediaType('audio', 'mp4'),
+      ),
+    });
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/patients/$patientId/instructions/voice',
+      data: form,
+    );
+    return (r.data!['instruction'] as Map<String, dynamic>)['id'] as String;
+  });
+
+  Future<VoiceState> voiceState(String id) => callApi(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/instructions/$id/voice');
+    return VoiceState.fromJson(r.data!);
+  });
+
+  Future<Instruction> get(String id) => callApi(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/instructions/$id');
+    return Instruction.fromJson(r.data!);
+  });
+
+  Future<VoiceState> retryVoice(String id) => callApi(() async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/instructions/$id/voice/retry',
+    );
+    return VoiceState.fromJson(r.data!);
+  });
+
+  /// Saves the corrected transcript and makes the draft again (FR-061).
+  Future<VoiceState> restructure(String id, String transcript) =>
+      callApi(() async {
+        final r = await _dio.post<Map<String, dynamic>>(
+          '/instructions/$id/voice/restructure',
+          data: {'transcript': transcript},
+        );
+        return VoiceState.fromJson(r.data!);
+      });
+
+  Future<Instruction> saveDraft(String id, InstructionContent content) =>
+      callApi(() async {
+        final r = await _dio.put<Map<String, dynamic>>(
+          '/instructions/$id/draft',
+          data: {'content': content.toJson()},
+        );
+        return Instruction.fromJson(r.data!);
+      });
+
+  /// Approves the draft with its final text: delivered to the recipient.
+  Future<Instruction> approve(String id, InstructionContent content) =>
+      callApi(() async {
+        final r = await _dio.post<Map<String, dynamic>>(
+          '/instructions/$id/approve',
+          data: {'content': content.toJson()},
+        );
+        return Instruction.fromJson(r.data!);
+      });
+
+  Future<Instruction> reject(String id) => callApi(() async {
+    final r = await _dio.post<Map<String, dynamic>>('/instructions/$id/reject');
+    return Instruction.fromJson(r.data!);
+  });
 }
 
 final instructionsRepositoryProvider = Provider<InstructionsRepository>(
