@@ -1236,5 +1236,111 @@
     }
   },
   "dashNoAnswerYet": "No answers yet",
-  "dashPhysioAllClear": "No plan needs attention right now."
+  "dashPhysioAllClear": "No plan needs attention right now.",
+  "progressTitle": "Patient progress",
+  "progressAdherenceTitle": "Medication adherence by week",
+  "progressAdherenceHint": "Bars show the share of answered doses that were taken. Doses not recorded are not counted.",
+  "progressAdherenceChart": "Chart of medication adherence over {weeks} weeks. The numbers are listed below.",
+  "@progressAdherenceChart": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "progressShowNumbers": "Show the numbers",
+  "progressWeekLine": "{range}: taken {taken}, skipped {skipped}, not recorded {notRecorded}",
+  "@progressWeekLine": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "taken": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "notRecorded": {
+        "type": "int"
+      }
+    }
+  },
+  "progressNoAnswers": "No answered doses in the last 8 weeks.",
+  "progressPainTitle": "Exercise pain over time",
+  "progressPainHint": "Pain from 0 to 10 reported after finished exercises. The dashed line marks 7 (high pain).",
+  "progressPainChart": "Chart of {count} pain ratings, {high} of them 7 or above.",
+  "@progressPainChart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "progressNoPain": "No pain ratings in the last 8 weeks.",
+  "progressNotShared": "The patient has not shared this with you.",
+  "progressTimelineTitle": "Timeline",
+  "progressNoEvents": "No events yet.",
+  "eventMedicationAdded": "Medication added: {name}",
+  "@eventMedicationAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventMedicationChanged": "Medication changed: {name}",
+  "@eventMedicationChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventMedicationStopped": "Medication stopped: {name}",
+  "@eventMedicationStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventReferralSent": "Referral sent to {name}",
+  "@eventReferralSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventReferralAccepted": "Referral accepted by {name}",
+  "@eventReferralAccepted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eventReferralCompleted": "Rehabilitation plan completed",
+  "eventReferralCancelled": "Referral cancelled",
+  "eventReferralRejected": "Referral declined",
+  "eventReportAdded": "New report: {type}",
+  "@eventReportAdded": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "eventBy": "By {name}",
+  "@eventBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
