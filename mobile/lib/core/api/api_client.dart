@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_interceptor.dart';
@@ -13,6 +17,24 @@ const apiBaseUrl = String.fromEnvironment(
   defaultValue: 'http://10.0.2.2:8000/api/v1',
 );
 
+/// The certificate (PEM, base64-encoded) of the demo network's own certificate
+/// authority, made by `python -m app.lan_cert` on the server laptop. The release
+/// build passes it with --dart-define=API_CA_CERT=...; empty means the phone's
+/// usual trusted authorities (development against http://10.0.2.2).
+const apiCaCert = String.fromEnvironment('API_CA_CERT');
+
+/// An HTTP adapter that trusts only the given authority, so the app accepts the
+/// laptop's HTTPS certificate and nothing else (not even public authorities).
+/// Returns null when no authority is given.
+HttpClientAdapter? trustedAuthorityAdapter(String caBase64) {
+  if (caBase64.isEmpty) return null;
+  final context = SecurityContext(withTrustedRoots: false)
+    ..setTrustedCertificatesBytes(base64Decode(caBase64));
+  return IOHttpClientAdapter(
+    createHttpClient: () => HttpClient(context: context),
+  );
+}
+
 /// Tests replace this with a fake server; null means real HTTP.
 final httpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
 
@@ -25,7 +47,8 @@ Dio _createDio(Ref ref) {
       responseType: ResponseType.json,
     ),
   );
-  final adapter = ref.watch(httpAdapterProvider);
+  final adapter =
+      ref.watch(httpAdapterProvider) ?? trustedAuthorityAdapter(apiCaCert);
   if (adapter != null) dio.httpClientAdapter = adapter;
   return dio;
 }
