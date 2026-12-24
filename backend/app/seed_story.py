@@ -1,0 +1,118 @@
+"""The whole demo story in one command (M9): every demo seed in order, then the M7 part.
+
+Run from backend/ with the virtual environment active, after the catalog imports (M5):
+
+    python -m app.seed_story
+
+The story (all synthetic):
+1. seed_demo: the demo users (patient1-3, doctor1-2, physio1-2), password from
+   SEED_DEMO_PASSWORD;
+2. seed_medications: patient1's and patient2's medicines, reminders and 10 days of answers
+   (doctor1 sees them after linking and getting `medications`);
+3. seed_records: 90 days of vital signs, history, a diagnosis, an allergy and a PDF for
+   patient1;
+4. seed_rehab: doctor2 linked with patient1 (`rehabilitation` only), a referral to physio1,
+   accepted, with a plan, a week of answers (two painful) and reports;
+5. here: one delivered plain-text instruction from doctor2 to patient1, so the patient's
+   "My instructions" and notification bell have something to show.
+
+Each step adds nothing if its data is already there, so running the command twice is
+safe. It refuses when ENVIRONMENT is production. To start again from the users:
+`python -m app.dev_reset --confirm-delete-demo-activity`, then this command.
+"""
+
+import sys
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.adapters.storage import get_storage
+from app.core import clock
+from app.core.config import get_settings
+from app.core.database import get_session_factory
+from app.modules.instructions.models import (
+    Instruction,
+    InstructionStatus,
+    InstructionVersion,
+    Origin,
+    RecipientRole,
+)
+from app.modules.notifications import service as notifications
+from app.seed_demo import _password_or_exit, seed
+from app.seed_medications import seed_medications
+from app.seed_records import PATIENT_EMAIL, SeedError, _user, seed_records
+from app.seed_rehab import DOCTOR2_EMAIL, seed_rehab
+
+INSTRUCTION = {
+    "goals": "Walk safely at home and keep blood sugar steady.",
+    "patient_instructions": "Take your medicines at the reminder times and answer each "
+    "reminder in the app. Walk for 10 minutes after lunch.",
+    "rehab_instructions": None,
+    "precautions": "Use the handrail on the stairs. Call the clinic if you feel dizzy.",
+}
+
+
+def seed_instruction(db: Session) -> bool:
+    """One delivered instruction from doctor2 to patient1 (needs seed_rehab's link).
+    Returns False when patient1 already has an instruction."""
+    patient = _user(db, PATIENT_EMAIL)
+    doctor = _user(db, DOCTOR2_EMAIL)
+    if db.scalar(select(Instruction.id).where(Instruction.patient_id == patient.id)):
+        return False
+    instruction = Instruction(
+        patient_id=patient.id,
+        doctor_id=doctor.id,
+        recipient_role=RecipientRole.PATIENT,
+        origin=Origin.PLAIN_TEXT,
+        status=InstructionStatus.DRAFT,
+    )
+    db.add(instruction)
+    db.flush()
+    version = InstructionVersion(
+        instruction_id=instruction.id,
+        version_number=1,
+        content=INSTRUCTION,
+        is_approved=True,
+        approved_at=clock.now(),
+        created_by_id=doctor.id,
+    )
+    db.add(version)
+    db.flush()
+    instruction.current_version_id = version.id
+    instruction.status = InstructionStatus.APPROVED
+    notifications.notify_instruction(db, instruction, updated=False)
+    db.commit()
+    return True
+
+
+def _report(step: str, added) -> None:
+    if added:
+        print(f"{step}: added")
+        if isinstance(added, dict):
+            for name, count in added.items():
+                print(f"  {count!s:>4} {name}")
+    else:
+        print(f"{step}: already there, nothing added")
+
+
+def main() -> None:
+    if get_settings().environment == "production":
+        sys.exit("Refusing to add the demo story: ENVIRONMENT is production.")
+    password = _password_or_exit()
+    with get_session_factory()() as db:
+        users = seed(db, password)
+        print("1. demo users:")
+        for email, status in users.items():
+            print(f"  {email:32} {status}")  # emails only; the password is never printed
+        try:
+            _report("2. medications", seed_medications(db))
+            _report("3. records", seed_records(db, get_storage()))
+            _report("4. rehabilitation", seed_rehab(db))
+            _report("5. instruction", seed_instruction(db))
+        except SeedError as error:
+            sys.exit(str(error))
+    print("Password: the value of SEED_DEMO_PASSWORD in .env")
+
+
+if __name__ == "__main__":
+    main()

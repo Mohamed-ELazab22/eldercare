@@ -144,6 +144,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the instructions screen in Arabic at 1.5x text has no '
+      'overflow', (tester) async {
+    final backend = _backend()
+      ..on(
+        'GET',
+        '/patients/u1/instructions',
+        (_) => FakeResponse(200, items([instructionJson()])),
+      );
+    await pumpApp(
+      tester,
+      backend: backend,
+      storage: MemoryTokenStorage(session('a', 'r')),
+      languageStore: MemoryLanguageStore('ar'),
+      textScale: 1.5,
+    );
+    await pushRoute(tester, '/patient/instructions');
+    expect(tester.takeException(), isNull);
+    await expectAccessibleTapTargets(tester);
+  });
+
   testWidgets('a doctor writes a plain-text instruction to the patient; an '
       'empty form is stopped in the app', (tester) async {
     final backend = _doctorBackend(['medical_records'])

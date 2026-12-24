@@ -192,6 +192,33 @@ two painful ones (pain 7 and 8) and some left unanswered. If doctor2 and patient
 linked, the existing link is used; the command stops if it lacks the rehabilitation scope. It adds
 nothing if patient1 already has a referral.
 
+`seed_story` prepares the whole demo story (M9) in one command, after `seed_demo` and the two
+imports: it runs `seed_medications`, `seed_records` and `seed_rehab`, then adds one approved
+instruction from doctor2 to patient1 with its notification. Each step adds nothing that is
+already there, so it is safe to run again. It refuses when `ENVIRONMENT=production`.
+
+```powershell
+python -m app.seed_story
+```
+
+Backup and restore (M9). `pg_dump` and `pg_restore` come with PostgreSQL; give their folder with
+`--pg-bin` when they are not on PATH.
+
+```powershell
+python -m app.backup_db backup --out D:\ElderCare-Backups --pg-bin "C:\Program Files\PostgreSQL\17\bin"
+python -m app.backup_db restore --from D:\ElderCare-Backups\eldercare-<date>-<time> --database eldercare_restore --files-to D:\ElderCare-Restore\storage --pg-bin "..." --confirm-restore
+```
+
+A backup is a folder with `database.dump` (the whole database), `files.zip` (everything under
+`STORAGE_DIR`) and `manifest.json` (row count of each table). `restore` loads the dump into an
+existing, empty database (created first by the PostgreSQL administrator, owned by `eldercare`),
+then checks every table against the manifest. It refuses the database in `DATABASE_URL` and any
+database that already has tables, and it unpacks files only into a folder that does not exist yet.
+After a real loss, restore into a new database, check it, then point `DATABASE_URL` and
+`STORAGE_DIR` at the restored copies. The database password is passed to the tools in
+`PGPASSWORD`, never on the command line, and is never printed. Backups hold synthetic patient data
+in this project; keep them out of the repository.
+
 Developer commands (from `backend/`, local development only):
 
 ```powershell

@@ -311,17 +311,17 @@ def empty_demo(db_session):
     After a live demo the local database also holds invitations and relationships of
     these users (M2), their medical records (M3), their medications (M4) and safety
     checks (M5), and after `seed_rehab` referrals, plans and reports (M6) and, later,
-    instructions (M7); they are removed first because they reference the users. Stored
-    files are not touched (rows only, rolled back).
+    instructions (M7) and notifications (M8); they are removed first because they
+    reference the users. Stored files are not touched (rows only, rolled back).
 
-    The M6 and M7 tables are emptied with one TRUNCATE (as dev_reset does), because the
+    The M6, M7 and M8 tables are emptied with one TRUNCATE (as dev_reset does), because the
     report tables refuse DELETE (append-only triggers). Inside the test transaction this
     is rolled back too."""
     db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_type == "exercise"))
     db_session.execute(
         text(
-            "TRUNCATE ai_draft_runs, transcripts, voice_recordings, instruction_versions, "
-            "instructions, report_comments, "
+            "TRUNCATE notifications, ai_draft_runs, transcripts, voice_recordings, "
+            "instruction_versions, instructions, report_comments, "
             "progress_report_versions, progress_reports, exercise_adherence_logs, "
             "exercise_versions, exercises, rehab_plans, referral_document_shares, referrals"
         )

@@ -151,12 +151,14 @@ Future<void> _openForm(
   FakeBackend backend,
   FakeRecorder recorder, {
   MemoryLanguageStore? language,
+  double textScale = 1.0,
 }) async {
   await pumpApp(
     tester,
     backend: backend,
     storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
     languageStore: language,
+    textScale: textScale,
     overrides: [voiceRecorderFactoryProvider.overrideWithValue(() => recorder)],
   );
   await pushRoute(tester, '/doctor/patients/p1');
@@ -403,6 +405,22 @@ void main() {
       TextDirection.rtl,
     );
     expect(find.textContaining('مسودة من الذكاء الاصطناعي'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Arabic draft screen at 1.5x text has no overflow', (
+    tester,
+  ) async {
+    final backend = _backend(states: [_voice('draft_ready')]);
+    await _openForm(
+      tester,
+      backend,
+      FakeRecorder(),
+      language: MemoryLanguageStore('ar'),
+      textScale: 1.5,
+    );
+    await _recordAndSendArabic(tester);
+    expect(find.byKey(const Key('ai-draft-banner')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -314,6 +314,34 @@ void main() {
       expect(find.byKey(const Key('exercise-done')), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('My rehabilitation in Arabic at 1.5x text has no overflow', (
+      tester,
+    ) async {
+      final backend = _backend()
+        ..on(
+          'GET',
+          '/patients/u1/referrals',
+          (_) => FakeResponse(200, items([referralJson()])),
+        )
+        ..on(
+          'GET',
+          '/referrals/ref1/plan/occurrences',
+          (_) => FakeResponse(200, occurrencesJson()),
+        );
+      await pumpApp(
+        tester,
+        backend: backend,
+        storage: MemoryTokenStorage(session('a', 'r')),
+        languageStore: MemoryLanguageStore('ar'),
+        textScale: 1.5,
+      );
+      await pushRoute(tester, '/patient/rehabilitation');
+      await tester.tap(find.byKey(const Key('exercise-done')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await expectAccessibleTapTargets(tester);
+    });
   });
 
   group('physiotherapist', () {
@@ -321,6 +349,7 @@ void main() {
       WidgetTester tester,
       Map<String, dynamic> referral, {
       FakeDocumentFiles? files,
+      double textScale = 1.0,
     }) async {
       final backend = _backend()
         ..on('GET', '/referrals', (_) => FakeResponse(200, items([referral])))
@@ -348,6 +377,7 @@ void main() {
         storage: MemoryTokenStorage(
           session('a', 'r', role: UserRole.physiotherapist),
         ),
+        textScale: textScale,
       );
       await tester.tap(find.byKey(const Key('open-referrals')));
       await tester.pumpAndSettle();
@@ -429,6 +459,14 @@ void main() {
 
       await scrollTo(tester, find.byKey(const Key('high-pain')));
       expect(find.text('Answers, last 7 days'), findsOneWidget);
+    });
+
+    testWidgets('the accepted referral at 1.5x text has no overflow', (
+      tester,
+    ) async {
+      await openAs(tester, referralJson(), textScale: 1.5);
+      await scrollTo(tester, find.byKey(const Key('high-pain')));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('adds an exercise with sets, reps and a schedule', (

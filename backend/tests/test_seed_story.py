@@ -1,0 +1,50 @@
+"""python -m app.seed_story: the whole demo story in one command (M9)."""
+
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy import select
+
+from app import seed_demo, seed_rehab, seed_story
+from app.core import clock
+from app.modules.instructions.models import Instruction
+from app.modules.notifications.models import Notification
+from app.seed_records import PATIENT_EMAIL, SeedError
+from tests.test_seed_rehab import PASSWORD, _id
+
+MOMENT = datetime(2027, 3, 10, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def demo(empty_demo, monkeypatch):
+    monkeypatch.setattr(clock, "now", lambda: MOMENT)
+    seed_demo.seed(empty_demo, PASSWORD)
+    return empty_demo
+
+
+def test_adds_one_delivered_instruction_once(demo):
+    seed_rehab.seed_rehab(demo)
+    assert seed_story.seed_instruction(demo) is True
+
+    patient_id = _id(demo, PATIENT_EMAIL)
+    instruction = demo.scalar(select(Instruction).where(Instruction.patient_id == patient_id))
+    assert instruction.status == "approved" and instruction.recipient_role == "patient"
+    told = demo.scalars(select(Notification).where(Notification.user_id == patient_id)).all()
+    assert [n.type for n in told] == ["instruction_delivered"]
+
+    assert seed_story.seed_instruction(demo) is False  # a second run adds nothing
+
+
+def test_needs_the_demo_users(empty_demo):
+    with pytest.raises(SeedError):
+        seed_story.seed_instruction(empty_demo)
+
+
+def test_refuses_in_production(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    seed_story.get_settings.cache_clear()
+    try:
+        with pytest.raises(SystemExit, match="production"):
+            seed_story.main()
+    finally:
+        seed_story.get_settings.cache_clear()
