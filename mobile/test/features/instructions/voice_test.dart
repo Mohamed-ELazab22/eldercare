@@ -281,10 +281,7 @@ void main() {
     await tester.tap(find.byKey(const Key('voice-start')));
     await tester.pumpAndSettle();
     expect(recorder.disposed, isFalse);
-    expect(
-      find.text('Something went wrong. Try again.'),
-      findsOneWidget,
-    );
+    expect(find.text('Something went wrong. Try again.'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(recorder.disposed, isTrue);
