@@ -357,6 +357,42 @@ How the app keeps you signed in:
 The Cairo font is bundled in `mobile/assets/fonts/cairo/` under the SIL Open Font License
 (`OFL.txt`); the app's licences page lists it.
 
+## Demo deployment on the local network (M9)
+
+The demo server is a laptop; the phone reaches it over Wi-Fi with HTTPS (ADR-032). A public
+certificate authority cannot certify a private IP address, so the project makes its own small
+one, and the release app trusts only that authority. Keep the certificate folder outside the
+repository; `ca.key` and `server.key` are private keys and are never shared or committed.
+
+1. Use a stable address. The simplest is the laptop's own Windows Mobile Hotspot (the laptop is
+   always `192.168.137.1` there) with the phone connected to it.
+2. Certificates (from `backend/`, virtual environment active; `openssl` comes with Git for Windows):
+   ```powershell
+   python -m app.lan_cert ca --dir D:\ElderCare-Data\tls       # once
+   python -m app.lan_cert server --dir D:\ElderCare-Data\tls   # again whenever the address changes
+   ```
+   `server` names the laptop's current addresses, `127.0.0.1` and `10.0.2.2` (the emulator);
+   add others with `--ip`.
+3. Server (from `backend/`):
+   ```powershell
+   uvicorn app.main:app --host 0.0.0.0 --port 8443 --ssl-keyfile D:\ElderCare-Data\tls\server.key --ssl-certfile D:\ElderCare-Data\tls\server.crt
+   ```
+   Windows asks once whether to allow Python on networks: allow private networks only.
+4. App (from `mobile/`):
+   ```powershell
+   .\tool\build_lan_apk.ps1 -ServerIp 192.168.137.1 -TlsDir D:\ElderCare-Data\tls
+   adb install -r build\app\outputs\flutter-apk\app-release.apk
+   ```
+   The script builds a release APK that calls `https://<ServerIp>:8443/api/v1` and trusts only
+   `ca.crt` (passed as `API_CA_CERT`), not even the public authorities. A server with any other
+   certificate is refused. The APK is signed with the development key: fine for the demo, not
+   for a store. A new address needs a new server certificate and a new APK; the CA stays.
+5. Check: the phone's browser shows a certificate warning for
+   `https://<ServerIp>:8443/api/v1/health` (the browser does not trust the project's authority;
+   the app does), and the app logs in.
+
+Development builds keep using `http://10.0.2.2:8000` with no `API_CA_CERT`.
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request: backend `ruff check`, `ruff format --check`, Alembic migrations, and `pytest` against a PostgreSQL 17 service container; mobile `flutter analyze` and `flutter test`. External AI services are never called in CI.
