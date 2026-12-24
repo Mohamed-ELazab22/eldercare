@@ -273,14 +273,22 @@ app never reports a combination as safe.
 
 ## Team
 
-<!-- To be filled in by the team. -->
+Graduation project, Artificial Intelligence program, Faculty of Computers and Artificial
+Intelligence, Beni Suef National University (BNSU), academic year 2026/2027.
+
+**Team members**
+
+- Mohamed Ahmed El-Azab
+- Shahd El-Sayed Hosny
+- Youssef Hussein Mohamed
+- Mohamed Gomaa Abu Bakr
+- Gehad Mahmoud Kamel
+- Rama Ali Taha
+
+**Supervision**
 
 | Role | Name |
 |---|---|
-| Team member | _to be added_ |
-| Team member | _to be added_ |
-| Team member | _to be added_ |
-| Team member | _to be added_ |
-| Supervisor | _to be added_ |
-
-University / faculty / department: _to be added_
+| Supervisor | Dr. Farid Ali |
+| Co-supervisor | Dr. Abdelrahman Hashem |
+| Program director | Dr. Sherif Mostafa |
