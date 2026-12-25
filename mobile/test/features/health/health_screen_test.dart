@@ -23,7 +23,8 @@ class FakeHealthRepository extends HealthRepository {
   }
 }
 
-/// Opens the status screen from the login screen (signed out).
+/// Opens the status screen from the login screen (signed out), with a long
+/// press on the app name.
 Future<FakeHealthRepository> pumpApp(
   WidgetTester tester,
   HealthStatus result,
@@ -42,12 +43,38 @@ Future<FakeHealthRepository> pumpApp(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('server-status-link')));
+  // Developer tool: a long press on the app name on the sign-in screen.
+  await tester.longPress(find.byKey(const Key('app-title')));
   await tester.pumpAndSettle();
   return fake;
 }
 
 void main() {
+  testWidgets('the sign-in screen has no server status link', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          healthRepositoryProvider.overrideWithValue(
+            FakeHealthRepository(const HealthOk('0.1.0')),
+          ),
+          tokenStorageProvider.overrideWithValue(MemoryTokenStorage()),
+          documentFilesProvider.overrideWithValue(FakeDocumentFiles()),
+          localRemindersProvider.overrideWithValue(FakeLocalReminders()),
+          deviceTimezoneProvider.overrideWith((_) async => 'Africa/Cairo'),
+        ],
+        child: const ElderCareApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-button')), findsOneWidget);
+    expect(find.byKey(const Key('server-status-link')), findsNothing);
+    expect(find.text('Server status'), findsNothing);
+    // A plain tap on the app name does nothing.
+    await tester.tap(find.byKey(const Key('app-title')));
+    await tester.pumpAndSettle();
+    expect(find.text('System status'), findsNothing);
+  });
+
   testWidgets('shows OK status with backend version (English, LTR)', (
     tester,
   ) async {
