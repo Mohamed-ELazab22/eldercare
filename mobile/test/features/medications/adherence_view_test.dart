@@ -168,7 +168,9 @@ void main() {
     await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets('counts use the digits of the screen locale', (tester) async {
+  // One digit system per locale: Western digits in Arabic too, like the
+  // times and dosages next to them (phone test review).
+  testWidgets('counts use Western digits in both languages', (tester) async {
     Future<String> countIn(Locale locale) async {
       late String text;
       await tester.pumpWidget(
@@ -186,7 +188,7 @@ void main() {
       return text;
     }
 
-    expect(await countIn(const Locale('ar')), '\u0662\u0664');
+    expect(await countIn(const Locale('ar')), '24');
     expect(await countIn(const Locale('en')), '24');
   });
 }

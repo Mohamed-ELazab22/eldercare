@@ -10,6 +10,7 @@ import '../../support/app_harness.dart';
 import '../../support/care_fixtures.dart';
 import '../../support/fake_backend.dart';
 import '../rehab/rehab_screens_test.dart' show referralJson;
+import '../../support/digits.dart';
 
 Map<String, dynamic> _week(String start, String end, int t, int s, int n) => {
   'week_start': start,
@@ -230,7 +231,10 @@ void main() {
     await setLanguage(tester, 'ar');
     final title = find.text('الالتزام بالأدوية أسبوعيًا');
     expect(directionOf(tester, title), TextDirection.rtl);
+    // Chart values, chart dates and event times share one digit system.
+    expect(arabicIndicTexts(tester), isEmpty);
     await scrollTo(tester, find.byKey(const Key('event-2')));
+    expect(arabicIndicTexts(tester), isEmpty);
     expect(tester.takeException(), isNull);
   });
 
