@@ -61,6 +61,8 @@ def test_patient_and_every_linked_doctor_see_it(care, medication, db_session):
         assert [item["id"] for item in response.json()["items"]] == [medication["id"]]
 
     viewed = audit_events(db_session, action="record.viewed", resource_id=care.patient.user.id)
+    # Prescribing ran a safety check, which reads the allergies (ADR-034): not a list read.
+    viewed = [row for row in viewed if row.details.get("via") != "safety_check"]
     assert {(row.actor_id, row.details["section"]) for row in viewed} == {
         (care.doctor.user.id, "medications"),
         (care.other_doctor.user.id, "medications"),

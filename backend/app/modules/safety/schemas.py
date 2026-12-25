@@ -78,15 +78,21 @@ class CheckCreate(StrictModel):
 
 
 class FindingOut(BaseModel):
-    finding_type: Literal["same_ingredient", "interaction"]
+    finding_type: Literal["same_ingredient", "interaction", "allergy"]
     proposed_ingredient: str
-    existing_ingredient: str
-    existing_medication: dict[str, Any]
+    existing_ingredient: str = Field(
+        description="The compared medicine's ingredient; for an allergy, the allergen as "
+        "written in the patient's record."
+    )
+    existing_medication: dict[str, Any] = Field(
+        description='The compared medicine (minimum fields); for an allergy {"kind": '
+        '"allergy", "id", "allergen", "severity"} (ADR-034).'
+    )
     severity: Literal["major", "moderate", "minor", "unknown"] | None = Field(
         description='"unknown": the source gives no level; show "severity not given by the '
-        'source". Null for same_ingredient.'
+        'source". Null for same_ingredient. Always "major" for an allergy.'
     )
-    source: Literal["ddinter", "catalog"]
+    source: Literal["ddinter", "catalog", "patient_record"]
     source_version: str
 
 
@@ -104,7 +110,10 @@ class CheckOut(BaseModel):
     findings: list[FindingOut]
     coverage_gaps: list[dict[str, Any]] = Field(
         description='Each one is shown as "Not adequately covered by the data source - review '
-        'manually", with its reason, whatever the status.'
+        'manually", with its reason, whatever the status. Allergy reasons (ADR-034): '
+        '"allergy_not_matched" (the allergen names no catalog ingredient), '
+        '"allergy_not_checked" (free-text medicine), "allergies_not_shared" (no '
+        "medical_records scope)."
     )
     ai_warnings: list[dict[str, Any]] = Field(
         description='"AI warning, unverified" items (ADR-027); never findings. Empty while the '

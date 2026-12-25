@@ -72,6 +72,7 @@ class Decision(StrEnum):
 class FindingType(StrEnum):
     SAME_INGREDIENT = "same_ingredient"
     INTERACTION = "interaction"
+    ALLERGY = "allergy"  # ADR-034: a recorded allergy names an ingredient of the medicine
 
 
 def _created_at() -> Mapped[datetime]:
@@ -238,18 +239,23 @@ class SafetyCheck(Base):
 
 
 class SafetyCheckFinding(Base):
-    """One finding of a check: the same ingredient twice, or a DDInter pair."""
+    """One finding of a check: the same ingredient twice, a DDInter pair, or a recorded
+    allergy that names an ingredient of the proposed medicine (ADR-034). An allergy
+    finding is always severity "major", so proceeding needs a reason (FR-046)."""
 
     __tablename__ = "safety_check_findings"
     __table_args__ = (
-        CheckConstraint("finding_type IN ('same_ingredient', 'interaction')", name="finding_type"),
+        CheckConstraint(
+            "finding_type IN ('same_ingredient', 'interaction', 'allergy')", name="finding_type"
+        ),
         CheckConstraint(
             "severity IS NULL OR severity IN ('major', 'moderate', 'minor', 'unknown')",
             name="severity",
         ),
         CheckConstraint(
-            "(finding_type = 'interaction') = (severity IS NOT NULL)", name="severity_set"
+            "(finding_type = 'same_ingredient') = (severity IS NULL)", name="severity_set"
         ),
+        CheckConstraint("finding_type <> 'allergy' OR severity = 'major'", name="allergy_is_major"),
         Index("ix_safety_check_findings_check_id", "check_id"),
     )
 
@@ -260,5 +266,5 @@ class SafetyCheckFinding(Base):
     existing_ingredient: Mapped[str] = mapped_column(String(200))
     existing_medication_ref: Mapped[dict[str, Any]] = mapped_column(JSONB)
     severity: Mapped[str | None] = mapped_column(String(10))
-    source: Mapped[str] = mapped_column(String(20))  # "ddinter" or "catalog"
+    source: Mapped[str] = mapped_column(String(20))  # "ddinter", "catalog", "patient_record"
     source_version: Mapped[str] = mapped_column(String(100))

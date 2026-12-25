@@ -153,44 +153,81 @@ class CheckedMedicine {
       );
 }
 
-/// Something the data source lists: the same ingredient twice, or a DDInter
-/// interaction pair.
+/// What a finding is about.
+enum FindingKind {
+  /// The same active ingredient twice (the medicine catalog).
+  sameIngredient,
+
+  /// A DDInter interaction pair.
+  interaction,
+
+  /// An ingredient whose name matches an allergy in the patient's record
+  /// (ADR-034). Name-based only: related medicines are not checked.
+  allergy;
+
+  static FindingKind fromApi(String value) => switch (value) {
+    'same_ingredient' => sameIngredient,
+    'allergy' => allergy,
+    _ => interaction,
+  };
+}
+
+/// Something the data lists: the same ingredient twice, a DDInter interaction
+/// pair, or an allergy recorded by a doctor.
 class SafetyFinding {
   const SafetyFinding({
-    required this.isSameIngredient,
+    required this.kind,
     required this.proposedIngredient,
     required this.existingIngredient,
-    required this.existing,
+    this.existing,
+    this.allergen,
     this.severity,
     required this.fromDdinter,
     required this.sourceVersion,
   });
 
-  final bool isSameIngredient;
+  final FindingKind kind;
   final String proposedIngredient;
-  final String existingIngredient;
-  final CheckedMedicine existing;
 
-  /// Null for the same ingredient.
+  /// The other medicine's ingredient; for an allergy, the allergen.
+  final String existingIngredient;
+
+  /// The medicine the patient already takes. Null for an allergy.
+  final CheckedMedicine? existing;
+
+  /// For an allergy: the allergy exactly as written in the patient's record.
+  final String? allergen;
+
+  /// Null for the same ingredient. Always major for an allergy.
   final Severity? severity;
 
-  /// DDInter, or otherwise the medicine catalog.
+  /// DDInter, or otherwise the medicine catalog or the patient's record.
   final bool fromDdinter;
   final String sourceVersion;
 
-  factory SafetyFinding.fromJson(Map<String, dynamic> json) => SafetyFinding(
-    isSameIngredient: json['finding_type'] == 'same_ingredient',
-    proposedIngredient: json['proposed_ingredient'] as String,
-    existingIngredient: json['existing_ingredient'] as String,
-    existing: CheckedMedicine.fromJson(
-      json['existing_medication'] as Map<String, dynamic>,
-    ),
-    severity: json['severity'] == null
-        ? null
-        : Severity.fromApi(json['severity'] as String),
-    fromDdinter: json['source'] == 'ddinter',
-    sourceVersion: json['source_version'] as String,
-  );
+  bool get isSameIngredient => kind == FindingKind.sameIngredient;
+  bool get isAllergy => kind == FindingKind.allergy;
+
+  factory SafetyFinding.fromJson(Map<String, dynamic> json) {
+    final kind = FindingKind.fromApi(json['finding_type'] as String);
+    final other = json['existing_medication'] as Map<String, dynamic>;
+    final allergy = kind == FindingKind.allergy;
+    return SafetyFinding(
+      kind: kind,
+      proposedIngredient: json['proposed_ingredient'] as String,
+      existingIngredient: json['existing_ingredient'] as String,
+      existing: allergy ? null : CheckedMedicine.fromJson(other),
+      allergen: allergy
+          ? (other['allergen'] as String? ??
+                json['existing_ingredient'] as String)
+          : null,
+      severity: json['severity'] == null
+          ? null
+          : Severity.fromApi(json['severity'] as String),
+      fromDdinter: json['source'] == 'ddinter',
+      sourceVersion: json['source_version'] as String,
+    );
+  }
 }
 
 /// Why something could not be checked against the data.
@@ -199,6 +236,17 @@ enum GapReason {
   ingredientNotInSource('ingredient_not_in_source'),
   unmappedMedication('unmapped_medication'),
   unlinkedSharedReminder('unlinked_shared_reminder'),
+
+  /// A free-text allergy that matches no catalog ingredient (ADR-034).
+  allergyNotMatched('allergy_not_matched'),
+
+  /// The new medicine is free text, so it could not be checked against an
+  /// allergy.
+  allergyNotChecked('allergy_not_checked'),
+
+  /// The patient does not share medical records with this doctor, so
+  /// allergies were not used. Nothing about them is revealed.
+  allergiesNotShared('allergies_not_shared'),
 
   /// A reason this app version does not know. The gap is still shown.
   other('');
@@ -219,9 +267,13 @@ class CoverageGap {
     this.proposedIngredient,
     this.existingIngredient,
     this.missing = const [],
+    this.allergen,
   });
 
   final GapReason reason;
+
+  /// For an allergy gap: the allergy as written in the patient's record.
+  final String? allergen;
 
   /// Null when the gap is about the proposed medicine itself (free text).
   final CheckedMedicine? existing;
@@ -239,6 +291,8 @@ class CoverageGap {
     proposedIngredient: json['proposed_ingredient'] as String?,
     existingIngredient: json['existing_ingredient'] as String?,
     missing: _strings(json['missing']),
+    allergen:
+        (json['allergy'] as Map<String, dynamic>?)?['allergen'] as String?,
   );
 }
 
@@ -280,7 +334,8 @@ class SafetyCheck {
   final List<CoverageGap> gaps;
   final List<AiWarning> aiWarnings;
 
-  /// Proceeding needs a written reason (a Major finding, FR-043).
+  /// Proceeding needs a written reason (a Major finding or an allergy,
+  /// FR-043, ADR-034).
   final bool reasonRequired;
   final CheckDecision decision;
 

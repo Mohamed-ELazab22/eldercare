@@ -4,7 +4,9 @@ A, B, I, J).
 The router has already run the access policy (doctor, active relationship, `medications`
 scope). What is compared (FR-039): the patient's active doctor-managed medications from
 every doctor, and the personal reminders the patient shares (minimum fields, NFR-009).
-Private reminders are never read here.
+Private reminders are never read here. The patient's recorded allergies are compared
+with the proposed medicine when the doctor also has the `medical_records` scope
+(ADR-034, allergies.py); otherwise the check says they were not checked.
 
 A check is used once, to save a new medication or to link an unmapped one (point J).
 Using it is refused (409 safety_check_stale) unless it belongs to the same doctor,
@@ -28,7 +30,7 @@ from app.modules.auth.models import User
 from app.modules.medications.common import patient_today, provider_names
 from app.modules.medications.models import DoctorMedication, MedicationStatus, PersonalReminder
 from app.modules.medications.schemas import medication_state
-from app.modules.safety import ai_warnings
+from app.modules.safety import ai_warnings, allergies
 from app.modules.safety import products as catalog_products
 from app.modules.safety.engine import Medicine, run_check
 from app.modules.safety.importing import BRAND_LIST_SOURCE, DDINTER_SOURCE
@@ -71,6 +73,7 @@ def run_safety_check(
         proposed = Medicine(ref={"kind": "free_text", "name": data.entered_name}, ingredients=())
 
     compared = compared_medicines(db, patient_id, exclude_medication=target)
+    allergy = allergies.allergy_inputs(db, doctor, patient_id)
     versions = source_versions(db)
     result = run_check(
         proposed,
@@ -78,6 +81,8 @@ def run_safety_check(
         _pair_lookup(db, proposed, [medicine for medicine, _key in compared]),
         versions[DDINTER_SOURCE],
         versions[BRAND_LIST_SOURCE],
+        allergies=allergy.allergies,
+        allergies_available=allergy.available,
     )
 
     check = SafetyCheck(
@@ -88,7 +93,9 @@ def run_safety_check(
         proposed_product_id=data.catalog_product_id,
         proposed_entered_name=data.entered_name,
         compared=[medicine.ref for medicine, _key in compared],
-        compared_fingerprint=fingerprint([key for _medicine, key in compared]),
+        compared_fingerprint=fingerprint(
+            [key for _medicine, key in compared] + allergy.fingerprint_keys
+        ),
         status=result.status,
         has_coverage_gaps=bool(result.gaps),
         coverage_gaps=result.gaps,
@@ -115,6 +122,8 @@ def run_safety_check(
     # One row covers reading the other doctors' medications for the check (BR-015): it
     # is committed with the check, so without it nothing is returned.
     _audit(db, doctor, "safety_check.run", check)
+    if allergy.available:
+        allergies.audit_read(db, doctor, patient_id)
     db.commit()
     return to_out(db, check, proposed.ref)
 
@@ -195,7 +204,9 @@ def _product_fields(product) -> dict:
 
 
 def fingerprint(keys: list[list[str]]) -> str:
-    """Changes when a compared medication is added, removed, or linked to another product."""
+    """Changes when a compared medication is added, removed, or linked to another product,
+    and when an allergy is recorded or its allergen edited, or the `medical_records` scope
+    is given or taken back (ADR-034)."""
     return hashlib.sha256(json.dumps(sorted(keys)).encode()).hexdigest()
 
 
@@ -283,7 +294,7 @@ def decide(
         raise ApiError(
             422,
             "reason_required",
-            "Give a short reason to proceed with a Major interaction.",
+            "Give a short reason to proceed with a Major interaction or an allergy.",
         )
     check.decision = data.decision
     check.decision_reason = data.reason
@@ -329,7 +340,9 @@ def use_check(
     ]
     if not any(problems):
         current = compared_medicines(db, patient_id, exclude_medication=target)
-        problems.append(fingerprint([key for _m, key in current]) != check.compared_fingerprint)
+        keys = [key for _m, key in current]
+        keys += allergies.allergy_inputs(db, doctor, patient_id).fingerprint_keys
+        problems.append(fingerprint(keys) != check.compared_fingerprint)
     if any(problems):
         raise ApiError(
             409,

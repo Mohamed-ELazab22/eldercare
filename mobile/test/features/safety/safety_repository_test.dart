@@ -108,6 +108,7 @@ void main() {
               findingJson(),
               findingJson(severity: 'unknown', existing: 'Metformin'),
               findingJson(type: 'same_ingredient', severity: null),
+              allergyFindingJson(),
             ],
             gaps: [
               notCoveredJson(),
@@ -123,6 +124,9 @@ void main() {
                 'proposed': {'kind': 'free_text', 'name': 'Herbal mix'},
               },
               {'reason': 'a_future_reason', 'existing': existingJson()},
+              allergyGapJson(),
+              allergyGapJson(reason: 'allergy_not_checked'),
+              {'reason': 'allergies_not_shared'},
             ],
             aiWarnings: [aiWarningJson()],
           ),
@@ -137,14 +141,19 @@ void main() {
       expect(check.compared.first.prescriber, 'Dr. Omar Hassan');
       expect(check.compared.last.isReminder, isTrue);
 
-      final [major, unknown, same] = check.findings;
+      final [major, unknown, same, allergy] = check.findings;
       expect(major.severity, Severity.major);
       expect(major.fromDdinter, isTrue);
-      expect(major.existing.name, 'Marevan');
+      expect(major.existing!.name, 'Marevan');
       expect(unknown.severity, Severity.unknown);
       expect(same.isSameIngredient, isTrue);
       expect(same.severity, isNull);
       expect(same.fromDdinter, isFalse);
+      expect(allergy.isAllergy, isTrue);
+      expect(allergy.allergen, 'Aspirin');
+      expect(allergy.existing, isNull);
+      expect(allergy.severity, Severity.major);
+      expect(allergy.fromDdinter, isFalse);
 
       expect(
         [for (final g in check.gaps) g.reason],
@@ -153,8 +162,13 @@ void main() {
           GapReason.ingredientNotInSource,
           GapReason.unmappedMedication,
           GapReason.other,
+          GapReason.allergyNotMatched,
+          GapReason.allergyNotChecked,
+          GapReason.allergiesNotShared,
         ],
       );
+      expect(check.gaps[4].allergen, 'حساسية من البنسلين');
+      expect(check.gaps[6].allergen, isNull);
       expect(check.gaps[1].missing, ['B']);
       expect(check.gaps[2].existing, isNull);
       expect(check.aiWarnings.single.existingIngredient, 'Vitamin D');

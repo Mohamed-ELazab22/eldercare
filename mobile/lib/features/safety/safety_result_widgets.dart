@@ -170,7 +170,14 @@ class _FindingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final existing = finding.existing;
     final severity = switch (finding.severity) {
+      // An allergy is not a DDInter level: it is handled like Major.
+      Severity.major when finding.isAllergy => (
+        Icons.dangerous_outlined,
+        AppColors.statusError,
+        l10n.allergyHandledAsMajor,
+      ),
       Severity.major => (
         Icons.dangerous_outlined,
         AppColors.statusError,
@@ -201,12 +208,11 @@ class _FindingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              finding.isSameIngredient
-                  ? l10n.findingSameIngredient
-                  : l10n.findingInteraction,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text(switch (finding.kind) {
+              FindingKind.sameIngredient => l10n.findingSameIngredient,
+              FindingKind.interaction => l10n.findingInteraction,
+              FindingKind.allergy => l10n.findingAllergy,
+            }, style: Theme.of(context).textTheme.titleMedium),
             if (severity case (final icon, final color, final text))
               IconLine(icon: icon, color: color, bold: true, text: text),
             IconLine(
@@ -215,13 +221,24 @@ class _FindingCard extends StatelessWidget {
                 medicineTitle(proposed.name, proposed.strength),
               ),
             ),
-            _MedicineLine(
-              medicine: finding.existing,
-              text: l10n.existingMedicine(isolatedPart(finding.existing.name)),
-            ),
+            if (existing != null)
+              _MedicineLine(
+                medicine: existing,
+                text: l10n.existingMedicine(isolatedPart(existing.name)),
+              ),
+            if (finding.allergen case final allergen?)
+              IconLine(
+                key: const Key('finding-allergen'),
+                icon: Icons.no_food_outlined,
+                text: l10n.recordedAllergy(isolatedPart(allergen)),
+              ),
             IconLine(
               icon: Icons.science_outlined,
-              text: finding.isSameIngredient
+              text: finding.isAllergy
+                  ? l10n.allergyIngredientMatch(
+                      ltrPart(finding.proposedIngredient),
+                    )
+                  : finding.isSameIngredient
                   ? l10n.sharedIngredient(ltrPart(finding.proposedIngredient))
                   : l10n.activeIngredients(
                       ingredientList([
@@ -232,7 +249,9 @@ class _FindingCard extends StatelessWidget {
             ),
             IconLine(
               icon: Icons.source_outlined,
-              text: finding.fromDdinter
+              text: finding.isAllergy
+                  ? l10n.sourcePatientRecord
+                  : finding.fromDdinter
                   ? l10n.sourceDdinter(version)
                   : l10n.sourceCatalog(version),
             ),
@@ -261,6 +280,9 @@ class _GapCard extends StatelessWidget {
       GapReason.unmappedMedication =>
         existing == null ? l10n.gapUnmappedProposed : l10n.gapUnmappedExisting,
       GapReason.unlinkedSharedReminder => l10n.gapUnlinkedReminder,
+      GapReason.allergyNotMatched => l10n.gapAllergyNotMatched,
+      GapReason.allergyNotChecked => l10n.gapAllergyNotChecked,
+      GapReason.allergiesNotShared => l10n.gapAllergiesNotShared,
       GapReason.other => null,
     };
     return Card(
@@ -280,6 +302,11 @@ class _GapCard extends StatelessWidget {
               _MedicineLine(
                 medicine: existing,
                 text: l10n.existingMedicine(isolatedPart(existing.name)),
+              ),
+            if (gap.allergen case final allergen?)
+              IconLine(
+                icon: Icons.no_food_outlined,
+                text: l10n.recordedAllergy(isolatedPart(allergen)),
               ),
             if (reason != null)
               IconLine(icon: Icons.info_outline, text: reason),

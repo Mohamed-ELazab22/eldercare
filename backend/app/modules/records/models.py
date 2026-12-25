@@ -93,8 +93,8 @@ class Diagnosis(Base):
 
 
 class Allergy(Base):
-    """Recorded by doctors only, for clinical review; nothing is checked automatically
-    against medications (FR-021)."""
+    """Recorded by doctors only (FR-021). The safety check compares the allergen with
+    the ingredients of a proposed medicine by name only (ADR-034, safety/allergies.py)."""
 
     __tablename__ = "allergies"
     __table_args__ = (
