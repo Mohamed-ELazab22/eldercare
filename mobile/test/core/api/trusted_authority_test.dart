@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:dio/io.dart';
 import 'package:eldercare/core/api/api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,23 +29,35 @@ e/G4yvoYNWaB5ym0iXb8AN1QvJmf46HBODz6F70Xd5cmrYxkzeobm0OEnIq7tSaR
 -----END CERTIFICATE-----
 ''';
 
+HttpClient _client(String ca) => apiHttpAdapter(ca).createHttpClient!();
+
 void main() {
-  test('no authority given: the usual HTTP adapter', () {
-    expect(trustedAuthorityAdapter(''), isNull);
+  test('no authority given: the usual trusted authorities', () {
+    expect(_client(''), isA<HttpClient>());
   });
 
   test('an authority given: an adapter that trusts only it', () {
-    final adapter = trustedAuthorityAdapter(
-      base64Encode(utf8.encode(_testAuthority)),
+    expect(
+      _client(base64Encode(utf8.encode(_testAuthority))),
+      isA<HttpClient>(),
     );
-    expect(adapter, isA<IOHttpClientAdapter>());
-    expect((adapter! as IOHttpClientAdapter).createHttpClient, isNotNull);
   });
 
   test('a broken certificate fails at once, not on the first request', () {
     expect(
-      () => trustedAuthorityAdapter(base64Encode(utf8.encode('not a cert'))),
+      () => apiHttpAdapter(base64Encode(utf8.encode('not a cert'))),
       throwsA(anything),
     );
+  });
+
+  // Phone test: requests 5-15 s after the previous one failed, because the
+  // server (uvicorn, 5 s keep-alive) had closed the connection the app reused.
+  test('idle connections are dropped before the server closes them', () {
+    const serverKeepAlive = Duration(seconds: 5);
+    for (final ca in ['', base64Encode(utf8.encode(_testAuthority))]) {
+      final client = _client(ca);
+      expect(client.idleTimeout, apiIdleTimeout);
+      expect(client.idleTimeout < serverKeepAlive, isTrue);
+    }
   });
 }

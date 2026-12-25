@@ -23,15 +23,30 @@ const apiBaseUrl = String.fromEnvironment(
 /// usual trusted authorities (development against http://10.0.2.2).
 const apiCaCert = String.fromEnvironment('API_CA_CERT');
 
-/// An HTTP adapter that trusts only the given authority, so the app accepts the
-/// laptop's HTTPS certificate and nothing else (not even public authorities).
-/// Returns null when no authority is given.
-HttpClientAdapter? trustedAuthorityAdapter(String caBase64) {
-  if (caBase64.isEmpty) return null;
-  final context = SecurityContext(withTrustedRoots: false)
-    ..setTrustedCertificatesBytes(base64Decode(caBase64));
+/// How long an unused connection to the server is kept for the next request.
+///
+/// It must be shorter than the server's keep-alive time (uvicorn closes an
+/// idle connection after 5 seconds). Dart's default is 15 seconds, and over
+/// HTTPS it does not notice that the server closed the connection: a request
+/// made 5 to 15 seconds after the previous one was sent on a dead connection
+/// and failed with "Cannot reach the server", while a retry worked (phone
+/// test, 2026-12-25).
+const apiIdleTimeout = Duration(seconds: 3);
+
+/// The HTTP adapter for the real server. With an authority ([caBase64], the
+/// demo network's own), it trusts only that authority, so the app accepts the
+/// laptop's HTTPS certificate and nothing else (not even public authorities);
+/// without one, the phone's usual trusted authorities. Either way idle
+/// connections are dropped after [apiIdleTimeout].
+IOHttpClientAdapter apiHttpAdapter(String caBase64) {
+  SecurityContext? context;
+  if (caBase64.isNotEmpty) {
+    context = SecurityContext(withTrustedRoots: false)
+      ..setTrustedCertificatesBytes(base64Decode(caBase64));
+  }
   return IOHttpClientAdapter(
-    createHttpClient: () => HttpClient(context: context),
+    createHttpClient: () =>
+        HttpClient(context: context)..idleTimeout = apiIdleTimeout,
   );
 }
 
@@ -47,9 +62,8 @@ Dio _createDio(Ref ref) {
       responseType: ResponseType.json,
     ),
   );
-  final adapter =
-      ref.watch(httpAdapterProvider) ?? trustedAuthorityAdapter(apiCaCert);
-  if (adapter != null) dio.httpClientAdapter = adapter;
+  dio.httpClientAdapter =
+      ref.watch(httpAdapterProvider) ?? apiHttpAdapter(apiCaCert);
   return dio;
 }
 
