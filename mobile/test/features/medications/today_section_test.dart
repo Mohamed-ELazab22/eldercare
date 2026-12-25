@@ -287,6 +287,47 @@ void main() {
     expect(side(nine), isNull);
   });
 
+  // Phone test review: names were English only on the Arabic Home screen.
+  group('medicine names in Arabic', () {
+    TodayBackend withNames() {
+      final today = TodayBackend();
+      today.occurrences[2] = occurrenceJson(
+        at: _morning,
+        name: 'Glucophage',
+        nameAr: 'جلوكوفاج',
+      ); // linked to the catalog
+      return today; // r1 "Vitamin D" is free text: no Arabic name
+    }
+
+    testWidgets('Arabic name first, English name smaller underneath', (
+      tester,
+    ) async {
+      await openHome(tester, withNames(), language: 'ar');
+      final arabic = tester.widget<Text>(
+        inTile(_morningKey, find.text('جلوكوفاج')),
+      );
+      final english = tester.widget<Text>(
+        inTile(_morningKey, find.text('Glucophage')),
+      );
+      expect(english.style!.fontSize!, lessThan(arabic.style!.fontSize!));
+      expect(
+        tester.getTopLeft(inTile(_morningKey, find.text('Glucophage'))).dy,
+        greaterThan(
+          tester.getTopLeft(inTile(_morningKey, find.text('جلوكوفاج'))).dy,
+        ),
+      );
+      // Free text keeps the entered name.
+      final reminder = keyOf('personal_reminder', 'r1', _afternoon);
+      expect(inTile(reminder, find.text('Vitamin D')), findsOneWidget);
+    });
+
+    testWidgets('English: the English name only', (tester) async {
+      await openHome(tester, withNames());
+      expect(inTile(_morningKey, find.text('Glucophage')), findsOneWidget);
+      expect(find.text('جلوكوفاج'), findsNothing);
+    });
+  });
+
   testWidgets('Arabic group headings', (tester) async {
     await openHome(tester, TodayBackend(), language: 'ar');
     expect(find.text('الآن'), findsOneWidget);

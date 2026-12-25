@@ -3,7 +3,6 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
-import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/time_zones.dart';
 import '../../core/widgets/common.dart';
@@ -280,7 +279,10 @@ class _DoseRow extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon, color: AppColors.forestGreen),
-      title: UserText(item.medicationName),
+      title: MedicineName(
+        item.medicationName,
+        arabicName: item.medicationNameAr,
+      ),
       subtitle: Text(
         '${DateFormat.MMMEd(locale).format(at)} · '
         '${DateFormat.jm(locale).format(at)}',

@@ -331,8 +331,9 @@ class OccurrenceTile extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      UserText(
+                      MedicineName(
                         occurrence.medicationName,
+                        arabicName: occurrence.medicationNameAr,
                         style: textTheme.titleMedium,
                       ),
                       if (occurrence.dosage != null)
