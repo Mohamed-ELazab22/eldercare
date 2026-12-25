@@ -8,6 +8,34 @@ import '../records/record_widgets.dart' show formatDate;
 import '../safety/safety_widgets.dart' show ingredientList, productTitle;
 import 'medications_models.dart';
 
+/// A medicine's name for the patient. In Arabic, a medicine linked to a
+/// catalog product shows the product's Arabic name, with the English name
+/// underneath in smaller text; otherwise (English, or free text with no
+/// catalog link) the name as it was entered.
+class MedicineName extends StatelessWidget {
+  const MedicineName(this.name, {super.key, this.arabicName, this.style});
+
+  final String name;
+  final String? arabicName;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final ar = arabicName;
+    if (!arabic || ar == null || ar.trim().isEmpty || ar == name) {
+      return UserText(name, style: style);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        UserText(ar, style: style),
+        UserText(name, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
 /// A count such as "24". Western digits in both languages, like the times
 /// and dosages on the same screen (see useLatinDigits in app.dart).
 String formatCount(BuildContext context, int value) => '$value';
@@ -195,8 +223,9 @@ class MedicationCard extends StatelessWidget {
                 const Icon(prescribedIcon, color: AppColors.forestGreen),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: UserText(
+                  child: MedicineName(
                     medication.enteredName,
+                    arabicName: medication.product?.brandNameAr,
                     style: textTheme.titleMedium,
                   ),
                 ),
@@ -298,8 +327,9 @@ class ReminderCard extends StatelessWidget {
                   const Icon(reminderIcon, color: AppColors.forestGreen),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: UserText(
+                    child: MedicineName(
                       reminder.medicationName,
+                      arabicName: reminder.product?.brandNameAr,
                       style: textTheme.titleMedium,
                     ),
                   ),
