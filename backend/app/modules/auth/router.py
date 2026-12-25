@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.access import CurrentUser
 from app.core.database import get_db
-from app.core.rate_limit import LOGIN_LIMIT, REGISTER_LIMIT, limiter
+from app.core.rate_limit import LOGIN_LIMIT, REGISTER_LIMIT, change_password_limit, limiter
 from app.modules.auth import service
 from app.modules.auth.schemas import (
     AuthResponse,
@@ -49,6 +49,9 @@ def logout(body: RefreshRequest, db: Db) -> Response:
 
 
 @router.post("/change-password")
-def change_password(body: ChangePasswordRequest, user: CurrentUser, db: Db) -> AuthResponse:
+@change_password_limit
+def change_password(
+    request: Request, body: ChangePasswordRequest, user: CurrentUser, db: Db
+) -> AuthResponse:
     """Change the password. All other sessions end; use the returned tokens from now on."""
     return service.change_password(db, user, body.current_password, body.new_password)

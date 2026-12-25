@@ -324,6 +324,28 @@ def test_login_is_limited_to_5_per_minute_per_ip(client, create_user):
     assert sixth.json()["error"]["code"] == "rate_limited"
 
 
+def test_change_password_is_limited_to_5_per_minute_per_user(client, create_user):
+    # It checks the current password, so it is limited like login (review finding).
+    session = create_user(email="changer@example.test")
+    other = create_user(email="other@example.test")
+
+    def change(who, current):
+        return client.post(
+            CHANGE_PASSWORD,
+            json={"current_password": current, "new_password": "a-new-password"},
+            headers=auth_header(who.access_token),
+        )
+
+    statuses = [change(session, "wrong-password").status_code for _ in range(5)]
+    sixth = change(session, PASSWORD)  # correct password, still blocked
+
+    assert statuses == [400] * 5
+    assert sixth.status_code == 429
+    assert sixth.json()["error"]["code"] == "rate_limited"
+    # Another user from the same address has a counter of their own.
+    assert change(other, PASSWORD).status_code == 200
+
+
 def test_registration_is_limited_to_3_per_minute_per_ip(client):
     statuses = [
         client.post(REGISTER, json=_register_body(email=f"r{i}@example.test")).status_code
