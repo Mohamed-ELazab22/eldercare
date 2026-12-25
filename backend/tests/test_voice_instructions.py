@@ -27,6 +27,7 @@ from app.modules.instructions.models import (
     VoiceRecording,
 )
 from app.modules.instructions.router import get_voice_sessions
+from app.modules.safety.models import CatalogProduct
 from tests.conftest import denials
 from tests.rehab_setup import NOW, build, set_clock
 
@@ -157,6 +158,26 @@ def test_the_llm_never_receives_the_patient_name_and_gets_catalog_hints(env, syn
     assert recipient == "patient"
     assert "Cardiobrand (كارديوبراند)" in hints  # the M5 matcher, on the joined words
     assert env.asr.seen == [M4A]  # the audio went to the (local) speech adapter only
+
+
+def test_a_badly_misheard_name_still_gets_the_whole_catalog_as_hints(env, synthetic_catalog):
+    # Phone test: "جلوكوفاج" was transcribed "كلكوفج" (about 71 points against the
+    # catalog name, no clear lead), so the old score filter sent no hint at all.
+    env.asr.text = "كلكوفج خمسمية مللي قرص مرتين في اليوم بعد الأكل"
+    env.recorded()
+    [call] = [c for c in env.llm.calls if c[0] == "structure_instruction"]
+    hints = call[3]
+    every_brand = {
+        f"{p.brand_name_en} ({p.brand_name_ar})"
+        for p in env.db.scalars(
+            sa.select(CatalogProduct).where(
+                CatalogProduct.kind == "brand", CatalogProduct.is_active.is_(True)
+            )
+        )
+    }
+    assert len(every_brand) == 6  # the synthetic list; its import deactivates the rest
+    assert set(hints) == every_brand
+    assert list(hints) == sorted(hints)  # a stable order, the same for every transcript
 
 
 def test_redact_names_handles_case_and_whole_words():

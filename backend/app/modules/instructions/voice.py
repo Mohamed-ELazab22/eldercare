@@ -7,10 +7,10 @@ How a recording becomes a delivered instruction:
    the request returns at once (NFR-013).
 2. `transcribing`: the speech adapter (adapters/asr.py, a Whisper model on this computer)
    turns the audio into text. The transcript is kept.
-3. `structuring`: the patient's name is replaced by [PATIENT] (NFR-010), catalog medicine
-   names that sound like words of the transcript are added as spelling hints, and the
-   LLM is asked for the four fields. An invalid answer is asked once more. Every answer
-   is kept in ai_draft_runs (FR-065).
+3. `structuring`: the patient's name is replaced by [PATIENT] (NFR-010), the catalog's
+   brand names (English and Arabic) are added as spelling hints, and the LLM is asked
+   for the four fields. An invalid answer is asked once more. Every answer is kept in
+   ai_draft_runs (FR-065).
 4. `draft_ready`: the draft is an unapproved instruction version that only the doctor
    sees (FR-063). The doctor may correct the transcript and make the draft again,
    edit the draft, approve it (delivered: it becomes the current version) or reject it.
@@ -66,17 +66,6 @@ logger = logging.getLogger(__name__)
 AUDIO_RETENTION = timedelta(days=30)  # NFR-011
 STALE_AFTER = timedelta(minutes=10)
 IN_PROGRESS = (VoiceStatus.UPLOADED, VoiceStatus.TRANSCRIBING, VoiceStatus.STRUCTURING)
-# Medicine hints: transcript words of at least HINT_MIN_LETTERS letters, and pairs of
-# neighbouring words written together (speech recognition often splits a name: "كون كور"),
-# are looked up in the catalog. A product is offered to the LLM by name when it scores at
-# least HINT_SCORE, or at least HINT_LOW_SCORE while clearly ahead of the next product
-# (HINT_LEAD points): a misheard name such as "ماروان" for Marevan scores about 74.
-HINT_MIN_LETTERS = 4
-HINT_SCORE = 85
-HINT_LOW_SCORE = 70
-HINT_LEAD = 15
-MAX_HINTS = 10
-MAX_HINT_WORDS = 80
 
 # Where the background job gets its database session: the app's session factory; tests
 # replace it with their own session.
@@ -213,33 +202,26 @@ def redact_names(text: str, full_name: str) -> str:
     return text
 
 
-def medicine_hints(db: Session, text: str) -> list[str]:
-    """Catalog names that closely match words of the transcript, so the LLM can spell
-    a misheard medicine as it appears in our catalog. Uses the M5 matcher only; the
-    LLM is told not to add a medicine the doctor did not mention."""
-    index = catalog.load_index(db)
-    words = [w for w in re.findall(r"\w+", text) if not w.isdigit()][:MAX_HINT_WORDS]
-    candidates: list[str] = []
-    for i, word in enumerate(words):
-        joined = word + words[i + 1] if i + 1 < len(words) else ""
-        for candidate in (word, joined):
-            if len(candidate) >= HINT_MIN_LETTERS and candidate not in candidates:
-                candidates.append(candidate)
-    best: dict[str, float] = {}
-    for candidate in candidates:
-        matches = catalog.search(index, candidate)[:2]
-        if not matches:
+def medicine_hints(db: Session) -> list[str]:
+    """Every brand product of the catalog, English name with the Arabic name, so the
+    LLM can spell a misheard medicine as it appears in our catalog. The LLM is told not
+    to add a medicine the doctor did not say, and the doctor reviews every draft.
+
+    The whole list is sent, not only names that sound like the transcript: with score
+    thresholds, a badly misheard name ("كلكوفج" for جلوكوفاج, about 71 points with no
+    clear lead) got no hint, so the LLM had nothing to correct it against. This is fine
+    for the 45-product brand list. If the catalog grows past a few hundred products,
+    bring back a fuzzy pre-filter with score thresholds (the M7 version used 85, or 70
+    with a 15-point lead over the runner-up)."""
+    names = []
+    for product in catalog.load_index(db):
+        if product.kind != "brand":
             continue
-        top = matches[0]
-        lead = top.score - (matches[1].score if len(matches) > 1 else 0.0)
-        if top.score >= HINT_SCORE or (top.score >= HINT_LOW_SCORE and lead >= HINT_LEAD):
-            product = top.product
-            name = product.display_name
-            if product.brand_name_ar:
-                name = f"{name} ({product.brand_name_ar})"
-            best[name] = max(best.get(name, 0.0), top.score)
-    ranked = sorted(best, key=lambda n: (-best[n], n))
-    return ranked[:MAX_HINTS]
+        name = product.display_name
+        if product.brand_name_ar:
+            name = f"{name} ({product.brand_name_ar})"
+        names.append(name)
+    return sorted(set(names))
 
 
 def _validated(answer: object) -> InstructionContent | None:
@@ -354,7 +336,7 @@ def _structure(db: Session, llm: LlmAdapter, recording_id: uuid.UUID) -> None:
     text = redact_names(
         transcript.edited_text or transcript.raw_text, patient.full_name if patient else ""
     )
-    hints = medicine_hints(db, text)
+    hints = medicine_hints(db)
     db.commit()
 
     runs: list[AiDraftRun] = []
