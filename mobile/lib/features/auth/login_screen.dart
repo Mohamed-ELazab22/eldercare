@@ -66,10 +66,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    l10n.appTitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
+                  // A long press on the app name opens the server status
+                  // screen: a developer tool, kept off the patients' way.
+                  // Hidden from screen readers too, so it is not announced.
+                  GestureDetector(
+                    key: const Key('app-title'),
+                    excludeFromSemantics: true,
+                    onLongPress: () => context.push('/status'),
+                    child: Text(
+                      l10n.appTitle,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   TextFormField(
@@ -109,12 +117,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     key: const Key('to-register'),
                     onPressed: () => context.go('/register'),
                     child: Text(l10n.noAccount, textAlign: TextAlign.center),
-                  ),
-                  TextButton.icon(
-                    key: const Key('server-status-link'),
-                    onPressed: () => context.push('/status'),
-                    icon: const Icon(Icons.dns_outlined),
-                    label: Text(l10n.serverStatus),
                   ),
                 ],
               ),

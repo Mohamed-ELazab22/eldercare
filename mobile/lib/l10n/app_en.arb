@@ -27,7 +27,6 @@
   "hidePassword": "Hide password",
   "loginButton": "Log in",
   "noAccount": "New to ElderCare? Create an account",
-  "serverStatus": "Server status",
   "registerTitle": "Create an account",
   "fullNameLabel": "Full name",
   "passwordHelp": "8 to 128 characters",

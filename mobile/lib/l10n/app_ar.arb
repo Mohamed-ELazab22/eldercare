@@ -17,7 +17,6 @@
   "hidePassword": "إخفاء كلمة المرور",
   "loginButton": "دخول",
   "noAccount": "جديد في ElderCare؟ أنشئ حسابًا",
-  "serverStatus": "حالة الخادم",
   "registerTitle": "إنشاء حساب",
   "fullNameLabel": "الاسم الكامل",
   "passwordHelp": "من 8 إلى 128 حرفًا",
