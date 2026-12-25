@@ -388,6 +388,8 @@
   "nameCannotChange": "لا يمكن تغيير الاسم. لدواء مختلف، أضِف دواءً جديدًا.",
   "scheduleInPatientZone": "المواعيد بالتوقيت المحلي للمريض.",
   "todayGroupNow": "الآن",
+  "todayGroupOverdue": "فات موعدها",
+  "overdueNote": "كان موعدها {time}. اسأل طبيبك قبل أن تأخذها.",
   "todayGroupUpcoming": "القادمة",
   "todayGroupDone": "تمّت",
   "askedNowTitle": "الدواء المطلوب الآن",

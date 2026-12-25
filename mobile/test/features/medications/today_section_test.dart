@@ -1,3 +1,4 @@
+import 'package:eldercare/core/theme/app_colors.dart';
 import 'package:eldercare/core/time/clock.dart';
 import 'package:eldercare/features/medications/answer_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +12,10 @@ import '../../support/digits.dart';
 /// Friday 18 December 2026, 11:00 in Cairo (09:00 UTC).
 final _now = DateTime.utc(2026, 12, 18, 9);
 
-final _morning = DateTime.utc(2026, 12, 18, 6); // 08:00 Cairo, answerable
+final _morning = DateTime.utc(2026, 12, 18, 8, 15); // 10:15 Cairo, in Now
 final _nine = DateTime.utc(2026, 12, 18, 7); // 09:00 Cairo, taken
 final _afternoon = DateTime.utc(2026, 12, 18, 12); // 14:00, not open yet
-final _yesterdayEvening = DateTime.utc(2026, 12, 17, 18); // still open
+final _yesterdayEvening = DateTime.utc(2026, 12, 17, 18); // still open: Overdue
 final _yesterdayMorning = DateTime.utc(2026, 12, 17, 6); // answered, hidden
 
 String keyOf(String source, String id, DateTime at) =>
@@ -153,7 +154,7 @@ void main() {
   ) async {
     await openHome(tester, TodayBackend());
 
-    expect(inTile(_morningKey, textContaining('8:00 AM')), findsOneWidget);
+    expect(inTile(_morningKey, textContaining('10:15 AM')), findsOneWidget);
     expect(inTile(_morningKey, find.text('From your doctor')), findsOneWidget);
     expect(
       inTile(_morningKey, find.byKey(Key('taken-$_morningKey'))),
@@ -199,7 +200,7 @@ void main() {
     expect(today.answers, hasLength(1));
     expect(today.answers.single['response'], 'taken');
     expect(today.answers.single['source_id'], 'm1');
-    expect(today.answers.single['scheduled_at'], '2026-12-18T06:00:00.000Z');
+    expect(today.answers.single['scheduled_at'], '2026-12-18T08:15:00.000Z');
     expect(
       inTile(_morningKey, textContaining('Taken at 11:00 AM')),
       findsOneWidget,
@@ -246,9 +247,8 @@ void main() {
     expect(today.answers, hasLength(1)); // not sent a second time
   });
 
-  testWidgets('Now, Upcoming and Done, in that order; Now is highlighted', (
-    tester,
-  ) async {
+  testWidgets('Now, Overdue, Upcoming and Done, in that order; Now is '
+      'highlighted', (tester) async {
     await openHome(tester, TodayBackend());
 
     double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
@@ -260,8 +260,9 @@ void main() {
     final nine = 'occurrence-${keyOf('doctor_medication', 'm2', _nine)}';
     final order = [
       top('today-group-now'),
-      top(yesterday),
       top(morning),
+      top('today-group-overdue'),
+      top(yesterday),
       top('today-group-upcoming'),
       top(afternoon),
       top('today-group-done'),
@@ -273,6 +274,7 @@ void main() {
       matching: find.text(text),
     );
     expect(heading('now', 'Now'), findsOneWidget);
+    expect(heading('overdue', 'Overdue'), findsOneWidget);
     expect(heading('upcoming', 'Upcoming'), findsOneWidget);
     expect(heading('done', 'Done'), findsOneWidget);
 
@@ -294,7 +296,7 @@ void main() {
   ) async {
     await openHome(tester, TodayBackend(), language: 'ar');
     expect(arabicIndicTexts(tester), isEmpty);
-    expect(inTile(_morningKey, textContaining('8:00')), findsOneWidget);
+    expect(inTile(_morningKey, textContaining('10:15')), findsOneWidget);
   });
 
   // Phone test review: names were English only on the Arabic Home screen.
@@ -335,6 +337,74 @@ void main() {
       await openHome(tester, withNames());
       expect(inTile(_morningKey, find.text('Glucophage')), findsOneWidget);
       expect(find.text('جلوكوفاج'), findsNothing);
+    });
+  });
+
+  // Item 1 follow-up: a dose more than 2 hours late is Overdue, in the
+  // warning colour, with its time and "ask your doctor before taking it".
+  group('overdue doses', () {
+    // 11:00 Cairo. 08:30 is 2.5 hours late, 09:30 is 1.5 hours late.
+    final late = DateTime.utc(2026, 12, 18, 6, 30);
+    final recent = DateTime.utc(2026, 12, 18, 7, 30);
+    final lateKey = keyOf('doctor_medication', 'm7', late);
+    final recentKey = keyOf('doctor_medication', 'm8', recent);
+    TodayBackend withLate() => TodayBackend()
+      ..occurrences.addAll([
+        occurrenceJson(sourceId: 'm7', name: 'Marevan', at: late),
+        occurrenceJson(sourceId: 'm8', name: 'Concor', at: recent),
+      ]);
+    Finder inGroup(String name, Finder f) =>
+        find.descendant(of: find.byKey(Key('today-group-$name')), matching: f);
+
+    testWidgets('more than 2 hours late: Overdue, with the time, the note '
+        'and the answer buttons', (tester) async {
+      await openHome(tester, withLate());
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      final overdueTop = top(find.byKey(const Key('today-group-overdue')));
+      final upcomingTop = top(find.byKey(const Key('today-group-upcoming')));
+      expect(top(tile(lateKey)), inExclusiveRange(overdueTop, upcomingTop));
+      expect(
+        inTile(
+          lateKey,
+          textContaining(
+            'Was due at 8:30 AM. Ask your doctor before taking it.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(Key('taken-$lateKey')), findsOneWidget);
+      expect(find.byKey(Key('skipped-$lateKey')), findsOneWidget);
+      final card = tester.widget<Card>(
+        find.descendant(of: tile(lateKey), matching: find.byType(Card)),
+      );
+      expect(
+        (card.shape! as RoundedRectangleBorder).side.color,
+        AppColors.statusWarning,
+      );
+      final heading = tester.widget<Text>(
+        inGroup('overdue', find.text('Overdue')),
+      );
+      expect(heading.style!.color, AppColors.statusWarning);
+    });
+
+    testWidgets('less than 2 hours late: still Now, no note', (tester) async {
+      await openHome(tester, withLate());
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      expect(
+        top(tile(recentKey)),
+        lessThan(top(find.byKey(const Key('today-group-overdue')))),
+      );
+      expect(find.byKey(Key('overdue-note-$recentKey')), findsNothing);
+    });
+
+    testWidgets('Arabic: فات موعدها and the Arabic note', (tester) async {
+      await openHome(tester, withLate(), language: 'ar');
+      expect(find.text('فات موعدها'), findsOneWidget);
+      expect(
+        inTile(lateKey, textContaining('اسأل طبيبك قبل أن تأخذها')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -379,15 +449,16 @@ void main() {
       );
       expect(find.byKey(Key('taken-$later')), findsNothing);
       expect(find.byKey(Key('skipped-$later')), findsNothing);
-      // The open 08:00 dose does have them.
+      // The open 10:15 dose does have them.
       expect(find.byKey(Key('taken-$_morningKey')), findsOneWidget);
     },
   );
 
   // The phone test ran at 22:55, not 10:55: every dose of the day was in the
-  // past and still inside its 24-hour answer window, so all are in Now and
-  // there is no Upcoming group. This is the SRS 6.5 rule 4 behaviour.
-  testWidgets('late evening: past doses still open are Now, no Upcoming', (
+  // past and still inside its 24-hour answer window (SRS 6.5 rule 4). They
+  // can still be answered, but those more than 2 hours late are Overdue
+  // (rule 4a), and there is no Upcoming group.
+  testWidgets('late evening: late doses are Overdue, still answerable', (
     tester,
   ) async {
     final evening = DateTime.utc(2026, 12, 18, 20, 55); // 22:55 Cairo
@@ -398,7 +469,8 @@ void main() {
       storage: MemoryTokenStorage(session('a', 'r')),
       overrides: [clockProvider.overrideWithValue(() => evening)],
     );
-    expect(find.byKey(const Key('today-group-now')), findsOneWidget);
+    expect(find.byKey(const Key('today-group-now')), findsNothing);
+    expect(find.byKey(const Key('today-group-overdue')), findsOneWidget);
     expect(find.byKey(const Key('today-group-upcoming')), findsNothing);
     final afternoon = keyOf('personal_reminder', 'r1', _afternoon);
     expect(find.byKey(Key('taken-$afternoon')), findsOneWidget);
