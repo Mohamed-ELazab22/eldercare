@@ -250,6 +250,43 @@ def test_editing_the_draft_keeps_it_a_draft(env):
     assert env.instruction(iid, env.patient).status_code == 403
 
 
+def test_a_dropped_dose_time_is_a_warning_on_the_draft(env):
+    # Phone test: "الصبح" was said but not written. The doctor is warned; approving is
+    # still allowed (ADR-004).
+    env.asr.text = "كونكور خمسة مللي قرص مرة في اليوم الصبح"
+    env.llm.drafts = [{**DRAFT, "patient_instructions": "كونكور مرة واحدة في اليوم خمسة ميلي"}]
+    iid = env.recorded()
+    assert env.state(iid)["missing_terms"] == ["الصبح"]
+
+    # The doctor adds it and saves: the warning follows the saved draft.
+    response = env.call(
+        env.doctor,
+        "PUT",
+        f"/api/v1/instructions/{iid}/draft",
+        json={"content": {"patient_instructions": "كونكور ٥ مللي مرة في اليوم الصبح"}},
+    )
+    assert response.status_code == 200, response.text
+    assert env.state(iid)["missing_terms"] == []
+
+
+def test_a_warning_never_blocks_approval(env):
+    env.asr.text = "كونكور خمسة مللي الصبح"
+    env.llm.drafts = [{**DRAFT, "patient_instructions": "كونكور مللي"}]
+    iid = env.recorded()
+    assert env.state(iid)["missing_terms"] == ["خمسة", "الصبح"]
+    response = approve(env, iid, {"patient_instructions": "كونكور مللي"})
+    assert response.status_code == 200, response.text
+    assert env.instruction(iid, env.patient).status_code == 200
+    assert env.state(iid)["missing_terms"] == []  # no draft any more
+
+
+def test_a_clean_draft_has_no_warning(env):
+    env.asr.text = "كونكور خمسة مللي الصبح"
+    env.llm.drafts = [{**DRAFT, "patient_instructions": "كونكور 5 ملجم صباحًا"}]
+    iid = env.recorded()
+    assert env.state(iid)["missing_terms"] == []
+
+
 def test_corrected_transcript_makes_the_draft_again(env):
     iid = env.recorded()
     env.llm.drafts = [DRAFT, {**DRAFT, "precautions": "Stop if dizzy"}]

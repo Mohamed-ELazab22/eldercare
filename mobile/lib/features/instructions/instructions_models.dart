@@ -162,6 +162,7 @@ class VoiceState {
     this.transcript,
     this.rawTranscript,
     required this.transcriptEdited,
+    this.missingTerms = const [],
     required this.audioAvailable,
   });
 
@@ -177,6 +178,10 @@ class VoiceState {
   final String? transcript;
   final String? rawTranscript;
   final bool transcriptEdited;
+
+  /// Numbers and dose times said in the transcript but not found in the
+  /// current draft. A warning for the doctor only: approving is still allowed.
+  final List<String> missingTerms;
   final bool audioAvailable;
 
   factory VoiceState.fromJson(Map<String, dynamic> json) => VoiceState(
@@ -188,6 +193,9 @@ class VoiceState {
     transcript: json['transcript'] as String?,
     rawTranscript: json['raw_transcript'] as String?,
     transcriptEdited: json['transcript_edited'] as bool,
+    missingTerms: [
+      for (final t in json['missing_terms'] as List? ?? const []) t as String,
+    ],
     audioAvailable: json['audio_available'] as bool,
   );
 }

@@ -599,6 +599,8 @@
   "voiceStatusStructuring": "جارٍ إعداد المسودة…",
   "voiceProcessingNote": "يمكنك مغادرة هذه الشاشة؛ تبقى المسودة في قائمة التعليمات.",
   "voiceAiDraftBanner": "مسودة من الذكاء الاصطناعي — لم تُرسل. راجع كل حقل مقابل النص قبل الاعتماد.",
+  "voiceMissingTermsTitle": "راجع الجرعات والمواعيد",
+  "voiceMissingTerms": "هذه الكلمات موجودة في النص المسموع وليست في المسودة: {terms}. راجع الجرعة والموعد قبل الاعتماد.",
   "voiceTranscript": "النص المسموع",
   "voiceTranscriptEdited": "صححته أنت",
   "voiceRemakeDraft": "أعد إعداد المسودة من هذا النص",

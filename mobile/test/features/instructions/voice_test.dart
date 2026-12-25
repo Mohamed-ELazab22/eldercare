@@ -52,6 +52,7 @@ Map<String, dynamic> _voice(
   String? code,
   bool edited = false,
   String transcript = 'كونكور اتنين ونص مللي مرة في اليوم',
+  List<String> missing = const [],
 }) => {
   'instruction_id': 'v1',
   'status': status,
@@ -63,6 +64,7 @@ Map<String, dynamic> _voice(
       : null,
   'raw_transcript': null,
   'transcript_edited': edited,
+  'missing_terms': missing,
   'asr_model': 'x',
   'audio_available': true,
   'created_at': '2026-12-23T10:00:00Z',
@@ -199,6 +201,31 @@ Future<void> _recordAndSend(WidgetTester tester) async {
   await _settle(tester);
 }
 
+/// Opens patient p1's voice draft from the instruction list.
+Future<void> _openDraft(
+  WidgetTester tester,
+  FakeBackend backend, {
+  MemoryLanguageStore? language,
+  double textScale = 1.0,
+}) async {
+  await pumpApp(
+    tester,
+    backend: backend,
+    storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
+    languageStore: language,
+    textScale: textScale,
+    overrides: [
+      voiceRecorderFactoryProvider.overrideWithValue(FakeRecorder.new),
+    ],
+  );
+  await pushRoute(tester, '/doctor/patients/p1');
+  await scrollTo(tester, find.byKey(const Key('section-instructions')));
+  await tester.tap(find.byKey(const Key('section-instructions')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('open-draft-v1')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('a doctor records, follows the processing, edits the AI draft '
       'and approves it', (tester) async {
@@ -231,6 +258,7 @@ void main() {
     expect(find.textContaining('AI DRAFT — not delivered'), findsOneWidget);
     expect(find.textContaining('كونكور'), findsOneWidget);
     expect(find.text(_content['patient_instructions']!), findsOneWidget);
+    expect(find.byKey(const Key('voice-missing-terms')), findsNothing);
 
     await tester.enterText(
       find.byKey(const Key('draft-patient')),
@@ -418,6 +446,84 @@ void main() {
     );
     await _recordAndSendArabic(tester);
     expect(find.byKey(const Key('ai-draft-banner')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // Phone test review: "الصبح" was said but dropped from the draft silently.
+  testWidgets('words missing from the draft are a warning; Approve still '
+      'works', (tester) async {
+    final backend = _backend(
+      states: [
+        _voice('draft_ready', missing: ['الصبح', 'خمسة']),
+      ],
+      listed: [_instruction()],
+    );
+    await _openDraft(tester, backend);
+    final warning = find.byKey(const Key('voice-missing-terms'));
+    expect(warning, findsOneWidget);
+    expect(
+      find.descendant(
+        of: warning,
+        matching: find.text('Check doses and times'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: warning,
+        matching: find.textContaining('«الصبح», «خمسة»'),
+      ),
+      findsOneWidget,
+    );
+    // The draft is not changed and approving is not blocked (ADR-004).
+    expect(find.text(_content['patient_instructions']!), findsOneWidget);
+    await scrollTo(tester, find.byKey(const Key('voice-approve')));
+    await tester.tap(find.byKey(const Key('voice-approve')));
+    await tester.pumpAndSettle();
+    expect(backend.calls('/instructions/v1/approve'), hasLength(1));
+  });
+
+  testWidgets('saving the draft checks the words again', (tester) async {
+    final backend =
+        _backend(
+          states: [
+            _voice('draft_ready', missing: ['الصبح']),
+            _voice('draft_ready'),
+          ],
+          listed: [_instruction()],
+        )..on(
+          'PUT',
+          '/instructions/v1/draft',
+          (_) => FakeResponse(200, _instruction()),
+        );
+    await _openDraft(tester, backend);
+    expect(find.byKey(const Key('voice-missing-terms')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('draft-patient')),
+      'كونكور ٥ مللي الصبح',
+    );
+    await scrollTo(tester, find.byKey(const Key('voice-save-draft')));
+    await tester.tap(find.byKey(const Key('voice-save-draft')));
+    await tester.pumpAndSettle();
+    expect(backend.calls('/instructions/v1/draft'), hasLength(1));
+    expect(find.byKey(const Key('voice-missing-terms')), findsNothing);
+  });
+
+  testWidgets('Arabic warning at 1.5x text has no overflow', (tester) async {
+    final backend = _backend(
+      states: [
+        _voice('draft_ready', missing: ['الصبح', 'قبل الأكل']),
+      ],
+      listed: [_instruction()],
+    );
+    await _openDraft(
+      tester,
+      backend,
+      language: MemoryLanguageStore('ar'),
+      textScale: 1.5,
+    );
+    expect(find.text('راجع الجرعات والمواعيد'), findsOneWidget);
+    expect(find.textContaining('«الصبح»، «قبل الأكل»'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
