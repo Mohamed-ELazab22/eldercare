@@ -310,6 +310,16 @@ def test_structure_instruction_sends_the_transcript_hints_and_schema():
     assert "addressed to the patient" in text
 
 
+def test_structure_instruction_puts_every_hint_in_the_prompt():
+    # The whole brand list (45 products) is sent for every transcript.
+    hints = [f"Brand{n} (براند{n})" for n in range(45)]
+    handler, seen = answering(reply(dict.fromkeys(["goals"], "x")))
+    adapter(handler).structure_instruction("كلكوفج مرتين في اليوم", "patient", hints)
+    text = json.loads(seen[0].content)["contents"][0]["parts"][0]["text"]
+    assert all(f"- {h}\n" in text for h in hints)
+    assert "كلكوفج مرتين في اليوم" in text
+
+
 def test_structure_instruction_without_hints_says_none():
     handler, seen = answering(reply(dict.fromkeys(["goals"], "x")))
     adapter(handler).structure_instruction("walk daily", "physiotherapist", [])

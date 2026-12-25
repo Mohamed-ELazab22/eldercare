@@ -9,7 +9,7 @@ Each case in tests/data/voice_faithfulness_cases.csv is a synthetic transcript, 
 a test sentence of the M7 recording script with one realistic recognition error (a drug
 name split or misheard, missing hamza, fillers, a spoken patient name...). Every case goes
 through exactly the steps a real recording goes through after speech recognition: the
-patient's name is replaced by [PATIENT], catalog medicine names are found as hints, the
+patient's name is replaced by [PATIENT], the catalog's brand names are sent as hints, the
 LLM is asked for the four fields, and an invalid answer is asked once more.
 
 Automatic checks, one per FR-065 error type:
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> None:
             if i:
                 time.sleep(args.pause)
             sent = redact_names(case["transcript"], case["patient_name"])
-            hints = medicine_hints(db, sent)
+            hints = medicine_hints(db)
             draft, calls = ask(llm, sent, case["recipient"], hints)
             problems = check(case, draft, sent, brands)
             results.append(
