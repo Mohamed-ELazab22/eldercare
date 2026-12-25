@@ -302,6 +302,58 @@ void main() {
     expect(find.byKey(const Key('today-group-done')), findsNothing);
   });
 
+  // Phone test review (2026-12-25): a dose later today must never be offered
+  // as due now.
+  testWidgets(
+    'a dose three hours ahead is Upcoming and has no answer buttons',
+    (tester) async {
+      await openHome(tester, TodayBackend());
+      final later = keyOf(
+        'personal_reminder',
+        'r1',
+        _afternoon,
+      ); // 14:00, now 11:00
+      expect(_afternoon.difference(_now), const Duration(hours: 3));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('today-group-now')),
+          matching: tile(later),
+        ),
+        findsNothing,
+      );
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      expect(
+        top(tile(later)),
+        greaterThan(top(find.byKey(const Key('today-group-upcoming')))),
+      );
+      expect(find.byKey(Key('taken-$later')), findsNothing);
+      expect(find.byKey(Key('skipped-$later')), findsNothing);
+      // The open 08:00 dose does have them.
+      expect(find.byKey(Key('taken-$_morningKey')), findsOneWidget);
+    },
+  );
+
+  // The phone test ran at 22:55, not 10:55: every dose of the day was in the
+  // past and still inside its 24-hour answer window, so all are in Now and
+  // there is no Upcoming group. This is the SRS 6.5 rule 4 behaviour.
+  testWidgets('late evening: past doses still open are Now, no Upcoming', (
+    tester,
+  ) async {
+    final evening = DateTime.utc(2026, 12, 18, 20, 55); // 22:55 Cairo
+    final today = TodayBackend();
+    await pumpApp(
+      tester,
+      backend: today.backend,
+      storage: MemoryTokenStorage(session('a', 'r')),
+      overrides: [clockProvider.overrideWithValue(() => evening)],
+    );
+    expect(find.byKey(const Key('today-group-now')), findsOneWidget);
+    expect(find.byKey(const Key('today-group-upcoming')), findsNothing);
+    final afternoon = keyOf('personal_reminder', 'r1', _afternoon);
+    expect(find.byKey(Key('taken-$afternoon')), findsOneWidget);
+    expect(inTile(afternoon, find.text('Yesterday')), findsNothing);
+  });
+
   // Found on the Redmi: a reminder added after Home was loaded was missing
   // when the app was opened from its notification.
   final iron = occurrenceJson(
