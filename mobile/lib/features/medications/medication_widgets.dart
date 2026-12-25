@@ -36,21 +36,9 @@ class MedicineName extends StatelessWidget {
   }
 }
 
-/// A count such as "24", written with the same digits as the times on screen.
-/// Flutter's Arabic date symbols use Arabic-Indic digits (٢٤) while intl's
-/// Arabic number format uses Western ones, so the digits are taken from the
-/// date symbols: a count next to "٦:٢١ م" then reads "٢٤", not "24".
-String formatCount(BuildContext context, int value) {
-  final zero = DateFormat.d(Localizations.localeOf(context).toLanguageTag())
-      .dateSymbols
-      .ZERODIGIT;
-  final text = '$value';
-  if (zero == null || zero == '0') return text;
-  final shift = zero.codeUnitAt(0) - 0x30;
-  return String.fromCharCodes(
-    text.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? c + shift : c),
-  );
-}
+/// A count such as "24". Western digits in both languages, like the times
+/// and dosages on the same screen (see useLatinDigits in app.dart).
+String formatCount(BuildContext context, int value) => '$value';
 
 /// "8:00 AM" (or the Arabic form) for a schedule time "HH:MM".
 String formatScheduleTime(BuildContext context, String hhmm) {

@@ -1,6 +1,7 @@
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import 'core/l10n/locale_provider.dart';
@@ -11,11 +12,21 @@ import 'features/medications/notification_focus.dart';
 import 'features/medications/reminder_sync.dart';
 import 'l10n/app_localizations.dart';
 
+/// One digit system in Arabic: Western digits (0-9), as in English.
+///
+/// Dosages, strengths and readings are typed or stored with Western digits
+/// ("5 mg") and are never rewritten, while intl's Arabic dates and times used
+/// Arabic-Indic digits ("١:٠٠"), so one card showed both. Must run before the
+/// Material localizations load (they create their date formats then); called
+/// at the top of [ElderCareApp.build], so tests go through it too.
+void useLatinDigits() => DateFormat.useNativeDigitsByDefaultFor('ar', false);
+
 class ElderCareApp extends ConsumerWidget {
   const ElderCareApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    useLatinDigits();
     // Keeps the phone's medication reminders in step with the server (M4).
     ref.watch(reminderSyncProvider);
     // A tapped medication notification always leads to Home, where the

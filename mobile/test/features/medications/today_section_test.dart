@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/app_harness.dart';
 import '../../support/fake_backend.dart';
 import '../../support/medications_fixtures.dart';
+import '../../support/digits.dart';
 
 /// Friday 18 December 2026, 11:00 in Cairo (09:00 UTC).
 final _now = DateTime.utc(2026, 12, 18, 9);
@@ -285,6 +286,15 @@ void main() {
     expect(side(morning)?.width, 2);
     expect(side(afternoon), isNull);
     expect(side(nine), isNull);
+  });
+
+  // Phone test review: "١:٠٠" next to "5 mg" on the same card.
+  testWidgets('Arabic: times and dosages use the same (Western) digits', (
+    tester,
+  ) async {
+    await openHome(tester, TodayBackend(), language: 'ar');
+    expect(arabicIndicTexts(tester), isEmpty);
+    expect(inTile(_morningKey, textContaining('8:00')), findsOneWidget);
   });
 
   // Phone test review: names were English only on the Arabic Home screen.
