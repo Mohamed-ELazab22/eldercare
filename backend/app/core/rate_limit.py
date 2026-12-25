@@ -1,5 +1,5 @@
 """Rate limiting (NFR-005): per IP address on login and registration (M1 decision 4),
-per user on invitation-code entry (M2 decision 5).
+per user on invitation-code entry (M2 decision 5) and on password change.
 
 slowapi counts requests per client IP in memory. That is enough for one backend process;
 if the demo ever runs several processes or sits behind a proxy (M9), the storage and the
@@ -56,3 +56,11 @@ code_entry_limit = limiter.shared_limit(
 # cannot run up provider costs (architecture section 6).
 SUGGEST_LIMIT = "20/minute"
 suggest_limit = limiter.limit(SUGGEST_LIMIT, key_func=user_or_ip)
+
+
+# Changing the password checks the current one, so it is limited like login: 5 attempts
+# per minute, counted per user (falling back to the IP address), so a stolen session
+# cannot be used to guess the current password, and patients on the same network do not
+# share one counter.
+CHANGE_PASSWORD_LIMIT = LOGIN_LIMIT
+change_password_limit = limiter.limit(CHANGE_PASSWORD_LIMIT, key_func=user_or_ip)
