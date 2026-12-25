@@ -5,6 +5,7 @@ import '../../support/app_harness.dart';
 import '../../support/fake_backend.dart';
 import '../../support/medications_fixtures.dart';
 import '../../support/records_fixtures.dart' show items;
+import '../../support/safety_fixtures.dart' show productJson;
 
 /// Finds [text] where the app's time format may use a narrow no-break space
 /// (U+202F) before AM/PM.
@@ -171,6 +172,25 @@ void main() {
     expect(find.byKey(const Key('medications-error')), findsNothing);
     expect(find.text('Amlodipine 5 mg'), findsOneWidget);
     expect(backend.calls('/personal-reminders'), hasLength(1));
+  });
+
+  // Phone test review: catalog medicines were shown in English only.
+  testWidgets('Arabic: a catalog medicine shows its Arabic name, English '
+      'smaller underneath; free text keeps its name', (tester) async {
+    final backend = medicationsBackend(
+      medications: [
+        medicationJson(
+          name: 'Glucophage',
+          product: productJson(name: 'Glucophage', nameAr: 'جلوكوفاج'),
+        ),
+        medicationJson(id: 'm2', name: 'My own pills'),
+      ],
+    );
+    await openMyMedications(tester, backend, language: 'ar');
+    final arabic = tester.widget<Text>(find.text('جلوكوفاج'));
+    final english = tester.widget<Text>(find.text('Glucophage'));
+    expect(english.style!.fontSize!, lessThan(arabic.style!.fontSize!));
+    expect(find.text('My own pills'), findsOneWidget);
   });
 
   testWidgets('Arabic: right to left, Arabic section titles', (tester) async {

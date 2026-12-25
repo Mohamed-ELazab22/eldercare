@@ -202,3 +202,40 @@ def test_reading_own_occurrences_writes_no_audit_row(care, medication, monkeypat
     at(monkeypatch, utc(2027, 3, 2))
     care.call(care.patient, "GET", URL, params=window(utc(2027, 3, 1), utc(2027, 3, 2)))
     assert audit_events(db_session, actor_id=care.patient.user.id, action="record.viewed") == []
+
+
+def test_a_linked_catalog_product_brings_its_arabic_name(
+    care, medication, synthetic_catalog, monkeypatch
+):
+    # Phone test: names were English only on an Arabic Home screen. A linked brand
+    # product sends its Arabic name too; free text keeps only the entered name.
+    brand = synthetic_catalog.product["EG-901"]  # Alphabrand / ألفابراند
+    prescribed = care.prescribe(
+        care.doctor,
+        json={"catalog_product_id": str(brand.id), "dosage": "1 tablet", "schedule": SCHEDULE},
+    )
+    assert prescribed.status_code == 201, prescribed.text
+    reminder = care.call(
+        care.patient,
+        "POST",
+        "/api/v1/personal-reminders",
+        json={
+            "medication_name": "my alpha",
+            "catalog_product_id": str(brand.id),
+            "schedule": SCHEDULE,
+        },
+    )
+    assert reminder.status_code == 201, reminder.text
+    at(monkeypatch, utc(2027, 3, 1, 12))
+
+    response = care.call(care.patient, "GET", URL, params=window(utc(2027, 3, 1), utc(2027, 3, 2)))
+
+    assert response.status_code == 200
+    names = {
+        (item["medication_name"], item["medication_name_ar"]) for item in response.json()["items"]
+    }
+    assert names == {
+        (prescribed.json()["entered_name"], "ألفابراند"),
+        ("my alpha", "ألفابراند"),
+        ("Synthetic Drug A", None),  # free text: no catalog link
+    }

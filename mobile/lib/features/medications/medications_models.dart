@@ -220,6 +220,7 @@ class Occurrence {
     required this.sourceType,
     required this.sourceId,
     required this.medicationName,
+    this.medicationNameAr,
     this.dosage,
     required this.scheduledAt,
     required this.status,
@@ -234,6 +235,10 @@ class Occurrence {
 
   /// Shown inside the app only, never in notification text.
   final String medicationName;
+
+  /// The linked catalog product's Arabic name, shown when the app is in
+  /// Arabic; null for free text (see [MedicineName]).
+  final String? medicationNameAr;
   final String? dosage;
 
   /// UTC.
@@ -267,6 +272,7 @@ class Occurrence {
       sourceType: SourceType.fromApi(json['source_type'] as String),
       sourceId: json['source_id'] as String,
       medicationName: json['medication_name'] as String,
+      medicationNameAr: json['medication_name_ar'] as String?,
       dosage: json['dosage'] as String?,
       scheduledAt: _instant(json['scheduled_at'])!,
       status: OccurrenceStatus.fromApi(json['status'] as String),

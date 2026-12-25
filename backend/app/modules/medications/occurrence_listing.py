@@ -25,6 +25,7 @@ from app.modules.medications.models import (
     PersonalReminder,
 )
 from app.modules.medications.schemas import AnswerWindow, OccurrenceList, OccurrenceOut
+from app.modules.safety.models import CatalogProduct
 from app.modules.scheduling.models import SourceType
 from app.modules.scheduling.occurrences import generate_occurrences
 from app.modules.scheduling.versions import patient_timezone, versions_by_source
@@ -38,6 +39,7 @@ class Listed:
     source_type: SourceType
     source_id: uuid.UUID
     medication_name: str
+    medication_name_ar: str | None
     dosage: str | None
     source_state: str
     scheduled_at: datetime
@@ -97,14 +99,35 @@ def list_occurrences(
         for log in logs
     }
 
+    # The Arabic brand name of a linked catalog product, so an Arabic-speaking patient
+    # can read it; free text and generic entries have none and keep the entered name.
+    linked = {row.catalog_product_id for row in [*medications, *reminders]} - {None}
+    arabic = dict(
+        db.execute(
+            select(CatalogProduct.id, CatalogProduct.brand_name_ar).where(
+                CatalogProduct.id.in_(linked)
+            )
+        ).all()
+        if linked
+        else []
+    )
+
     sources = [
-        (SourceType.DOCTOR_MEDICATION, row.id, row.entered_name, row.dosage, row.status)
+        (
+            SourceType.DOCTOR_MEDICATION,
+            row.id,
+            row.entered_name,
+            arabic.get(row.catalog_product_id),
+            row.dosage,
+            row.status,
+        )
         for row in medications
     ] + [
         (
             SourceType.PERSONAL_REMINDER,
             row.id,
             row.medication_name,
+            arabic.get(row.catalog_product_id),
             row.dosage_note,
             "deleted" if row.is_deleted else "active",
         )
@@ -116,7 +139,7 @@ def list_occurrences(
     }
 
     listed: list[Listed] = []
-    for source_type, source_id, name, dosage, state in sources:
+    for source_type, source_id, name, name_ar, dosage, state in sources:
         for occurrence in generate_occurrences(versions.get(source_id, []), start, end):
             log = answers.get((source_id, occurrence.scheduled_at))
             listed.append(
@@ -124,6 +147,7 @@ def list_occurrences(
                     source_type=source_type,
                     source_id=source_id,
                     medication_name=name,
+                    medication_name_ar=name_ar,
                     dosage=dosage,
                     source_state=state,
                     scheduled_at=occurrence.scheduled_at,
@@ -144,6 +168,7 @@ def to_out(item: Listed) -> OccurrenceOut:
         source_type=item.source_type,
         source_id=item.source_id,
         medication_name=item.medication_name,
+        medication_name_ar=item.medication_name_ar,
         dosage=item.dosage,
         source_state=item.source_state,
         scheduled_at=item.scheduled_at,

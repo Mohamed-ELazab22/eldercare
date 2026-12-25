@@ -185,6 +185,9 @@ class OccurrenceOut(BaseModel):
     source_id: uuid.UUID
     # Shown in the app after tapping a notification; never put in notification text.
     medication_name: str
+    # The linked catalog product's Arabic brand name, shown when the app is in Arabic;
+    # null for free text and generic entries (they keep medication_name).
+    medication_name_ar: str | None = None
     dosage: str | None
     scheduled_at: UtcDatetime
     schedule_version: int
