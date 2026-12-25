@@ -102,8 +102,8 @@ Widget _loadError(BuildContext context, WidgetRef ref, Object error) {
   );
 }
 
-/// Now (doses to answer, highlighted), Upcoming, then Done; an empty group
-/// is left out.
+/// Now (doses to answer, highlighted), Overdue (late doses, in the warning
+/// colour), Upcoming, then Done; an empty group is left out.
 List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
   final l10n = AppLocalizations.of(context);
   // Doses in the "Medication due now" card are not listed twice.
@@ -118,6 +118,7 @@ List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
     String title,
     List<Occurrence> items, {
     bool highlight = false,
+    Color? color,
   }) => [
     if (items.isNotEmpty) ...[
       _GroupHeading(
@@ -125,6 +126,7 @@ List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
         icon: icon,
         title: title,
         highlight: highlight,
+        color: color,
       ),
       for (final occurrence in items)
         OccurrenceTile(
@@ -143,6 +145,13 @@ List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
       l10n.todayGroupNow,
       groups.now,
       highlight: true,
+    ),
+    ...group(
+      'overdue',
+      Icons.warning_amber_rounded,
+      l10n.todayGroupOverdue,
+      groups.overdue,
+      color: AppColors.statusWarning,
     ),
     ...group(
       'upcoming',
@@ -242,15 +251,20 @@ class _GroupHeading extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.highlight,
+    this.color,
   });
 
   final IconData icon;
   final String title;
   final bool highlight;
 
+  /// Overrides the heading colour (the warning colour for Overdue).
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
-    final color = highlight ? AppColors.forestGreen : AppColors.darkText;
+    final color =
+        this.color ?? (highlight ? AppColors.forestGreen : AppColors.darkText);
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       child: Semantics(
@@ -264,7 +278,9 @@ class _GroupHeading extends StatelessWidget {
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: color,
-                  fontWeight: highlight ? FontWeight.bold : null,
+                  fontWeight: highlight || this.color != null
+                      ? FontWeight.bold
+                      : null,
                 ),
               ),
             ),
@@ -298,13 +314,19 @@ class OccurrenceTile extends ConsumerWidget {
       answerControllerProvider.select((m) => m[occurrence.key]),
     );
     final now = ref.watch(clockProvider)();
+    // Late doses get the warning colour and a note (SRS 6.5 rule 4a), here
+    // and in the "Medication due now" card alike.
+    final overdue = occurrence.isOverdueAt(now, late: overdueAfter);
+    final border = overdue
+        ? AppColors.statusWarning
+        : (highlight ? AppColors.forestGreen : null);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: highlight
+      shape: border != null
           ? RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.forestGreen, width: 2),
+              side: BorderSide(color: border, width: 2),
             )
           : null,
       child: Padding(
@@ -354,6 +376,35 @@ class OccurrenceTile extends ConsumerWidget {
                 ),
               ],
             ),
+            if (overdue) ...[
+              const SizedBox(height: 8),
+              Row(
+                key: Key('overdue-note-${occurrence.key}'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: AppColors.statusWarning,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.overdueNote(
+                        formatInstantTime(
+                          context,
+                          occurrence.scheduledAt,
+                          zone,
+                        ),
+                      ),
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: AppColors.statusWarning,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 8),
             ..._state(context, ref, l10n, pending, now),
           ],

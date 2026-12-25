@@ -89,23 +89,33 @@ final todayOccurrencesProvider = FutureProvider.autoDispose<TodayList>((
   );
 }, retry: (_, _) => null);
 
-/// Home's three groups, each in time order (see [groupToday]).
+/// A dose not answered this long after its time is shown as overdue: the
+/// patient is asked to check with the doctor before taking it late. It can
+/// still be answered until its window closes (SRS 6.5 rules 4 and 4a).
+const overdueAfter = Duration(hours: 2);
+
+/// Home's four groups, each in time order (see [groupToday]).
 typedef TodayGroups = ({
   List<Occurrence> now,
+  List<Occurrence> overdue,
   List<Occurrence> upcoming,
   List<Occurrence> done,
 });
 
 /// Sorts today's doses by what the patient should do first:
-/// - now: can be answered now (including yesterday's still-open doses);
+/// - now: can be answered now, at most [overdueAfter] after its time;
+/// - overdue: can still be answered, but more than [overdueAfter] late
+///   (including yesterday's still-open doses);
 /// - upcoming: everything else not answered yet, mostly doses not open yet;
 /// - done: answered Taken or Skipped.
 ///
-/// The group comes from the server's status, so a dose stays in "now" during
-/// its 5-second Undo period and moves to "done" only after the list reloads.
+/// The group comes from the server's status, so a dose stays in its group
+/// during its 5-second Undo period and moves to "done" only after the list
+/// reloads.
 TodayGroups groupToday(List<Occurrence> items, DateTime now) {
   final groups = (
     now: <Occurrence>[],
+    overdue: <Occurrence>[],
     upcoming: <Occurrence>[],
     done: <Occurrence>[],
   );
@@ -113,6 +123,8 @@ TodayGroups groupToday(List<Occurrence> items, DateTime now) {
     if (o.status == OccurrenceStatus.taken ||
         o.status == OccurrenceStatus.skipped) {
       groups.done.add(o);
+    } else if (o.isOverdueAt(now, late: overdueAfter)) {
+      groups.overdue.add(o);
     } else if (o.canAnswerAt(now)) {
       groups.now.add(o);
     } else {

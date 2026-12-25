@@ -18,7 +18,8 @@ Occurrence _dose(String id, DateTime at, {String status = 'due'}) =>
     );
 
 void main() {
-  test('open doses first, then upcoming, then answered; time order kept', () {
+  test('open doses first, then late ones, then upcoming, then answered; '
+      'time order kept', () {
     final yesterday = _dose('y', DateTime.utc(2026, 12, 17, 18)); // still open
     final early = _dose('a', DateTime.utc(2026, 12, 18, 5));
     final taken = _dose('b', DateTime.utc(2026, 12, 18, 6), status: 'taken');
@@ -41,7 +42,9 @@ void main() {
       evening,
     ], _now);
 
-    expect(groups.now, [yesterday, early, late]);
+    // 05:00 UTC is 4 hours late at 09:00 UTC: Overdue, like yesterday's.
+    expect(groups.now, [late]);
+    expect(groups.overdue, [yesterday, early]);
     expect(groups.upcoming, [soon, evening]);
     expect(groups.done, [taken, skipped]);
   });
@@ -51,5 +54,12 @@ void main() {
     expect(groupToday([dose], _now).upcoming, [dose]);
     final opened = _now.add(const Duration(minutes: 30));
     expect(groupToday([dose], opened).now, [dose]);
+  });
+
+  test('overdue starts just after 2 hours late', () {
+    final dose = _dose('a', DateTime.utc(2026, 12, 18, 7)); // 2 h before _now
+    expect(groupToday([dose], _now).now, [dose]);
+    final later = _now.add(const Duration(minutes: 1));
+    expect(groupToday([dose], later).overdue, [dose]);
   });
 }

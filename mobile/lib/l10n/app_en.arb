@@ -639,6 +639,15 @@
   "nameCannotChange": "The name cannot be changed. For a different medicine, add a new medication.",
   "scheduleInPatientZone": "Times are the patient's local times.",
   "todayGroupNow": "Now",
+  "todayGroupOverdue": "Overdue",
+  "overdueNote": "Was due at {time}. Ask your doctor before taking it.",
+  "@overdueNote": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "todayGroupUpcoming": "Upcoming",
   "todayGroupDone": "Done",
   "askedNowTitle": "Medication due now",

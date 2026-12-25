@@ -266,6 +266,11 @@ class Occurrence {
       !now.isBefore(opensAt) &&
       !now.isAfter(closesAt);
 
+  /// Whether this dose can still be answered but its time passed more than
+  /// [late] ago (Home shows it as overdue; SRS 6.5 rule 4a).
+  bool isOverdueAt(DateTime now, {required Duration late}) =>
+      canAnswerAt(now) && now.difference(scheduledAt) > late;
+
   factory Occurrence.fromJson(Map<String, dynamic> json) {
     final window = json['answer_window'] as Map<String, dynamic>;
     return Occurrence(
