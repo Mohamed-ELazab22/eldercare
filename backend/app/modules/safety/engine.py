@@ -13,6 +13,16 @@ looked at once, in this order:
 A compared medicine without ingredients (free text, or a shared reminder not linked to
 the catalog) gives one gap for the whole medicine, and so does a proposed free-text name.
 
+Recorded allergies (ADR-034), compared with the proposed medicine only, by name:
+5. an allergy that names an ingredient of the proposed medicine -> finding `allergy`
+   (source: the patient's record), always severity Major, so proceeding needs a reason;
+6. an allergy that names no catalog ingredient -> gap `allergy_not_matched` (review it
+   manually); it is never taken to mean that the medicine is fine;
+7. a free-text proposed medicine cannot be compared -> gap `allergy_not_checked` for each
+   matched allergy;
+8. without the `medical_records` scope the allergies are not read -> one gap
+   `allergies_not_shared`.
+
 Status (point A): `findings` if there is any finding, else `incomplete` if there is any
 gap, else `no_findings`. Gaps are always listed too, whatever the status.
 """
@@ -58,13 +68,24 @@ class Medicine:
 
 
 @dataclass(frozen=True)
+class AllergyInfo:
+    """One recorded allergy (ADR-034). `ref` is what the check stores and shows (the
+    allergen as written). `ingredient_ids` are the catalog ingredients the allergen
+    names (safety/allergies.py); empty means it could not be matched."""
+
+    ref: dict[str, Any]
+    allergen: str
+    ingredient_ids: frozenset
+
+
+@dataclass(frozen=True)
 class Finding:
     finding_type: str
     proposed_ingredient: str
     existing_ingredient: str
     existing_medication_ref: dict[str, Any]
     severity: str | None
-    source: str  # "ddinter" or "catalog"
+    source: str  # "ddinter", "catalog" or "patient_record" (allergy)
     source_version: str
 
 
@@ -88,10 +109,13 @@ def run_check(
     severity_of: PairLookup,
     ddinter_version: str,
     catalog_version: str,
+    allergies: Sequence[AllergyInfo] = (),
+    allergies_available: bool = True,
 ) -> CheckResult:
     result = CheckResult(status=CheckStatus.NO_FINDINGS)
     if not proposed.mapped:
         result.gaps.append(_gap(proposed.gap_reason, proposed.ref, None))
+    _check_allergies(result, proposed, allergies, allergies_available)
 
     for existing in compared:
         if not existing.mapped:
@@ -104,11 +128,43 @@ def run_check(
                 _compare(result, mine, theirs, existing.ref, severity_of)
                 _set_versions(result, ddinter_version, catalog_version)
 
+    _set_versions(result, ddinter_version, catalog_version)
     if result.findings:
         result.status = CheckStatus.FINDINGS
     elif result.gaps:
         result.status = CheckStatus.INCOMPLETE
     return result
+
+
+def _check_allergies(
+    result: CheckResult,
+    proposed: Medicine,
+    allergies: Sequence[AllergyInfo],
+    available: bool,
+) -> None:
+    """Rules 5-8 of the module docstring."""
+    if not available:
+        result.gaps.append({"reason": "allergies_not_shared"})
+        return
+    for allergy in allergies:
+        if not allergy.ingredient_ids:
+            result.gaps.append({"reason": "allergy_not_matched", "allergy": allergy.ref})
+        elif not proposed.mapped:
+            result.gaps.append({"reason": "allergy_not_checked", "allergy": allergy.ref})
+        else:
+            for mine in proposed.ingredients:
+                if mine.id in allergy.ingredient_ids:
+                    result.findings.append(
+                        Finding(
+                            FindingType.ALLERGY,
+                            mine.name,
+                            allergy.allergen,  # as written in the patient's record
+                            allergy.ref,
+                            Severity.MAJOR,
+                            "patient_record",
+                            "",
+                        )
+                    )
 
 
 def _compare(result, mine, theirs, existing_ref, severity_of) -> None:
@@ -154,7 +210,8 @@ def _compare(result, mine, theirs, existing_ref, severity_of) -> None:
 
 
 def _set_versions(result: CheckResult, ddinter_version: str, catalog_version: str) -> None:
-    """Fill in the source version of findings added since the last call."""
+    """Fill in the source version of findings added since the last call. An allergy
+    finding gets the catalog version: the match is against catalog ingredient names."""
     for index, finding in enumerate(result.findings):
         if not finding.source_version:
             version = ddinter_version if finding.source == "ddinter" else catalog_version

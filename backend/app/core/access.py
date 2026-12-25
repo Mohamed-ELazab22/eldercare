@@ -158,6 +158,14 @@ def has_active_consent(db: Session, relationship_id: uuid.UUID, scope: Scope) ->
     )
 
 
+def has_scope(db: Session, patient_id: uuid.UUID, doctor_id: uuid.UUID, scope: Scope) -> bool:
+    """Whether the doctor may read this scope of the patient now: an active relationship
+    with the scope consented. For data used inside another feature (the safety check
+    reads allergies, `medical_records`, only when this is true; ADR-034)."""
+    relationship = active_relationship(db, patient_id, doctor_id)
+    return relationship is not None and has_active_consent(db, relationship.id, scope)
+
+
 def require_access(
     db: Session,
     user: User,

@@ -94,9 +94,13 @@ final _results = {
       findingJson(severity: 'minor'),
       findingJson(severity: 'unknown'),
       findingJson(type: 'same_ingredient', severity: null),
+      allergyFindingJson(),
     ],
     gaps: [
       notCoveredJson(),
+      allergyGapJson(),
+      allergyGapJson(reason: 'allergy_not_checked', allergen: 'Sulfa'),
+      {'reason': 'allergies_not_shared'},
       {
         'reason': 'ingredient_not_in_source',
         'existing': existingJson(),
@@ -215,6 +219,111 @@ void main() {
         reason: severity,
       );
     }
+  });
+
+  group('allergy (ADR-034)', () {
+    testWidgets('its own label, the allergy as written, the name-only limit', (
+      tester,
+    ) async {
+      await openPanel(tester, checkJson(findings: [allergyFindingJson()]));
+
+      final card = find.byKey(const Key('finding-0'));
+      for (final text in [
+        "Allergy in the patient's record",
+        'Handled like a Major interaction: a reason is needed to proceed.',
+        'New: \u2068Cordarone \u2066200 mg\u2069\u2069',
+        'Recorded allergy, as written: \u2068Aspirin\u2069',
+        'The active ingredient \u2066Acetylsalicylic acid\u2069 matches '
+            'the name of the recorded allergy.',
+        "Source: the patient's record (allergies). Matched by name only; "
+            'related medicines (cross-reactivity) are not checked.',
+      ]) {
+        expect(
+          find.descendant(of: card, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      // Not a DDInter level, and not shown as a medicine the patient takes.
+      expect(
+        find.descendant(of: card, matching: find.text('Severity: Major')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining('Current:')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('an allergy finding asks for a reason, like Major', (
+      tester,
+    ) async {
+      await openPanel(tester, checkJson(findings: [allergyFindingJson()]));
+
+      await scrollTo(tester, find.byKey(const Key('decision-proceed')));
+      expect(find.byKey(const Key('proceed-reason')), findsOneWidget);
+      expect(
+        find.text(
+          'A Major interaction or an allergy was found. '
+          'Your reason is saved with the check.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('unmatched, unchecked, not shared: gaps, never a finding', (
+      tester,
+    ) async {
+      await openPanel(
+        tester,
+        checkJson(
+          gaps: [
+            allergyGapJson(),
+            allergyGapJson(reason: 'allergy_not_checked', allergen: 'Sulfa'),
+            {'reason': 'allergies_not_shared'},
+          ],
+        ),
+      );
+
+      expect(find.text('Incomplete check: review manually'), findsOneWidget);
+      expect(find.text('No findings in the data source'), findsNothing);
+      expect(find.text("Allergy in the patient's record"), findsNothing);
+      expect(find.byKey(const Key('proceed-reason')), findsNothing);
+      for (final (index, texts) in [
+        [
+          'Recorded allergy, as written: \u2068حساسية من البنسلين\u2069',
+          'This allergy does not match the name of any active ingredient in '
+              'the medicine list, so it was not checked.',
+        ],
+        [
+          'Recorded allergy, as written: \u2068Sulfa\u2069',
+          'The new medicine is free text, so it was not checked against this '
+              'allergy.',
+        ],
+        [
+          'The patient does not share medical records with you, so allergies '
+              'were not checked.',
+        ],
+      ].indexed) {
+        final card = find.byKey(Key('gap-$index'));
+        await scrollTo(tester, card);
+        for (final text in [_gapHeadline, ...texts]) {
+          expect(
+            find.descendant(of: card, matching: find.text(text)),
+            findsOneWidget,
+            reason: text,
+          );
+        }
+      }
+      // A gap that is not shared reveals nothing about allergies.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('gap-2')),
+          matching: find.textContaining('Recorded allergy'),
+        ),
+        findsNothing,
+      );
+    });
   });
 
   testWidgets('level Unknown says the source gives no severity', (

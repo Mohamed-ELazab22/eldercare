@@ -155,3 +155,31 @@ Map<String, dynamic> checkJson({
   'used_at': null,
   'valid_until': '2026-12-18T12:30:00Z',
 };
+
+/// The allergy reference the server sends (ADR-034).
+Map<String, dynamic> allergyRefJson({String allergen = 'Aspirin'}) => {
+  'kind': 'allergy',
+  'id': 'al-1',
+  'allergen': allergen,
+  'severity': 'severe',
+};
+
+/// An ingredient whose name matches an allergy in the patient's record.
+Map<String, dynamic> allergyFindingJson({
+  String proposed = 'Acetylsalicylic acid',
+  String allergen = 'Aspirin',
+}) => {
+  'finding_type': 'allergy',
+  'proposed_ingredient': proposed,
+  'existing_ingredient': allergen,
+  'existing_medication': allergyRefJson(allergen: allergen),
+  'severity': 'major',
+  'source': 'patient_record',
+  'source_version': 'brand list def456',
+};
+
+/// An allergy gap: `allergy_not_matched` or `allergy_not_checked`.
+Map<String, dynamic> allergyGapJson({
+  String reason = 'allergy_not_matched',
+  String allergen = 'حساسية من البنسلين',
+}) => {'reason': reason, 'allergy': allergyRefJson(allergen: allergen)};

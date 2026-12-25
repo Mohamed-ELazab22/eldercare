@@ -360,6 +360,8 @@ def test_doctor_sees_only_shared_reminders_and_the_read_is_audited(
     assert reminder_rows[0]["taken"] == 1
 
     viewed = audit_events(db_session, action="record.viewed", resource_id=care.patient.user.id)
+    # Prescribing ran a safety check, which reads the allergies (ADR-034): not this read.
+    viewed = [row for row in viewed if row.details.get("via") != "safety_check"]
     assert [(row.actor_id, row.details["section"]) for row in viewed] == [
         (care.doctor.user.id, "adherence"),
         (care.other_doctor.user.id, "adherence"),

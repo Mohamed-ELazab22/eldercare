@@ -645,7 +645,7 @@
   "close": "Close",
   "errorProductNotFound": "This medicine is no longer in the list. Choose another one.",
   "errorMedicationAlreadyLinked": "This medication is already linked to a medicine from the list.",
-  "errorReasonRequired": "Write a short reason to proceed with a Major interaction.",
+  "errorReasonRequired": "Write a short reason to proceed with a Major interaction or an allergy.",
   "errorSafetyCheckStale": "This check can no longer be used. Run it again.",
   "chooseMedicineTitle": "Choose the medicine",
   "searchMedicineLabel": "Medicine name (Arabic or English)",
@@ -693,6 +693,24 @@
   "findingsTitle": "Findings",
   "findingInteraction": "Drug interaction",
   "findingSameIngredient": "Same active ingredient",
+  "findingAllergy": "Allergy in the patient's record",
+  "allergyHandledAsMajor": "Handled like a Major interaction: a reason is needed to proceed.",
+  "recordedAllergy": "Recorded allergy, as written: {allergen}",
+  "@recordedAllergy": {
+    "placeholders": {
+      "allergen": {"type": "String"}
+    }
+  },
+  "allergyIngredientMatch": "The active ingredient {ingredient} matches the name of the recorded allergy.",
+  "@allergyIngredientMatch": {
+    "placeholders": {
+      "ingredient": {"type": "String"}
+    }
+  },
+  "sourcePatientRecord": "Source: the patient's record (allergies). Matched by name only; related medicines (cross-reactivity) are not checked.",
+  "gapAllergyNotMatched": "This allergy does not match the name of any active ingredient in the medicine list, so it was not checked.",
+  "gapAllergyNotChecked": "The new medicine is free text, so it was not checked against this allergy.",
+  "gapAllergiesNotShared": "The patient does not share medical records with you, so allergies were not checked.",
   "severityMajor": "Severity: Major",
   "severityMinor": "Severity: Minor",
   "severityUnknown": "Severity not given by the source",
@@ -773,7 +791,7 @@
   "comparedNothing": "This patient has no current medications or shared reminders to compare with.",
   "dataSourcesLine": "Interaction data: DDInter (CC BY-NC-SA 4.0). Brand list: ElderCare demonstration list (45 products, team-verified).",
   "proceedReasonLabel": "Reason to proceed (required)",
-  "proceedReasonHint": "A Major interaction was found. Your reason is saved with the check.",
+  "proceedReasonHint": "A Major interaction or an allergy was found. Your reason is saved with the check.",
   "decisionProceed": "Proceed and save",
   "decisionModify": "Modify",
   "decisionCancel": "Cancel, do not save",

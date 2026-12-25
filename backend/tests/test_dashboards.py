@@ -107,9 +107,10 @@ def test_doctor_sees_low_adherence_then_unanswered_doses_today(client, ward, db_
     for name in ("low", "silent"):
         rows = audit_events(db_session, resource_id=people[name].user.id, actor_id=doctor.user.id)
         assert [r.details.get("section") for r in rows][-1] == "dashboard"
-    assert (
-        audit_events(db_session, resource_id=people["fine"].user.id, actor_id=doctor.user.id) == []
-    )
+    # Prescribing ran a safety check, which reads the allergies (ADR-034); only
+    # the dashboard's own reads matter here.
+    fine = audit_events(db_session, resource_id=people["fine"].user.id, actor_id=doctor.user.id)
+    assert [r for r in fine if r.details.get("via") != "safety_check"] == []
 
 
 def test_seventy_percent_is_not_low_and_sixty_nine_is(client, ward, db_session, monkeypatch):
