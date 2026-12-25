@@ -364,7 +364,14 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
     if (_content.isEmpty) return;
     await _act(() async {
       final saved = await _repo.saveDraft(widget.instructionId, _content);
-      if (mounted) setState(() => _instruction = saved);
+      // The dose-and-time warning is checked against the saved draft.
+      final voice = await _repo.voiceState(widget.instructionId);
+      if (mounted) {
+        setState(() {
+          _instruction = saved;
+          _voice = voice;
+        });
+      }
     });
   }
 
@@ -472,6 +479,44 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
     ),
   ];
 
+  /// Numbers or dose times the draft may have dropped (from the server's
+  /// word check). A warning only: it never blocks Approve and never changes
+  /// the draft; the doctor decides.
+  Widget _missingTerms(AppLocalizations l10n, List<String> terms) {
+    final theme = Theme.of(context).textTheme;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Container(
+      key: const Key('voice-missing-terms'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.statusWarning.withValues(alpha: 0.15),
+        border: Border.all(color: AppColors.statusWarning, width: 2),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.voiceMissingTermsTitle, style: theme.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.voiceMissingTerms(
+                    terms.map((t) => '«$t»').join(arabic ? '، ' : ', '),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _draft(AppLocalizations l10n, VoiceState v) {
     final theme = Theme.of(context).textTheme;
     final toPhysio =
@@ -495,6 +540,10 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
           ],
         ),
       ),
+      if (v.missingTerms.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _missingTerms(l10n, v.missingTerms),
+      ],
       const SizedBox(height: 16),
       Text(
         toPhysio ? l10n.recipientPhysiotherapist : l10n.recipientPatient,

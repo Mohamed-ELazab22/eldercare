@@ -107,7 +107,10 @@ class VoiceOut(BaseModel):
 
     `status` is failed with error_code "interrupted" when a run stopped moving for 10
     minutes (for example the server restarted mid-run); retry is then allowed.
-    `transcript` is the doctor's corrected text if there is one, else what was heard."""
+    `transcript` is the doctor's corrected text if there is one, else what was heard.
+    `missing_terms`: numbers and dose times said in the transcript but not found in the
+    current draft (term_check.py), for a warning on the review screen. Empty unless a
+    draft is ready. It never blocks approval and never changes the draft (ADR-004)."""
 
     instruction_id: uuid.UUID
     status: Literal["uploaded", "transcribing", "structuring", "draft_ready", "failed"]
@@ -117,6 +120,7 @@ class VoiceOut(BaseModel):
     transcript: str | None
     raw_transcript: str | None
     transcript_edited: bool
+    missing_terms: list[str]
     asr_model: str | None
     audio_available: bool
     created_at: UtcDatetime

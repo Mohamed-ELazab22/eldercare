@@ -42,6 +42,7 @@ from app.core.errors import ApiError
 from app.modules.auth.models import User
 from app.modules.instructions import service
 from app.modules.instructions.models import (
+    CONTENT_FIELDS,
     MAX_AUDIO_BYTES,
     MAX_AUDIO_SECONDS,
     AiDraftRun,
@@ -56,6 +57,7 @@ from app.modules.instructions.models import (
     VoiceStatus,
 )
 from app.modules.instructions.schemas import InstructionContent, InstructionOut, VoiceOut
+from app.modules.instructions.term_check import missing_terms
 from app.modules.notifications import service as notifications
 from app.modules.profiles.models import PatientProfile
 from app.modules.rehab.models import Referral, ReferralStatus
@@ -156,15 +158,21 @@ def _require_accepted_referral(db: Session, instruction: Instruction) -> None:
 def voice_out(db: Session, instruction: Instruction, recording: VoiceRecording) -> VoiceOut:
     status, stage, code = _effective(recording)
     transcript = _transcript(db, recording)
+    heard = (transcript.edited_text or transcript.raw_text) if transcript else None
+    missing: list[str] = []
+    draft = _draft_version(db, instruction) if status == "draft_ready" else None
+    if heard and draft is not None:
+        missing = missing_terms(heard, [draft.content.get(f) for f in CONTENT_FIELDS])
     return VoiceOut(
         instruction_id=instruction.id,
         status=status,
         error_stage=stage,
         error_code=code,
         duration_seconds=recording.duration_seconds,
-        transcript=(transcript.edited_text or transcript.raw_text) if transcript else None,
+        transcript=heard,
         raw_transcript=transcript.raw_text if transcript else None,
         transcript_edited=bool(transcript and transcript.edited_text),
+        missing_terms=missing,
         asr_model=transcript.asr_model if transcript else None,
         audio_available=recording.storage_key is not None,
         created_at=recording.created_at,

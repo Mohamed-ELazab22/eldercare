@@ -1040,6 +1040,15 @@
   "voiceStatusStructuring": "Preparing the draft…",
   "voiceProcessingNote": "You can leave this screen; the draft is kept in the instruction list.",
   "voiceAiDraftBanner": "AI DRAFT — not delivered. Check every field against the transcript before approving.",
+  "voiceMissingTermsTitle": "Check doses and times",
+  "voiceMissingTerms": "These words are in the transcript but not in the draft: {terms}. Check the dose and the time before approving.",
+  "@voiceMissingTerms": {
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      }
+    }
+  },
   "voiceTranscript": "Transcript",
   "voiceTranscriptEdited": "Corrected by you",
   "voiceRemakeDraft": "Make the draft again from this text",
