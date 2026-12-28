@@ -1,0 +1,17 @@
+{
+  "source": "ddinter",
+  "title": "DDInter 2.0",
+  "licence": "CC BY-NC-SA 4.0",
+  "attribution": "DDInter 2.0. Xiong et al., Nucleic Acids Research, 2024; https://ddinter2.scbdd.com",
+  "kinds": ["drug_drug", "drug_food", "drug_disease", "duplication"],
+  "channels": {
+    "pages": "DDInter 2.0 drug pages, fetched for catalog ingredients (ADR-035)",
+    "files": "DDInter downloadable dataset, 8 ATC-group files (ADR-026)"
+  },
+  "severity": {
+    "Major": "major",
+    "Moderate": "moderate",
+    "Minor": "minor",
+    "Unknown": "unknown"
+  }
+}

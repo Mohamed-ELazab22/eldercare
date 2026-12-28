@@ -39,7 +39,8 @@ PRODUCT = (
 )
 PAIR = (
     "INSERT INTO interaction_pairs (id, ingredient_a_id, ingredient_b_id, severity,"
-    " source_version) VALUES (gen_random_uuid(), :{a}, :{b}, '{severity}', 'test')"
+    " source_severity_raw, source_version)"
+    " VALUES (gen_random_uuid(), :{a}, :{b}, '{severity}', 'x', 'test')"
 )
 MEDICATION = (
     "INSERT INTO doctor_medications"
@@ -138,7 +139,7 @@ def test_a_pair_is_stored_once_per_source(db_session, ids):
         db_session,
         PAIR.format(a="i1", b="i2", severity="minor"),
         ids,
-        "uq_interaction_pairs_pair_source",
+        "uq_interaction_pairs_pair_kind_source",
     )
 
 

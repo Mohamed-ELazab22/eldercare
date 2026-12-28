@@ -3,8 +3,8 @@
 Two kinds of data live here:
 - reference data, imported by commands (never typed in through the API):
   data_sources, ingredients, catalog_products, catalog_product_ingredients,
-  interaction_pairs. The DDInter files are imported from a local folder and never
-  committed; the brand list is committed (ADR-029);
+  interaction_subjects, interaction_pairs. The DDInter data is imported from a local
+  folder and never committed; the brand list is committed (ADR-029, ADR-035);
 - the stored checks: safety_checks and safety_check_findings (FR-044, BR-012). A check
   keeps its own copy of everything it showed (medicine names, ingredients, levels,
   source versions), so a later import never changes an old check.
@@ -37,13 +37,39 @@ DOWNLOADED_GROUPS = frozenset("ABDHLPRV")
 
 
 class Severity(StrEnum):
-    """DDInter's interaction level, lower-cased. `unknown` means the source gives no level;
-    the app shows it as "severity not given by the source" (M5 decision 4)."""
+    """The interaction level every source is mapped to (data/source_mappings/). `unknown`
+    means the source gives no level; the app shows it as "severity not given by the
+    source" (M5 decision 4). `no_interaction` is for a source that states there is no
+    interaction: it is never a finding and never makes a pair count as covered."""
 
     MAJOR = "major"
     MODERATE = "moderate"
     MINOR = "minor"
     UNKNOWN = "unknown"
+    NO_INTERACTION = "no_interaction"
+
+
+# Most severe first is the highest number; `no_interaction` is below every real level.
+SEVERITY_RANK = {
+    Severity.NO_INTERACTION: -1,
+    Severity.UNKNOWN: 0,
+    Severity.MINOR: 1,
+    Severity.MODERATE: 2,
+    Severity.MAJOR: 3,
+}
+
+
+class InteractionKind(StrEnum):
+    DRUG_DRUG = "drug_drug"  # side B is an ingredient
+    DRUG_FOOD = "drug_food"  # side B is a food
+    DRUG_DISEASE = "drug_disease"  # side B is a condition
+    DUPLICATION = "duplication"  # side B is an ingredient or a drug class
+
+
+class SubjectType(StrEnum):
+    FOOD = "food"
+    CONDITION = "condition"
+    DRUG_CLASS = "drug_class"
 
 
 class ProductKind(StrEnum):
@@ -161,28 +187,85 @@ class CatalogProductIngredient(Base):
     ingredient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ingredients.id"), primary_key=True)
 
 
-class InteractionPair(Base):
-    """One DDInter pair, stored once with the smaller ingredient id first."""
+class InteractionSubject(Base):
+    """Side B of an interaction that is not an ingredient: a food, a condition (disease)
+    or a drug class. Named once for all sources; `ddinter_id` is DDInter's own id when
+    the subject came from DDInter."""
 
-    __tablename__ = "interaction_pairs"
+    __tablename__ = "interaction_subjects"
     __table_args__ = (
-        CheckConstraint("ingredient_a_id < ingredient_b_id", name="ordered"),
-        CheckConstraint("severity IN ('major', 'moderate', 'minor', 'unknown')", name="severity"),
+        CheckConstraint("subject_type IN ('food', 'condition', 'drug_class')", name="type"),
+        UniqueConstraint("subject_type", "name_key", name="uq_interaction_subjects_type_name"),
         UniqueConstraint(
-            "ingredient_a_id",
-            "ingredient_b_id",
-            "source",
-            name="uq_interaction_pairs_pair_source",
+            "subject_type", "ddinter_id", name="uq_interaction_subjects_type_ddinter_id"
         ),
-        Index("ix_interaction_pairs_ingredient_b_id", "ingredient_b_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    subject_type: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(200))
+    name_key: Mapped[str] = mapped_column(String(200))
+    ddinter_id: Mapped[str | None] = mapped_column(String(30))
+
+
+class InteractionPair(Base):
+    """One source's opinion on one interaction (M10, ADR-035). Every source is mapped into
+    this table at import time (data/source_mappings/<source>.json), so nothing downstream
+    needs to know which source a row came from.
+
+    - Side A is always an ingredient. Side B is an ingredient for drug-drug (stored once,
+      smaller id first) or a subject (food, condition, drug class) for the other kinds.
+    - One row per pair, kind and source: a source never overwrites another source's
+      opinion. When sources disagree, the check takes the most severe.
+    - source_channel says how the source was read (DDInter: "files" or "pages"). For the
+      same source a newer channel replaces the older row; source_version records the
+      channel and the date.
+    - source_severity_raw and details keep the source's own words, verbatim."""
+
+    __tablename__ = "interaction_pairs"
+    __table_args__ = (
+        CheckConstraint(
+            "ingredient_b_id IS NULL OR ingredient_a_id < ingredient_b_id", name="ordered"
+        ),
+        CheckConstraint(
+            "severity IN ('major', 'moderate', 'minor', 'unknown', 'no_interaction')",
+            name="severity",
+        ),
+        CheckConstraint(
+            "kind IN ('drug_drug', 'drug_food', 'drug_disease', 'duplication')", name="kind"
+        ),
+        CheckConstraint(
+            "num_nonnulls(ingredient_b_id, subject_b_id) = 1"
+            " AND (kind <> 'drug_drug' OR ingredient_b_id IS NOT NULL)"
+            " AND (kind NOT IN ('drug_food', 'drug_disease') OR subject_b_id IS NOT NULL)",
+            name="side_b",
+        ),
+        UniqueConstraint(
+            "ingredient_a_id",
+            "ingredient_b_id",
+            "subject_b_id",
+            "kind",
+            "source",
+            name="uq_interaction_pairs_pair_kind_source",
+            postgresql_nulls_not_distinct=True,
+        ),
+        Index("ix_interaction_pairs_ingredient_b_id", "ingredient_b_id"),
+        Index("ix_interaction_pairs_subject_b_id", "subject_b_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    kind: Mapped[str] = mapped_column(
+        String(20), default=InteractionKind.DRUG_DRUG, server_default=InteractionKind.DRUG_DRUG
+    )
     ingredient_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ingredients.id"))
-    ingredient_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ingredients.id"))
-    severity: Mapped[str] = mapped_column(String(10))
+    ingredient_b_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ingredients.id"))
+    subject_b_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("interaction_subjects.id"))
+    severity: Mapped[str] = mapped_column(String(20))
+    source_severity_raw: Mapped[str] = mapped_column(String(100))
     source: Mapped[str] = mapped_column(String(20), default="ddinter", server_default="ddinter")
+    source_channel: Mapped[str] = mapped_column(String(20), default="files", server_default="files")
     source_version: Mapped[str] = mapped_column(String(100))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
 
 class SafetyCheck(Base):

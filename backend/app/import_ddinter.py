@@ -8,7 +8,8 @@ Run from backend/ with the virtual environment active:
     python -m app.import_ddinter --dir <folder> --retrieved 2026-12-18
 
 Then import the brand list: python -m app.import_catalog. Re-running replaces the DDInter
-pairs; stored safety checks keep their own copy of what they showed (BR-012).
+pairs read from these files; pairs read from DDInter's drug pages are newer and are kept
+(ADR-035). Stored safety checks keep their own copy of what they showed (BR-012).
 """
 
 import argparse
@@ -19,6 +20,7 @@ from pathlib import Path
 
 from app.core.database import get_session_factory
 from app.modules.safety.importing import DataImportError, import_ddinter
+from app.modules.safety.sources import MappingError
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -34,7 +36,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     with get_session_factory()() as db:
         try:
             report = import_ddinter(db, args.dir, args.retrieved)
-        except DataImportError as error:
+        except (DataImportError, MappingError) as error:
             sys.exit(str(error))
         db.commit()
 
@@ -42,6 +44,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     for item in report.files:
         print(f"  {item['name']}: {item['rows']} rows, sha256 {item['sha256']}")
     print(f"{report.drugs} drugs, {report.pairs} distinct pairs: {report.by_severity}")
+    if report.kept_from_pages:
+        print(f"Kept {report.kept_from_pages} pairs already read from DDInter drug pages.")
     if report.skipped_self_pairs:
         print(f"Skipped {report.skipped_self_pairs} rows that pair a drug with itself.")
     if report.level_conflicts:
