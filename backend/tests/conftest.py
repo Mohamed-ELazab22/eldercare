@@ -388,6 +388,9 @@ def synthetic_catalog(db_session):
     from app.modules.safety.importing import import_catalog, import_ddinter
     from app.modules.safety.models import CatalogProduct, Ingredient
 
+    # Real page partners (channel "pages") in a local database would survive the file
+    # import and join the synthetic catalog; treat them like the other real ingredients.
+    db_session.execute(update(Ingredient).values(ddinter_channel="files"))
     ddinter = import_ddinter(db_session, SYNTHETIC_DDINTER, date(2026, 12, 18))
     brands = import_catalog(db_session, SYNTHETIC_BRANDS)
     names = ("Alphazol", "Amberin", "Betacoag", "Cardiomab", "Cardiolol", "Neurodine", "Dermacil")
