@@ -100,6 +100,9 @@ class FindingType(StrEnum):
     SAME_INGREDIENT = "same_ingredient"
     INTERACTION = "interaction"
     ALLERGY = "allergy"  # ADR-034: a recorded allergy names an ingredient of the medicine
+    # Two ingredients that DDInter's drug pages place in the same class for therapeutic
+    # duplication (no level from the source).
+    DUPLICATION = "duplication"
 
 
 def _created_at() -> Mapped[datetime]:
@@ -350,21 +353,28 @@ class SafetyCheck(Base):
 
 
 class SafetyCheckFinding(Base):
-    """One finding of a check: the same ingredient twice, a DDInter pair, or a recorded
-    allergy that names an ingredient of the proposed medicine (ADR-034). An allergy
-    finding is always severity "major", so proceeding needs a reason (FR-046)."""
+    """One finding of a check: the same ingredient twice, a DDInter pair, a recorded
+    allergy that names an ingredient of the proposed medicine (ADR-034), or a therapeutic
+    duplication (two ingredients in the same DDInter drug class; `drug_class` is DDInter's
+    class name). An allergy finding is always severity "major", so proceeding needs a
+    reason (FR-046); a duplication has no level."""
 
     __tablename__ = "safety_check_findings"
     __table_args__ = (
         CheckConstraint(
-            "finding_type IN ('same_ingredient', 'interaction', 'allergy')", name="finding_type"
+            "finding_type IN ('same_ingredient', 'interaction', 'allergy', 'duplication')",
+            name="finding_type",
         ),
         CheckConstraint(
             "severity IS NULL OR severity IN ('major', 'moderate', 'minor', 'unknown')",
             name="severity",
         ),
         CheckConstraint(
-            "(finding_type = 'same_ingredient') = (severity IS NULL)", name="severity_set"
+            "(finding_type IN ('same_ingredient', 'duplication')) = (severity IS NULL)",
+            name="severity_set",
+        ),
+        CheckConstraint(
+            "(finding_type = 'duplication') = (drug_class IS NOT NULL)", name="drug_class_set"
         ),
         CheckConstraint("finding_type <> 'allergy' OR severity = 'major'", name="allergy_is_major"),
         Index("ix_safety_check_findings_check_id", "check_id"),
@@ -379,3 +389,4 @@ class SafetyCheckFinding(Base):
     severity: Mapped[str | None] = mapped_column(String(10))
     source: Mapped[str] = mapped_column(String(20))  # "ddinter", "catalog", "patient_record"
     source_version: Mapped[str] = mapped_column(String(100))
+    drug_class: Mapped[str | None] = mapped_column(String(100))

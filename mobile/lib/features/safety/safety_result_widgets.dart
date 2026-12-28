@@ -229,7 +229,17 @@ class _FindingCard extends StatelessWidget {
               FindingKind.sameIngredient => l10n.findingSameIngredient,
               FindingKind.interaction => l10n.findingInteraction,
               FindingKind.allergy => l10n.findingAllergy,
+              FindingKind.duplication => l10n.findingDuplication,
             }, style: Theme.of(context).textTheme.titleMedium),
+            if (finding.isDuplication) ...[
+              IconLine(
+                key: const Key('finding-drug-class'),
+                icon: Icons.category_outlined,
+                bold: true,
+                text: l10n.duplicationClass(ltrPart(finding.drugClass ?? '')),
+              ),
+              Text(l10n.duplicationNoLevel),
+            ],
             if (severity case (final icon, final color, final text))
               IconLine(icon: icon, color: color, bold: true, text: text),
             IconLine(

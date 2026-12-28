@@ -756,6 +756,16 @@
   "findingInteraction": "Drug interaction",
   "findingSameIngredient": "Same active ingredient",
   "findingAllergy": "Allergy in the patient's record",
+  "findingDuplication": "Therapeutic duplication",
+  "duplicationClass": "Both are in the same drug class: {drugClass}",
+  "@duplicationClass": {
+    "placeholders": {
+      "drugClass": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicationNoLevel": "Usually only one medicine of this class is taken at a time. DDInter gives no level for this.",
   "allergyHandledAsMajor": "Handled like a Major interaction: a reason is needed to proceed.",
   "recordedAllergy": "Recorded allergy, as written: {allergen}",
   "@recordedAllergy": {
