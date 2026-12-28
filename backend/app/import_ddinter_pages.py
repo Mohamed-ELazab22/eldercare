@@ -38,7 +38,7 @@ def main() -> None:
         f" in this import {report.replaced_file_rows} replaced a file row and"
         f" {report.new_pairs} had no file row"
     )
-    print(f"Partners not among our ingredients (not stored): {report.unknown_partners}")
+    print(f"Partners added as ingredients (in no downloaded file): {len(report.partners_added)}")
     print(f"Drug-food: {report.food} rows, {report.foods} foods")
     print(f"Drug-disease: {report.disease} rows, {report.diseases} diseases")
     print(f"Duplication: {report.duplication} rows (one per drug and class)")
@@ -47,6 +47,8 @@ def main() -> None:
     for title, lines in (
         ("Pairs listed with two different levels (more severe kept)", report.level_conflicts),
         ("Names that differ from ours", report.name_mismatches),
+        ("Partners NOT stored (name clash)", report.partners_not_added),
+        ("Drugs left without page coverage (a partner was not stored)", report.pages_not_complete),
     ):
         if lines:
             print(f"{title}: {len(lines)}")
