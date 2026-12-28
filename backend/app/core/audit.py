@@ -73,6 +73,9 @@ ALLOWED_DETAIL_KEYS = frozenset(
         "version",  # report or instruction version number
         "recipient",  # who an instruction is addressed to: patient or physiotherapist
         "documents",  # how many documents the patient shared with a referral
+        # M10-E (ADR-036): doctor-confirmed ingredients, as ids only, and their origin
+        "ingredient_ids",
+        "origin",  # "ai_suggestion" or "doctor_selected"
     }
 )
 _MAX_TEXT = 120

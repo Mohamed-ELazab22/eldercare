@@ -35,6 +35,32 @@ class CatalogSearchResult(BaseModel):
     items: list[CatalogMatch]
 
 
+class IngredientItem(BaseModel):
+    id: uuid.UUID
+    name: str = Field(description="DDInter's name for the ingredient.")
+
+
+class IngredientSearchResult(BaseModel):
+    """Ingredients from the list (ADR-036), for the doctor's own pick."""
+
+    query: str
+    items: list[IngredientItem]
+
+
+class IngredientSuggestResult(BaseModel):
+    """The LLM's choice of active ingredients for a medicine not in the catalog
+    (ADR-036). Show it labelled "AI suggestion"; nothing is checked until the doctor
+    confirms or corrects it."""
+
+    query: str
+    available: bool = Field(description="False when no LLM provider is configured.")
+    label: Literal["AI suggestion"] = "AI suggestion"
+    items: list[IngredientItem] = Field(
+        description="Only ingredients from the list; empty when the LLM chose none, failed "
+        "or answered invalidly."
+    )
+
+
 class SuggestRequest(StrictModel):
     query: str = Field(min_length=2, max_length=100, description="Typed medicine name")
 
@@ -57,13 +83,29 @@ class CatalogSuggestResult(BaseModel):
 DecisionReason = _text(500)
 
 
+IngredientsOriginIn = Literal["ai_suggestion", "doctor_selected"]
+
+
 class CheckCreate(StrictModel):
-    """Exactly one of catalog_product_id (a confirmed product) or entered_name (free text,
-    always `incomplete`). With medication_id, the check is for linking that unmapped
-    medication to the product, once (M5 decision 9)."""
+    """Exactly one of catalog_product_id (a confirmed product) or entered_name (free text).
+    Free text alone is always `incomplete`; with ingredient_ids (ingredients the doctor
+    confirmed from the ingredient list, ADR-036) the check runs in full with them. With
+    medication_id, the check is for linking that unmapped medication to the product, once
+    (M5 decision 9)."""
 
     catalog_product_id: uuid.UUID | None = None
     entered_name: _text(200) | None = None
+    ingredient_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=10,
+        description="Only with entered_name: the active ingredients the doctor confirmed.",
+    )
+    ingredients_origin: IngredientsOriginIn | None = Field(
+        default=None,
+        description='With ingredient_ids: "ai_suggestion" when the doctor confirmed the AI '
+        'suggestion as it was, otherwise "doctor_selected".',
+    )
     medication_id: uuid.UUID | None = Field(
         default=None, description="Only to link an existing unmapped medication."
     )
@@ -74,6 +116,14 @@ class CheckCreate(StrictModel):
             raise ValueError("Give either catalog_product_id or entered_name.")
         if self.medication_id is not None and self.catalog_product_id is None:
             raise ValueError("Linking a medication needs a catalog_product_id.")
+        if (self.ingredient_ids is None) != (self.ingredients_origin is None):
+            raise ValueError("Give ingredient_ids and ingredients_origin together.")
+        if self.ingredient_ids is not None and self.entered_name is None:
+            raise ValueError("Confirmed ingredients go with an entered_name.")
+        if self.ingredient_ids is not None and len(set(self.ingredient_ids)) != len(
+            self.ingredient_ids
+        ):
+            raise ValueError("Each ingredient once.")
         return self
 
 

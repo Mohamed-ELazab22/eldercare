@@ -17,7 +17,7 @@ from app.core.rate_limit import suggest_limit
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import User
-from app.modules.safety import catalog, checks, suggest
+from app.modules.safety import catalog, checks, ingredient_list, suggest
 from app.modules.safety.schemas import (
     CatalogItem,
     CatalogMatch,
@@ -26,6 +26,9 @@ from app.modules.safety.schemas import (
     CheckCreate,
     CheckOut,
     DecisionCreate,
+    IngredientItem,
+    IngredientSearchResult,
+    IngredientSuggestResult,
     SuggestRequest,
 )
 
@@ -70,6 +73,36 @@ def suggest_products(
     chosen = suggest.suggest(catalog.load_index(db), llm, body.query)
     return CatalogSuggestResult(
         query=body.query, available=llm.enabled, items=[_item(p) for p in chosen]
+    )
+
+
+@catalog_router.get("/ingredients")
+def search_ingredients(
+    user: Doctor,
+    db: Db,
+    q: Annotated[str, Query(min_length=2, max_length=100, description="Typed ingredient name")],
+) -> IngredientSearchResult:
+    """Up to 10 ingredients from the list (every ingredient DDInter knows), best first, for
+    a medicine that is not in the catalog (ADR-036). The doctor picks or corrects the
+    active ingredients here; only these can be confirmed."""
+    items = [IngredientItem(id=i.id, name=i.name) for i in ingredient_list.search(db, q)]
+    return IngredientSearchResult(query=q, items=items)
+
+
+@catalog_router.post("/ingredient-suggestions")
+@suggest_limit
+def suggest_ingredients(
+    request: Request, user: Doctor, body: SuggestRequest, db: Db, llm: Llm
+) -> IngredientSuggestResult:
+    """Ask the LLM for the active ingredients of a medicine the catalog does not have
+    (ADR-036). It may choose only from the ingredient list; only the typed name and the
+    list are sent, never patient data. Show the result labelled "AI suggestion": nothing
+    is checked until the doctor confirms or corrects it."""
+    chosen = ingredient_list.suggest(db, llm, body.query)
+    return IngredientSuggestResult(
+        query=body.query,
+        available=llm.enabled,
+        items=[IngredientItem(id=i.id, name=i.name) for i in chosen],
     )
 
 

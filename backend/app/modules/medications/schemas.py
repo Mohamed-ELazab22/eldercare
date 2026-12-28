@@ -25,15 +25,23 @@ StopReason = _text(200)
 
 
 class MedicationCreate(StrictModel):
-    """A confirmed catalog product (its ingredients come from the catalog, FR-027), or a
-    free-text name saved as `unmapped`. Either way a safety check comes first (FR-039):
-    safety_check_id is a check by this doctor for this patient and this product (or this
-    free-text name), decided "proceeded", less than 30 minutes old (M5 point I)."""
+    """A confirmed catalog product (its ingredients come from the catalog, FR-027), a
+    free-text name saved as `unmapped`, or a free-text name with the ingredients the
+    doctor confirmed from the ingredient list, saved as `confirmed` (FR-038a, ADR-036).
+    Either way a safety check comes first (FR-039): safety_check_id is a check by this
+    doctor for this patient and this product (or this free-text name and the same
+    confirmed ingredients), decided "proceeded", less than 30 minutes old (M5 point I)."""
 
     catalog_product_id: uuid.UUID | None = None
     entered_name: MedicationName | None = Field(
         default=None,
         description="Required for free text; with a product, defaults to its name.",
+    )
+    ingredient_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=10,
+        description="Only with free text: the confirmed ingredients the check ran with.",
     )
     dosage: Dosage = Field(examples=["1 tablet 5 mg"])
     instructions: Instructions | None = Field(default=None, examples=["After breakfast"])
@@ -44,6 +52,8 @@ class MedicationCreate(StrictModel):
     def _name_or_product(self) -> "MedicationCreate":
         if self.catalog_product_id is None and self.entered_name is None:
             raise ValueError("Give catalog_product_id or entered_name.")
+        if self.ingredient_ids is not None and self.catalog_product_id is not None:
+            raise ValueError("Confirmed ingredients are only for a medicine not in the catalog.")
         return self
 
 
@@ -75,15 +85,27 @@ class PersonOut(BaseModel):
     full_name: str
 
 
+class ConfirmedIngredients(BaseModel):
+    ingredients: list[str]
+    confirmed_by: PersonOut
+    confirmed_at: UtcDatetime
+    origin: Literal["ai_suggestion", "doctor_selected"]
+
+
 class MedicationOut(BaseModel):
     record_type: Literal["doctor_medication"] = "doctor_medication"
     id: uuid.UUID
     patient_id: uuid.UUID
     prescriber: PersonOut
     entered_name: str
-    mapping_status: Literal["mapped", "unmapped"]
+    mapping_status: Literal["mapped", "unmapped", "confirmed"]
     catalog_product: CatalogItem | None = Field(
-        description="The confirmed product; null for free text (unmapped)."
+        description="The confirmed product; null for free text (unmapped or confirmed)."
+    )
+    confirmed_ingredients: ConfirmedIngredients | None = Field(
+        default=None,
+        description="For `confirmed` only (ADR-036): the active ingredients a doctor "
+        "confirmed, who confirmed them and when. Not from the catalog.",
     )
     safety_check_id: uuid.UUID | None = Field(
         description="The check it was saved or linked with; null for M4 medications."

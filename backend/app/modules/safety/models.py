@@ -23,6 +23,7 @@ from sqlalchemy import (
     Index,
     String,
     UniqueConstraint,
+    Uuid,
     func,
     true,
 )
@@ -302,6 +303,18 @@ class SafetyCheck(Base):
         ),
         CheckConstraint("(decision = 'pending') = (decided_at IS NULL)", name="decided_at_set"),
         CheckConstraint("used_at IS NULL OR decision = 'proceeded'", name="used_only_proceeded"),
+        CheckConstraint(
+            "proposed_ingredient_ids IS NULL OR (proposed_product_id IS NULL"
+            " AND proposed_entered_name IS NOT NULL AND kind = 'new_medication'"
+            " AND cardinality(proposed_ingredient_ids) >= 1)",
+            name="proposed_ingredients",
+        ),
+        CheckConstraint(
+            "(proposed_ingredient_ids IS NULL) = (proposed_ingredients_origin IS NULL)"
+            " AND (proposed_ingredients_origin IS NULL OR proposed_ingredients_origin IN "
+            "('ai_suggestion', 'doctor_selected'))",
+            name="proposed_ingredients_origin",
+        ),
         Index("ix_safety_checks_patient_id_created_at", "patient_id", "created_at"),
     )
 
@@ -314,6 +327,9 @@ class SafetyCheck(Base):
     )
     proposed_product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("catalog_products.id"))
     proposed_entered_name: Mapped[str | None] = mapped_column(String(200))
+    # ADR-036: the doctor-confirmed ingredients of a free-text medicine, and their origin.
+    proposed_ingredient_ids: Mapped[list[uuid.UUID] | None] = mapped_column(ARRAY(Uuid))
+    proposed_ingredients_origin: Mapped[str | None] = mapped_column(String(20))
     # Minimum fields of each compared medication (NFR-009), as shown to the doctor.
     compared: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     compared_fingerprint: Mapped[str] = mapped_column(String(64))

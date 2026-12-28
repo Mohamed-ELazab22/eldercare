@@ -10,9 +10,15 @@ with the proposed medicine when the doctor also has the `medical_records` scope
 
 A check is used once, to save a new medication or to link an unmapped one (point J).
 Using it is refused (409 safety_check_stale) unless it belongs to the same doctor,
-patient, product (and medication, for a link), was decided "proceeded", is less than
-CHECK_VALID_MINUTES old, and the compared medications have not changed since (point I).
+patient, product or confirmed ingredients (and medication, for a link), was decided
+"proceeded", is less than CHECK_VALID_MINUTES old, and the compared medications have not
+changed since (point I).
 Nothing here ever blocks a medication because of a finding (FR-046): the doctor decides.
+
+A medicine not in the catalog (ADR-036) is checked with the ingredients the doctor
+confirmed from the ingredient list; without them it is free text and `incomplete`. A
+confirmed medication is later compared by its confirmed ingredients, and the compared
+entry says who confirmed them and when.
 """
 
 import hashlib
@@ -28,9 +34,15 @@ from app.core import audit, clock
 from app.core.errors import ApiError
 from app.modules.auth.models import User
 from app.modules.medications.common import patient_today, provider_names
-from app.modules.medications.models import DoctorMedication, MedicationStatus, PersonalReminder
+from app.modules.medications.models import (
+    DoctorMedication,
+    DoctorMedicationIngredient,
+    MappingStatus,
+    MedicationStatus,
+    PersonalReminder,
+)
 from app.modules.medications.schemas import medication_state
-from app.modules.safety import ai_warnings, allergies
+from app.modules.safety import ai_warnings, allergies, ingredient_list
 from app.modules.safety import products as catalog_products
 from app.modules.safety.engine import Medicine, run_check
 from app.modules.safety.importing import (
@@ -43,6 +55,7 @@ from app.modules.safety.models import (
     CheckKind,
     DataSource,
     Decision,
+    Ingredient,
     InteractionKind,
     InteractionPair,
     SafetyCheck,
@@ -70,11 +83,19 @@ def run_safety_check(
     if data.medication_id is not None:
         target = _linkable_medication(db, doctor, patient_id, data.medication_id)
 
+    confirmed_ids = None
     if data.catalog_product_id is not None:
         product = catalog_products.active_product(db, data.catalog_product_id)
         proposed = Medicine(
             ref={"kind": "catalog_product", **catalog_products.minimum_ref(product)},
             ingredients=product.ingredients,
+        )
+    elif data.ingredient_ids is not None:
+        rows = ingredient_list.confirmed(db, data.ingredient_ids)
+        confirmed_ids = [row.id for row in rows]
+        proposed = Medicine(
+            ref=_confirmed_ref(data.entered_name, rows, data.ingredients_origin),
+            ingredients=tuple(catalog_products.ingredient_info(row) for row in rows),
         )
     else:
         proposed = Medicine(ref={"kind": "free_text", "name": data.entered_name}, ingredients=())
@@ -101,6 +122,8 @@ def run_safety_check(
         target_medication_id=target.id if target else None,
         proposed_product_id=data.catalog_product_id,
         proposed_entered_name=data.entered_name,
+        proposed_ingredient_ids=confirmed_ids,
+        proposed_ingredients_origin=data.ingredients_origin if confirmed_ids else None,
         compared=[medicine.ref for medicine, _key in compared],
         compared_fingerprint=fingerprint(
             [key for _medicine, key in compared] + allergy.fingerprint_keys
@@ -168,7 +191,12 @@ def compared_medicines(
     )
     product_ids = {row.catalog_product_id for row in [*medications, *reminders]} - {None}
     products = catalog_products.load(db, product_ids)
-    names = provider_names(db, {row.doctor_id for row in medications})
+    confirmed = confirmed_ingredients(db, [row.id for row in medications])
+    names = provider_names(
+        db,
+        {row.doctor_id for row in medications}
+        | {row.ingredients_confirmed_by for row in medications if row.ingredients_confirmed_by},
+    )
 
     compared = []
     for row in medications:
@@ -182,8 +210,17 @@ def compared_medicines(
             "prescriber": names.get(row.doctor_id, ""),
             **_product_fields(product),
         }
-        medicine = Medicine(ref=ref, ingredients=product.ingredients if product else ())
-        compared.append((medicine, ["m", str(row.id), str(row.catalog_product_id or "")]))
+        ingredients = product.ingredients if product else ()
+        key = ["m", str(row.id), str(row.catalog_product_id or "")]
+        if row.id in confirmed:
+            rows = confirmed[row.id]
+            ingredients = tuple(catalog_products.ingredient_info(i) for i in rows)
+            ref["ingredients"] = [i.name for i in rows]
+            ref["ingredients_confirmed_by"] = names.get(row.ingredients_confirmed_by, "")
+            ref["ingredients_confirmed_at"] = row.ingredients_confirmed_at.isoformat()
+            key.append(",".join(sorted(str(i.id) for i in rows)))
+        medicine = Medicine(ref=ref, ingredients=ingredients)
+        compared.append((medicine, key))
     for row in reminders:
         product = products.get(row.catalog_product_id)
         ref = {
@@ -200,6 +237,33 @@ def compared_medicines(
         )
         compared.append((medicine, ["r", str(row.id), str(row.catalog_product_id or "")]))
     return compared
+
+
+def confirmed_ingredients(
+    db: Session, medication_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[Ingredient]]:
+    """The doctor-confirmed ingredients of these medications (ADR-036), by name."""
+    found: dict[uuid.UUID, list[Ingredient]] = {}
+    if not medication_ids:
+        return found
+    rows = db.execute(
+        select(DoctorMedicationIngredient.medication_id, Ingredient)
+        .join(Ingredient, Ingredient.id == DoctorMedicationIngredient.ingredient_id)
+        .where(DoctorMedicationIngredient.medication_id.in_(medication_ids))
+        .order_by(Ingredient.name)
+    ).all()
+    for medication_id, ingredient in rows:
+        found.setdefault(medication_id, []).append(ingredient)
+    return found
+
+
+def _confirmed_ref(name: str, rows: list[Ingredient], origin: str) -> dict:
+    return {
+        "kind": "confirmed_ingredients",
+        "name": name,
+        "ingredients": [row.name for row in rows],
+        "ingredients_origin": origin,
+    }
 
 
 def _product_fields(product) -> dict:
@@ -292,6 +356,13 @@ def _linkable_medication(
         raise ApiError(
             409, "medication_already_linked", "This medication is already linked to a product."
         )
+    if entry.mapping_status != MappingStatus.UNMAPPED:
+        # ADR-036: a medication with confirmed ingredients is not linked to a product here.
+        raise ApiError(
+            409,
+            "medication_ingredients_confirmed",
+            "This medication's ingredients were confirmed by a doctor; it cannot be linked.",
+        )
     return entry
 
 
@@ -350,6 +421,7 @@ def use_check(
     *,
     product_id: uuid.UUID | None,
     entered_name: str | None,
+    ingredient_ids: list[uuid.UUID] | None = None,
     target: DoctorMedication | None = None,
 ) -> SafetyCheck:
     """Lock the check, verify it may be used for this save (point I) and mark it used.
@@ -363,8 +435,11 @@ def use_check(
         raise ApiError(404, "safety_check_not_found", "This safety check was not found.")
 
     expected_kind = CheckKind.LINK_PRODUCT if target else CheckKind.NEW_MEDICATION
-    same_medicine = check.proposed_product_id == product_id and (
-        product_id is not None or check.proposed_entered_name == entered_name
+    same_ingredients = set(check.proposed_ingredient_ids or ()) == set(ingredient_ids or ())
+    same_medicine = (
+        check.proposed_product_id == product_id
+        and (product_id is not None or check.proposed_entered_name == entered_name)
+        and same_ingredients
     )
     problems = [
         (check.kind != expected_kind or (target and check.target_medication_id != target.id)),
@@ -423,6 +498,17 @@ def to_out(db: Session, check: SafetyCheck, proposed_ref: dict | None = None) ->
                 check.proposed_product_id
             ]
             proposed_ref = {"kind": "catalog_product", **catalog_products.minimum_ref(product)}
+        elif check.proposed_ingredient_ids:
+            rows = list(
+                db.scalars(
+                    select(Ingredient)
+                    .where(Ingredient.id.in_(check.proposed_ingredient_ids))
+                    .order_by(Ingredient.name)
+                )
+            )
+            proposed_ref = _confirmed_ref(
+                check.proposed_entered_name, rows, check.proposed_ingredients_origin
+            )
         else:
             proposed_ref = {"kind": "free_text", "name": check.proposed_entered_name}
     return CheckOut(
