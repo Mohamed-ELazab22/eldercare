@@ -149,6 +149,9 @@ class Ingredient(Base):
     full_list_groups: Mapped[list[str]] = mapped_column(
         ARRAY(String(1)), default=list, server_default="{}"
     )
+    # Set when this ingredient's DDInter 2.0 drug page is imported (ADR-035): DDInter then
+    # holds its full partner list, so a pair with it counts as covered.
+    ddinter_pages_version: Mapped[str | None] = mapped_column(String(100))
 
 
 class CatalogProduct(Base):

@@ -156,7 +156,7 @@ void main() {
       'Current: \u2068Marevan\u2069\n'
           'Prescribed by \u2068Dr. Omar Hassan\u2069',
       'Active ingredients: \u2066Amiodarone + Warfarin\u2069',
-      'Source: DDInter downloadable dataset. '
+      'Source: DDInter. '
           '\u2066DDInter downloads retrieved 2026-12-18 (abc123)\u2069',
     ]) {
       expect(

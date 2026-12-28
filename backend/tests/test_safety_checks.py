@@ -423,9 +423,12 @@ def test_patient_cannot_run_a_check(care, cat):
 
 def test_a_check_names_the_source_versions(care):
     # No synthetic catalog here; the dev database may hold the real one, so only the
-    # shape is checked: both versions are always given ("not imported" if missing).
+    # shape is checked: both versions are always given ("not imported" if missing), and
+    # the DDInter page version only once the pages are imported (ADR-035).
     body = run(care, care.doctor, entered_name="Anything").json()
-    assert set(body["source_versions"]) == {"ddinter_downloads", "egypt_brand_list"}
+    keys = set(body["source_versions"])
+    assert {"ddinter_downloads", "egypt_brand_list"} <= keys
+    assert keys <= {"ddinter_downloads", "egypt_brand_list", "ddinter_pages"}
 
 
 # --- the optional catalog link on a personal reminder (decision 10) -------------------

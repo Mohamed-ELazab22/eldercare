@@ -28,6 +28,18 @@ class ProductInfo:
     ingredients: tuple[IngredientInfo, ...]
 
 
+def ingredient_info(ingredient: Ingredient) -> IngredientInfo:
+    """What the check engine needs to know about one ingredient."""
+    return IngredientInfo(
+        id=ingredient.id,
+        name=ingredient.name,
+        in_source=ingredient.ddinter_id is not None,
+        atc_codes=tuple(ingredient.atc_codes),
+        full_list_groups=tuple(ingredient.full_list_groups),
+        full_list_from_page=ingredient.ddinter_pages_version is not None,
+    )
+
+
 def load(db: Session, ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, ProductInfo]:
     ids = set(ids)
     if not ids:
@@ -40,15 +52,7 @@ def load(db: Session, ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, ProductInfo]:
         .order_by(Ingredient.name)
     )
     for product_id, ingredient in rows:
-        ingredients[product_id].append(
-            IngredientInfo(
-                id=ingredient.id,
-                name=ingredient.name,
-                in_source=ingredient.ddinter_id is not None,
-                atc_codes=tuple(ingredient.atc_codes),
-                full_list_groups=tuple(ingredient.full_list_groups),
-            )
-        )
+        ingredients[product_id].append(ingredient_info(ingredient))
     result = {}
     for product in db.scalars(select(CatalogProduct).where(CatalogProduct.id.in_(ids))):
         found = tuple(ingredients[product.id])
