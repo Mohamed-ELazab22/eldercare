@@ -196,12 +196,14 @@ def evaluate_pairs(db: Session, rows: list[dict]) -> PairResult:
         existing = _product(db, row["existing"])
         mine = Medicine(ref={"name": proposed.display_name}, ingredients=proposed.ingredients)
         theirs = Medicine(ref={"name": existing.display_name}, ingredients=existing.ingredients)
+        lookup = _pair_lookup(db, mine, [theirs])
         check = run_check(
             mine,
             [theirs],
-            _pair_lookup(db, mine, [theirs]),
+            lookup,
             versions[DDINTER_SOURCE],
             versions[BRAND_LIST_SOURCE],
+            version_of=lookup.version,
         )
         got = outcome(check)
         result.total += 1

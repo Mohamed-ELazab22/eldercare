@@ -9,25 +9,29 @@ No licence is granted here for the project's own code.
 
 ## Data
 
-### DDInter — drug–drug interaction dataset
+### DDInter — drug interaction data
 
 - **Used for:** interaction findings in the Medication Safety Check (pair and severity level only).
-- **What is used:** the downloadable dataset, eight ATC-group files
-  (`ddinter_downloads_code_{A,B,D,H,L,P,R,V}.csv`) from <https://ddinter.scbdd.com/download/>.
-  DDInter 2.0 (<https://ddinter2.scbdd.com>) links the same eight files.
+- **What is used:** (1) the downloadable dataset, eight ATC-group files
+  (`ddinter_downloads_code_{A,B,D,H,L,P,R,V}.csv`) from <https://ddinter.scbdd.com/download/>;
+  DDInter 2.0 (<https://ddinter2.scbdd.com>) links the same eight files. (2) Since M10
+  (ADR-035): DDInter 2.0's drug pages for the catalog's ingredients (drug–drug, drug–food,
+  drug–disease and therapeutic-duplication tables), fetched politely (one request at a time, at
+  least 10 seconds apart, cached) because no bulk file exists for this data.
 - **Licence:** Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
   (CC BY-NC-SA 4.0), per the DDInter terms pages (<https://ddinter.scbdd.com/terms/>,
   <https://ddinter2.scbdd.com/terms/>). Content may be used for personal, non-commercial,
   informational or scholarly purposes.
 - **Attribution:** DDInter, Computational Biology & Drug Design Group. Xiong et al., *Nucleic Acids
   Research*, 2024.
-- **In this repository:** **no.** Each developer downloads the files to a local folder outside the
-  repository and imports them (`python -m app.import_ddinter`). Nothing derived from them that holds
+- **In this repository:** **no.** Each developer downloads the files and fetches the pages to a
+  local folder outside the repository and imports them (`python -m app.import_ddinter`,
+  `python -m app.fetch_ddinter_pages`, `python -m app.import_ddinter_pages`). Nothing derived from them that holds
   DDInter levels is committed. CI uses invented drug names (`backend/tests/fixtures/ddinter_synthetic/`).
 - **Use here:** non-commercial education and demonstration. Anything derived from the data carries
   the same licence (ShareAlike).
-- **Disclaimer (from DDInter's terms):** DDInter does not guarantee accuracy or completeness, and the
-  absence of an interaction does not necessarily mean no interaction exists. ElderCare therefore
+- **Disclaimer (from DDInter's terms):** DDInter does not guarantee accuracy or completeness, and
+  "the absence of an interaction does not necessarily mean no interactions exist". ElderCare therefore
   never reports a combination as safe.
 
 ### ElderCare demonstration brand list

@@ -33,7 +33,11 @@ from app.modules.medications.schemas import medication_state
 from app.modules.safety import ai_warnings, allergies
 from app.modules.safety import products as catalog_products
 from app.modules.safety.engine import Medicine, run_check
-from app.modules.safety.importing import BRAND_LIST_SOURCE, DDINTER_SOURCE
+from app.modules.safety.importing import (
+    BRAND_LIST_SOURCE,
+    DDINTER_PAGES_SOURCE,
+    DDINTER_SOURCE,
+)
 from app.modules.safety.models import (
     SEVERITY_RANK,
     CheckKind,
@@ -78,14 +82,16 @@ def run_safety_check(
     compared = compared_medicines(db, patient_id, exclude_medication=target)
     allergy = allergies.allergy_inputs(db, doctor, patient_id)
     versions = source_versions(db)
+    lookup = _pair_lookup(db, proposed, [medicine for medicine, _key in compared])
     result = run_check(
         proposed,
         [medicine for medicine, _key in compared],
-        _pair_lookup(db, proposed, [medicine for medicine, _key in compared]),
+        lookup,
         versions[DDINTER_SOURCE],
         versions[BRAND_LIST_SOURCE],
         allergies=allergy.allergies,
         allergies_available=allergy.available,
+        version_of=lookup.version,
     )
 
     check = SafetyCheck(
@@ -215,16 +221,36 @@ def fingerprint(keys: list[list[str]]) -> str:
 
 def source_versions(db: Session) -> dict[str, str]:
     rows = dict(db.execute(select(DataSource.name, DataSource.version)).all())
-    return {
+    versions = {
         DDINTER_SOURCE: rows.get(DDINTER_SOURCE, NOT_IMPORTED),
         BRAND_LIST_SOURCE: rows.get(BRAND_LIST_SOURCE, NOT_IMPORTED),
     }
+    if DDINTER_PAGES_SOURCE in rows:  # ADR-035: only once the drug pages are imported
+        versions[DDINTER_PAGES_SOURCE] = rows[DDINTER_PAGES_SOURCE]
+    return versions
 
 
-def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]):
+class PairLookup:
+    """The interactions found between the proposed medicine and the compared ones.
+    Called with two ingredient ids it gives the severity (or None); `version` gives the
+    source version of the row that severity came from (a DDInter page row or file row)."""
+
+    def __init__(self, found: dict[frozenset, tuple[str, str]]):
+        self._found = found
+
+    def __call__(self, a, b) -> str | None:
+        hit = self._found.get(frozenset((a, b)))
+        return hit[0] if hit else None
+
+    def version(self, a, b) -> str | None:
+        hit = self._found.get(frozenset((a, b)))
+        return hit[1] if hit else None
+
+
+def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]) -> PairLookup:
     mine = {i.id for i in proposed.ingredients}
     theirs = {i.id for medicine in compared for i in medicine.ingredients}
-    found: dict[frozenset, str] = {}
+    found: dict[frozenset, tuple[str, str]] = {}
     if mine and theirs:
         # Every source's drug-drug rows (M10): when sources disagree the most severe level
         # wins. "no_interaction" is never a finding, so it is left out here.
@@ -233,6 +259,7 @@ def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]):
                 InteractionPair.ingredient_a_id,
                 InteractionPair.ingredient_b_id,
                 InteractionPair.severity,
+                InteractionPair.source_version,
             ).where(
                 InteractionPair.kind == InteractionKind.DRUG_DRUG,
                 InteractionPair.severity != Severity.NO_INTERACTION,
@@ -244,18 +271,14 @@ def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]):
                 ),
             )
         )
-        for a, b, severity in rows:
+        for a, b, severity, version in rows:
             key = frozenset((a, b))
             if (
                 key not in found
-                or SEVERITY_RANK[Severity(severity)] > SEVERITY_RANK[Severity(found[key])]
+                or SEVERITY_RANK[Severity(severity)] > SEVERITY_RANK[Severity(found[key][0])]
             ):
-                found[key] = severity
-
-    def severity_of(a, b):
-        return found.get(frozenset((a, b)))
-
-    return severity_of
+                found[key] = (severity, version)
+    return PairLookup(found)
 
 
 def _linkable_medication(

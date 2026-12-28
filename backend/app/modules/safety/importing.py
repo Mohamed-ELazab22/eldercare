@@ -46,6 +46,7 @@ from app.modules.safety.models import (
 from app.modules.safety.sources import load_mapping
 
 DDINTER_SOURCE = "ddinter_downloads"
+DDINTER_PAGES_SOURCE = "ddinter_pages"  # DDInter 2.0 drug pages (ADR-035)
 BRAND_LIST_SOURCE = "egypt_brand_list"
 DDINTER_LICENCE = "CC BY-NC-SA 4.0"
 BRAND_LIST_LICENCE = "ElderCare team list (academic demonstration)"

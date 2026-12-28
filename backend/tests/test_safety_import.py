@@ -41,7 +41,10 @@ def test_ddinter_import_stores_each_pair_once(db_session, synthetic_catalog):
     # 6 rows in A, 4 in B, 1 in D; Alphazol+Betacoag, Amberin+Betacoag and
     # Alphazol+Dermacil appear in two files each, so 8 distinct pairs.
     assert report.pairs == 8
-    assert db_session.scalar(select(func.count()).select_from(InteractionPair)) == 8
+    # Only rows read from the files: rows read from DDInter drug pages (a real import in
+    # the local database) are kept by the file import (ADR-035).
+    from_files = select(func.count()).where(InteractionPair.source_channel == "files")
+    assert db_session.scalar(from_files) == 8
     assert report.version == "DDInter downloads retrieved 2026-12-18 (" + report.version[-13:]
     assert [f["name"] for f in report.files][:2] == [
         "ddinter_downloads_code_A.csv",

@@ -129,14 +129,22 @@ GOOD = {
 }
 
 
-def test_the_ddinter_mapping_lists_ddinters_four_levels():
+def test_the_ddinter_mapping_lists_ddinters_levels():
     mapping = load_mapping("ddinter")
     assert mapping.licence == "CC BY-NC-SA 4.0"
     assert mapping.severity_words == {
+        # the downloadable files
         "Major": "major",
         "Moderate": "moderate",
         "Minor": "minor",
         "Unknown": "unknown",
+        # the drug pages: numbers, as the site's own page renders them (ADR-035)
+        "3": "major",
+        "2": "moderate",
+        "1": "minor",
+        "0": "unknown",
+        # duplication rows carry no level
+        "(no level)": "unknown",
     }
     # ADR-035: a page row replaces a file row for the same pair, never the reverse
     assert mapping.channels == ("pages", "files")

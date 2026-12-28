@@ -8,8 +8,10 @@ looked at once, in this order:
    that is in the data is always a finding, whatever the coverage rule says;
 3. an ingredient the DDInter data does not know -> gap `ingredient_not_in_source`;
 4. otherwise the pair is "covered" when at least one of the two ingredients counts for a
-   downloaded group (see `covered_side`): then the data would list an interaction if it
-   had one, so nothing is reported. If neither counts -> gap `not_covered`.
+   downloaded group, or has its DDInter 2.0 drug page imported (ADR-035 point 4; see
+   `covered_side`): then the data would list an interaction if it had one, so nothing is
+   reported ("no findings from the data source", never "safe"). If neither side
+   counts -> gap `not_covered`.
 A compared medicine without ingredients (free text, or a shared reminder not linked to
 the catalog) gives one gap for the whole medicine, and so does a proposed free-text name.
 
@@ -41,13 +43,17 @@ class IngredientInfo:
     in_source: bool  # has a DDInter id in the current import
     atc_codes: tuple[str, ...] = ()
     full_list_groups: tuple[str, ...] = ()
+    # Its DDInter 2.0 drug page is imported, so all its DDInter partners are known (ADR-035).
+    full_list_from_page: bool = False
 
     @property
     def covered_side(self) -> bool:
-        """True when this ingredient counts for a downloaded group: one of its ATC codes
-        (from the catalog) is in a downloaded group, AND that group's file holds the
-        ingredient's full partner list. A code the files contradict does not count
-        (point C)."""
+        """True when DDInter holds this ingredient's full partner list: its drug page is
+        imported (ADR-035 point 4), or one of its ATC codes (from the catalog) is in a
+        downloaded group AND that group's file holds the full partner list. A code the
+        files contradict does not count (point C)."""
+        if self.full_list_from_page:
+            return True
         claimed = {code[0] for code in self.atc_codes} & DOWNLOADED_GROUPS
         return bool(claimed & set(self.full_list_groups))
 
@@ -101,6 +107,8 @@ class CheckResult:
 
 
 PairLookup = Callable[[Any, Any], str | None]  # (ingredient id, ingredient id) -> severity
+# (ingredient id, ingredient id) -> the source version of the row that gave the severity
+VersionLookup = Callable[[Any, Any], str | None]
 
 
 def run_check(
@@ -111,7 +119,11 @@ def run_check(
     catalog_version: str,
     allergies: Sequence[AllergyInfo] = (),
     allergies_available: bool = True,
+    version_of: VersionLookup | None = None,
 ) -> CheckResult:
+    """`version_of`, when given, names the source version of each interaction found (a
+    DDInter page row and a file row have different versions); otherwise every DDInter
+    finding gets `ddinter_version`."""
     result = CheckResult(status=CheckStatus.NO_FINDINGS)
     if not proposed.mapped:
         result.gaps.append(_gap(proposed.gap_reason, proposed.ref, None))
@@ -125,7 +137,7 @@ def run_check(
             continue  # the proposed medicine's own gap already says it was not checked
         for mine in proposed.ingredients:
             for theirs in existing.ingredients:
-                _compare(result, mine, theirs, existing.ref, severity_of)
+                _compare(result, mine, theirs, existing.ref, severity_of, version_of)
                 _set_versions(result, ddinter_version, catalog_version)
 
     _set_versions(result, ddinter_version, catalog_version)
@@ -167,7 +179,7 @@ def _check_allergies(
                     )
 
 
-def _compare(result, mine, theirs, existing_ref, severity_of) -> None:
+def _compare(result, mine, theirs, existing_ref, severity_of, version_of=None) -> None:
     if mine.id == theirs.id:
         result.findings.append(
             Finding(
@@ -191,7 +203,7 @@ def _compare(result, mine, theirs, existing_ref, severity_of) -> None:
                 existing_ref,
                 str(severity),
                 "ddinter",
-                "",
+                (version_of(mine.id, theirs.id) if version_of else None) or "",
             )
         )
         return
