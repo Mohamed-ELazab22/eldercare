@@ -4,6 +4,7 @@ One HTTP request per question, to the Gemini `generateContent` endpoint, asking 
 structured JSON output so the answer is a small object and never free text:
 
 - choose_products -> {"keys": ["c3", "c1"]}          (keys of offered candidates only)
+- choose_ingredients -> {"keys": ["i812"]}           (keys of listed ingredients only)
 - possible_interactions -> {"interacting": ["p2"]}   (ids of the asked pairs only)
 
 One safety check asks about all its uncovered pairs (at most 10) in a single request:
@@ -103,6 +104,19 @@ PRODUCT_PROMPT = (
     "Typed name: {typed}\n\n"
     "Catalog:\n{catalog}"
 )
+# M10-E (ADR-036): the whole ingredient list is sent, so the model can only choose names
+# the data source knows. Only the typed medicine name goes with it.
+INGREDIENT_PROMPT = (
+    "A doctor typed the name of a medicine that is not in our catalog. It may be a brand "
+    "name from any country, misspelled, or written in Arabic.\n"
+    "Below is a numbered list of active ingredients. Choose the active ingredient(s) of "
+    "the typed medicine, and answer with their keys only. A combination product has more "
+    "than one. Choose nothing if you do not know the medicine, or if any of its active "
+    "ingredients is not in the list. Never invent a key.\n"
+    "Answer with JSON only, no explanation.\n\n"
+    "Typed name: {typed}\n\n"
+    "Ingredients:\n{ingredients}"
+)
 
 
 @dataclass
@@ -133,6 +147,16 @@ class GeminiLlm:
         if not isinstance(keys, list) or not all(isinstance(key, str) for key in keys):
             raise LlmError("The provider did not answer with a list of keys.")
         # The caller discards any key that is not one of the offered candidates.
+        return keys
+
+    def choose_ingredients(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
+        listed = "\n".join(f"{c.key}: {c.text}" for c in candidates)
+        prompt = INGREDIENT_PROMPT.format(typed=typed_name, ingredients=listed)
+        answer = self._ask(prompt, PRODUCT_SCHEMA, timeout_seconds=30.0)
+        keys = answer.get("keys")
+        if not isinstance(keys, list) or not all(isinstance(key, str) for key in keys):
+            raise LlmError("The provider did not answer with a list of keys.")
+        # The caller discards any key that is not one of the listed ingredients.
         return keys
 
     def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:

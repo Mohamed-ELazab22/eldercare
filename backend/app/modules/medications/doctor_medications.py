@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
-from app.core import clock
+from app.core import audit, clock
 from app.core.access import deny
 from app.core.errors import ApiError
 from app.modules.auth.models import User
@@ -28,8 +28,14 @@ from app.modules.medications.common import (
     patient_today,
     provider_names,
 )
-from app.modules.medications.models import DoctorMedication, MappingStatus, MedicationStatus
+from app.modules.medications.models import (
+    DoctorMedication,
+    DoctorMedicationIngredient,
+    MappingStatus,
+    MedicationStatus,
+)
 from app.modules.medications.schemas import (
+    ConfirmedIngredients,
     MedicationCreate,
     MedicationLink,
     MedicationList,
@@ -56,8 +62,15 @@ SOURCE = SourceType.DOCTOR_MEDICATION
 def to_out(db: Session, rows: Sequence[DoctorMedication]) -> list[MedicationOut]:
     if not rows:
         return []
-    names = provider_names(db, {row.doctor_id for row in rows})
+    names = provider_names(
+        db,
+        {row.doctor_id for row in rows}
+        | {row.ingredients_confirmed_by for row in rows if row.ingredients_confirmed_by},
+    )
     products = catalog_products.load(db, {row.catalog_product_id for row in rows} - {None})
+    confirmed = checks.confirmed_ingredients(
+        db, [row.id for row in rows if row.mapping_status == MappingStatus.CONFIRMED]
+    )
     today = patient_today(db, rows[0].patient_id)  # all rows belong to one patient
     return [
         MedicationOut(
@@ -69,6 +82,19 @@ def to_out(db: Session, rows: Sequence[DoctorMedication]) -> list[MedicationOut]
             catalog_product=(
                 catalog_products.catalog_item(products[row.catalog_product_id])
                 if row.catalog_product_id
+                else None
+            ),
+            confirmed_ingredients=(
+                ConfirmedIngredients(
+                    ingredients=[i.name for i in confirmed.get(row.id, [])],
+                    confirmed_by=PersonOut(
+                        user_id=row.ingredients_confirmed_by,
+                        full_name=names[row.ingredients_confirmed_by],
+                    ),
+                    confirmed_at=row.ingredients_confirmed_at,
+                    origin=row.ingredients_origin,
+                )
+                if row.mapping_status == MappingStatus.CONFIRMED
                 else None
             ),
             safety_check_id=row.safety_check_id,
@@ -116,16 +142,21 @@ def add_medication(
         data.safety_check_id,
         product_id=data.catalog_product_id,
         entered_name=None if data.catalog_product_id else data.entered_name,
+        ingredient_ids=data.ingredient_ids,
     )
     now = clock.now()
+    if data.catalog_product_id:
+        status = MappingStatus.MAPPED
+    elif data.ingredient_ids:
+        status = MappingStatus.CONFIRMED
+    else:
+        status = MappingStatus.UNMAPPED
     entry = DoctorMedication(
         patient_id=patient_id,
         doctor_id=user.id,
         entered_name=name,
         catalog_product_id=data.catalog_product_id,
-        mapping_status=(
-            MappingStatus.MAPPED if data.catalog_product_id else MappingStatus.UNMAPPED
-        ),
+        mapping_status=status,
         safety_check_id=check.id,
         dosage=data.dosage,
         instructions=data.instructions,
@@ -133,12 +164,40 @@ def add_medication(
         start_date=data.schedule.start_date,
         end_date=data.schedule.end_date,
     )
+    if status == MappingStatus.CONFIRMED:
+        # ADR-036: the doctor confirmed these ingredients when running the check with them.
+        entry.ingredients_confirmed_by = user.id
+        entry.ingredients_confirmed_at = check.created_at
+        entry.ingredients_origin = check.proposed_ingredients_origin
     db.add(entry)
     db.flush()  # creates the id
+    if status == MappingStatus.CONFIRMED:
+        _save_confirmed_ingredients(db, user, entry, check.proposed_ingredient_ids)
     start_first_version(db, SOURCE, entry.id, data.schedule, patient_timezone(db, patient_id), now)
     audit_change(db, user, "medication.created", entry)
     db.commit()
     return to_out(db, [entry])[0]
+
+
+def _save_confirmed_ingredients(
+    db: Session, user: User, entry: DoctorMedication, ingredient_ids: list[uuid.UUID]
+) -> None:
+    """The confirmed ingredients belong to this medication only (never to the catalog);
+    the audit row records who confirmed them, when, and from what (ids only)."""
+    for ingredient_id in ingredient_ids:
+        db.add(DoctorMedicationIngredient(medication_id=entry.id, ingredient_id=ingredient_id))
+    audit.record(
+        db,
+        actor_id=user.id,
+        action="medication.ingredients_confirmed",
+        resource_type=entry.__tablename__,
+        resource_id=entry.id,
+        details={
+            "patient_id": str(entry.patient_id),
+            "origin": entry.ingredients_origin,
+            "ingredient_ids": [str(i) for i in ingredient_ids],
+        },
+    )
 
 
 def own_active_medication(

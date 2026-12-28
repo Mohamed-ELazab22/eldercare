@@ -39,6 +39,15 @@ class MedicationStatus(StrEnum):
 class MappingStatus(StrEnum):
     MAPPED = "mapped"  # linked to a catalog product (M5)
     UNMAPPED = "unmapped"  # free-text name only (all M4 medications, and free text in M5)
+    CONFIRMED = "confirmed"  # free-text name with doctor-confirmed ingredients (ADR-036)
+
+
+class IngredientsOrigin(StrEnum):
+    """Where confirmed ingredients came from (ADR-036): the doctor confirmed an AI
+    suggestion as it was, or picked the ingredients from the list themselves."""
+
+    AI_SUGGESTION = "ai_suggestion"
+    DOCTOR_SELECTED = "doctor_selected"
 
 
 class Response(StrEnum):
@@ -62,7 +71,20 @@ class DoctorMedication(Base):
     __tablename__ = "doctor_medications"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'stopped')", name="status"),
-        CheckConstraint("mapping_status IN ('mapped', 'unmapped')", name="mapping_status"),
+        CheckConstraint(
+            "mapping_status IN ('mapped', 'unmapped', 'confirmed')", name="mapping_status"
+        ),
+        CheckConstraint(
+            "ingredients_origin IS NULL OR ingredients_origin IN "
+            "('ai_suggestion', 'doctor_selected')",
+            name="ingredients_origin",
+        ),
+        CheckConstraint(
+            "(mapping_status = 'confirmed') = (ingredients_confirmed_at IS NOT NULL)"
+            " AND (mapping_status = 'confirmed') = (ingredients_confirmed_by IS NOT NULL)"
+            " AND (mapping_status = 'confirmed') = (ingredients_origin IS NOT NULL)",
+            name="confirmed_fields",
+        ),
         CheckConstraint("patient_id <> doctor_id", name="different_users"),
         CheckConstraint("end_date IS NULL OR end_date >= start_date", name="date_order"),
         CheckConstraint("(status = 'stopped') = (stopped_at IS NOT NULL)", name="stopped_at_set"),
@@ -88,6 +110,11 @@ class DoctorMedication(Base):
     mapping_status: Mapped[str] = mapped_column(
         String(10), default=MappingStatus.UNMAPPED, server_default=MappingStatus.UNMAPPED
     )
+    # ADR-036: for `confirmed`, who confirmed the ingredients, when, and whether they came
+    # from an AI suggestion. The ingredients are in doctor_medication_ingredients.
+    ingredients_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    ingredients_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ingredients_origin: Mapped[str | None] = mapped_column(String(20))
     dosage: Mapped[str] = mapped_column(String(200))
     instructions: Mapped[str | None] = mapped_column(String(1000))
     schedule: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -101,6 +128,18 @@ class DoctorMedication(Base):
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
+
+
+class DoctorMedicationIngredient(Base):
+    """A doctor-confirmed ingredient of one medication that is not in the catalog
+    (ADR-036). It belongs to that medication only: never added to the shared catalog."""
+
+    __tablename__ = "doctor_medication_ingredients"
+
+    medication_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("doctor_medications.id"), primary_key=True
+    )
+    ingredient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("ingredients.id"), primary_key=True)
 
 
 class PersonalReminder(Base):

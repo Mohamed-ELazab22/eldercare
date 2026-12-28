@@ -285,6 +285,9 @@ def prescribe(client, doctor, patient_id, body: dict, reason: str = "Reviewed fo
         proposed = {"catalog_product_id": str(body["catalog_product_id"])}
     else:
         proposed = {"entered_name": body.get("entered_name")}
+        if body.get("ingredient_ids"):  # ADR-036: confirmed ingredients
+            proposed["ingredient_ids"] = body["ingredient_ids"]
+            proposed["ingredients_origin"] = "doctor_selected"
     check = client.post(f"{base}/safety-checks", json=proposed, headers=headers)
     if check.status_code != 201:
         return check

@@ -1,8 +1,11 @@
 """LLM provider behind one small interface (M5 points E and G; FR-045, FR-045a, ADR-027).
 
-The rest of the app asks only three questions, and never sends patient names or
+The rest of the app asks only four questions, and never sends patient names or
 identifiers (rule 7):
 - choose_products: which of these candidate catalog products might the typed name mean?
+- choose_ingredients (M10-E, ADR-036): for a medicine the catalog does not have, which
+  of these ingredients (the whole DDInter ingredient list) are its active ingredients?
+  The doctor confirms or corrects before anything is checked.
 - possible_interactions: of these ingredient pairs, which might interact? One safety
   check asks about all its uncovered pairs (at most 10) in a single call.
 - structure_instruction (M7, FR-059): turn a doctor's dictated instruction (the
@@ -56,6 +59,10 @@ class LlmAdapter(Protocol):
     def choose_products(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
         """Keys of the candidates the typed name may mean, best first (may be empty)."""
 
+    def choose_ingredients(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
+        """Keys of the listed ingredients that are the typed medicine's active ingredients
+        (may be empty)."""
+
     def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
         """One answer per given pair, in the same order: True where the model suggests a
         possible interaction. Asked once for the whole list."""
@@ -77,6 +84,9 @@ class NoLlm:
     def choose_products(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
         raise LlmError("No LLM provider is configured.")
 
+    def choose_ingredients(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
+        raise LlmError("No LLM provider is configured.")
+
     def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
         raise LlmError("No LLM provider is configured.")
 
@@ -94,6 +104,8 @@ class FakeLlm:
     - choices: typed name (lower case) -> candidate texts to choose, best first; a text
       that is not among the candidates is still returned (as "c999"), to test that the
       caller discards it.
+    - ingredients: typed name (lower case) -> ingredient names to choose; a name that
+      is not listed comes back as "i999", to test that the caller discards it.
     - interactions: pairs of ingredient names (any order, lower case) that "interact".
     - fail: raise LlmError on every call (a timeout or provider error).
     - drafts: answers to structure_instruction, used in order (the last one repeats);
@@ -101,6 +113,7 @@ class FakeLlm:
     """
 
     choices: dict[str, list[str]] = field(default_factory=dict)
+    ingredients: dict[str, list[str]] = field(default_factory=dict)
     interactions: set[frozenset[str]] = field(default_factory=set)
     fail: bool = False
     drafts: list[dict] = field(default_factory=list)
@@ -116,6 +129,14 @@ class FakeLlm:
         by_text = {c.text.lower(): c.key for c in candidates}
         wanted = self.choices.get(typed_name.lower(), [])
         return [by_text.get(text.lower(), "c999") for text in wanted]
+
+    def choose_ingredients(self, typed_name: str, candidates: list[Candidate]) -> list[str]:
+        self.calls.append(("choose_ingredients", typed_name, tuple(candidates)))
+        if self.fail:
+            raise LlmError("Fake failure.")
+        by_text = {c.text.lower(): c.key for c in candidates}
+        wanted = self.ingredients.get(typed_name.lower(), [])
+        return [by_text.get(text.lower(), "i999") for text in wanted]
 
     def possible_interactions(self, pairs: list[tuple[str, str]]) -> list[bool]:
         self.calls.append(("possible_interactions", tuple(pairs)))
