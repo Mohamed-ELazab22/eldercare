@@ -35,12 +35,15 @@ from app.modules.safety import products as catalog_products
 from app.modules.safety.engine import Medicine, run_check
 from app.modules.safety.importing import BRAND_LIST_SOURCE, DDINTER_SOURCE
 from app.modules.safety.models import (
+    SEVERITY_RANK,
     CheckKind,
     DataSource,
     Decision,
+    InteractionKind,
     InteractionPair,
     SafetyCheck,
     SafetyCheckFinding,
+    Severity,
 )
 from app.modules.safety.schemas import CheckCreate, CheckOut, DecisionCreate, FindingOut
 
@@ -223,13 +226,16 @@ def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]):
     theirs = {i.id for medicine in compared for i in medicine.ingredients}
     found: dict[frozenset, str] = {}
     if mine and theirs:
+        # Every source's drug-drug rows (M10): when sources disagree the most severe level
+        # wins. "no_interaction" is never a finding, so it is left out here.
         rows = db.execute(
             select(
                 InteractionPair.ingredient_a_id,
                 InteractionPair.ingredient_b_id,
                 InteractionPair.severity,
             ).where(
-                InteractionPair.source == "ddinter",
+                InteractionPair.kind == InteractionKind.DRUG_DRUG,
+                InteractionPair.severity != Severity.NO_INTERACTION,
                 or_(
                     InteractionPair.ingredient_a_id.in_(mine)
                     & InteractionPair.ingredient_b_id.in_(theirs),
@@ -238,7 +244,13 @@ def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]):
                 ),
             )
         )
-        found = {frozenset((a, b)): severity for a, b, severity in rows}
+        for a, b, severity in rows:
+            key = frozenset((a, b))
+            if (
+                key not in found
+                or SEVERITY_RANK[Severity(severity)] > SEVERITY_RANK[Severity(found[key])]
+            ):
+                found[key] = severity
 
     def severity_of(a, b):
         return found.get(frozenset((a, b)))

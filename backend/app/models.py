@@ -44,6 +44,7 @@ from app.modules.safety.models import (
     DataSource,
     Ingredient,
     InteractionPair,
+    InteractionSubject,
     SafetyCheck,
     SafetyCheckFinding,
 )
@@ -76,6 +77,7 @@ __all__ = [
     "DoctorMedication",
     "Ingredient",
     "InteractionPair",
+    "InteractionSubject",
     "MedicalDocument",
     "MedicalHistoryEntry",
     "MedicationAdherenceLog",

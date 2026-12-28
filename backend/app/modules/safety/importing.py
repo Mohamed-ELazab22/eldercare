@@ -3,7 +3,10 @@
 Two imports, always in this order:
 1. import_ddinter(): the eight DDInter downloadable files, from a local folder (never
    committed). Creates or updates one ingredient per DDInter drug and one generic catalog
-   entry for it, and replaces all DDInter interaction pairs.
+   entry for it, and replaces the drug-drug pairs read from these files. Levels are read
+   through DDInter's mapping file (data/source_mappings/ddinter.json) and its own word is
+   kept verbatim. A pair already read from a DDInter drug page (channel "pages",
+   ADR-035) is newer and is left as it is.
 2. import_catalog(): the committed brand list (backend/data/egypt_brands.csv). Every
    ingredient must be an exact DDInter name: unknown names stop the import instead of
    being guessed.
@@ -30,14 +33,17 @@ from sqlalchemy.orm import Session
 
 from app.modules.safety.models import (
     DOWNLOADED_GROUPS,
+    SEVERITY_RANK,
     CatalogProduct,
     CatalogProductIngredient,
     DataSource,
     Ingredient,
+    InteractionKind,
     InteractionPair,
     ProductKind,
     Severity,
 )
+from app.modules.safety.sources import load_mapping
 
 DDINTER_SOURCE = "ddinter_downloads"
 BRAND_LIST_SOURCE = "egypt_brand_list"
@@ -47,13 +53,8 @@ DDINTER_HEADER = ["DDInterID_A", "Drug_A", "DDInterID_B", "Drug_B", "Level"]
 DDINTER_FILES = {
     group: f"ddinter_downloads_code_{group}.csv" for group in sorted(DOWNLOADED_GROUPS)
 }
-LEVELS = {
-    "Major": Severity.MAJOR,
-    "Moderate": Severity.MODERATE,
-    "Minor": Severity.MINOR,
-    "Unknown": Severity.UNKNOWN,
-}
-SEVERITY_RANK = {Severity.UNKNOWN: 0, Severity.MINOR: 1, Severity.MODERATE: 2, Severity.MAJOR: 3}
+DDINTER = "ddinter"  # the source name on every row (data/source_mappings/ddinter.json)
+FILES_CHANNEL = "files"
 # A file "holds the full partner list" of a drug when at least this share of all the
 # drug's DDInter partners appear with it in that file (point C).
 FULL_LIST_SHARE = 0.95
@@ -98,24 +99,27 @@ class DdinterReport:
     level_conflicts: list[str] = field(default_factory=list)
     skipped_self_pairs: int = 0
     ingredients_left_source: list[str] = field(default_factory=list)
+    # Pairs in the files that were kept as read from a DDInter drug page (newer).
+    kept_from_pages: int = 0
 
 
 @dataclass
 class _DdinterData:
     names: dict[str, str]  # DDInter id -> name
-    pairs: dict[frozenset[str], str]  # pair of ids -> severity
+    pairs: dict[frozenset[str], tuple[str, str]]  # pair of ids -> (severity, DDInter's word)
     full_list_groups: dict[str, list[str]]  # DDInter id -> groups
 
 
 def read_ddinter(folder: Path, report: DdinterReport) -> _DdinterData:
     """Read and check the eight files; raise DataImportError listing every problem."""
     problems: list[str] = []
+    mapping = load_mapping(DDINTER)
     missing = [name for name in DDINTER_FILES.values() if not (folder / name).is_file()]
     if missing:
         raise DataImportError(f"Missing DDInter files in {folder}: {', '.join(missing)}")
 
     names: dict[str, str] = {}
-    pairs: dict[frozenset[str], str] = {}
+    pairs: dict[frozenset[str], tuple[str, str]] = {}
     partners: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for group, file_name in DDINTER_FILES.items():
         path = folder / file_name
@@ -131,7 +135,7 @@ def read_ddinter(folder: Path, report: DdinterReport) -> _DdinterData:
                     problems.append(f"{file_name} line {line}: {len(row)} columns")
                     continue
                 id_a, drug_a, id_b, drug_b, level = (value.strip() for value in row)
-                if level not in LEVELS or not all((id_a, drug_a, id_b, drug_b)):
+                if level not in mapping.severity_words or not all((id_a, drug_a, id_b, drug_b)):
                     problems.append(f"{file_name} line {line}: invalid row")
                     continue
                 rows += 1
@@ -144,16 +148,18 @@ def read_ddinter(folder: Path, report: DdinterReport) -> _DdinterData:
                 partners[id_a][group].add(id_b)
                 partners[id_b][group].add(id_a)
                 key = frozenset((id_a, id_b))
-                severity = LEVELS[level]
+                severity = mapping.severity(level)
                 previous = pairs.get(key)
-                if previous is not None and previous != severity:
-                    kept = max(previous, severity, key=lambda s: SEVERITY_RANK[Severity(s)])
+                if previous is not None and previous[0] != severity:
+                    kept = max(previous[0], severity, key=lambda s: SEVERITY_RANK[Severity(s)])
                     first, second = sorted((names[id_a], names[id_b]))
                     report.level_conflicts.append(
-                        f"{first} + {second}: {previous} / {severity} -> kept {kept}"
+                        f"{first} + {second}: {previous[0]} / {severity} -> kept {kept}"
                     )
+                    if kept == previous[0]:
+                        level = previous[1]
                     severity = kept
-                pairs[key] = severity
+                pairs[key] = (severity, level)
         report.files.append({"name": file_name, "sha256": sha256_of(path), "rows": rows})
 
     keys_seen: dict[str, str] = {}
@@ -210,17 +216,36 @@ def import_ddinter(db: Session, folder: Path, retrieved: date | None = None) -> 
 
     _sync_generic_products(db, current, report.version)
 
-    db.execute(delete(InteractionPair).where(InteractionPair.source == "ddinter"))
+    from_files = (
+        (InteractionPair.source == DDINTER)
+        & (InteractionPair.kind == InteractionKind.DRUG_DRUG)
+        & (InteractionPair.source_channel == FILES_CHANNEL)
+    )
+    db.execute(delete(InteractionPair).where(from_files))
+    from_pages = set(
+        db.execute(
+            select(InteractionPair.ingredient_a_id, InteractionPair.ingredient_b_id).where(
+                InteractionPair.source == DDINTER,
+                InteractionPair.kind == InteractionKind.DRUG_DRUG,
+            )
+        ).all()
+    )
     counts: dict[str, int] = defaultdict(int)
     batch = []
-    for key, severity in data.pairs.items():
+    for key, (severity, word) in data.pairs.items():
         a, b = sorted(current[drug_id].id for drug_id in key)
+        if (a, b) in from_pages:
+            report.kept_from_pages += 1
+            continue
         batch.append(
             {
+                "kind": InteractionKind.DRUG_DRUG.value,
                 "ingredient_a_id": a,
                 "ingredient_b_id": b,
                 "severity": str(severity),
-                "source": "ddinter",
+                "source_severity_raw": word,
+                "source": DDINTER,
+                "source_channel": FILES_CHANNEL,
                 "source_version": report.version,
             }
         )
