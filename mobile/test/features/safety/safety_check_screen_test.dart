@@ -248,6 +248,67 @@ void main() {
     },
   );
 
+  group('therapeutic duplication', () {
+    Map<String, dynamic> duplication() => {
+      'finding_type': 'duplication',
+      'proposed_ingredient': 'Amlodipine',
+      'existing_ingredient': 'Verapamil',
+      'existing_medication': existingJson(),
+      'severity': null,
+      'source': 'ddinter',
+      'source_version': 'DDInter 2.0 pages fetched 2026-12-28',
+      'drug_class': 'calcium channel blockers',
+    };
+
+    testWidgets('its own label, the class, no level and no reason needed', (
+      tester,
+    ) async {
+      await openPanel(tester, checkJson(findings: [duplication()]));
+
+      expect(find.text('Therapeutic duplication'), findsOneWidget);
+      expect(
+        find.text(
+          'Both are in the same drug class: \u2066calcium channel blockers\u2069',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('DDInter gives no level'), findsOneWidget);
+      expect(find.text('Drug interaction'), findsNothing);
+      expect(find.text('Findings in the data source'), findsOneWidget);
+      expect(find.byKey(const Key('proceed-reason')), findsNothing);
+    });
+
+    testWidgets('next to an interaction of the same pair', (tester) async {
+      await openPanel(
+        tester,
+        checkJson(
+          findings: [
+            findingJson(severity: 'moderate'),
+            duplication(),
+          ],
+        ),
+      );
+      expect(find.text('Drug interaction'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.text('Therapeutic duplication'),
+        find.byType(ListView).last,
+        const Offset(0, -200),
+      );
+      expect(find.text('Therapeutic duplication'), findsOneWidget);
+    });
+
+    testWidgets('in Arabic', (tester) async {
+      await openPanel(
+        tester,
+        checkJson(findings: [duplication()]),
+        language: 'ar',
+      );
+      expect(find.text('ازدواج علاجي'), findsOneWidget);
+      expect(find.byKey(const Key('finding-drug-class')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('the reason field appears for a Major finding only', (
     tester,
   ) async {

@@ -233,11 +233,16 @@ enum FindingKind {
 
   /// An ingredient whose name matches an allergy in the patient's record
   /// (ADR-034). Name-based only: related medicines are not checked.
-  allergy;
+  allergy,
+
+  /// Two different ingredients that DDInter's drug pages place in the same
+  /// drug class (therapeutic duplication). DDInter gives no level.
+  duplication;
 
   static FindingKind fromApi(String value) => switch (value) {
     'same_ingredient' => sameIngredient,
     'allergy' => allergy,
+    'duplication' => duplication,
     _ => interaction,
   };
 }
@@ -254,6 +259,7 @@ class SafetyFinding {
     this.severity,
     required this.fromDdinter,
     required this.sourceVersion,
+    this.drugClass,
   });
 
   final FindingKind kind;
@@ -275,8 +281,12 @@ class SafetyFinding {
   final bool fromDdinter;
   final String sourceVersion;
 
+  /// For a duplication: DDInter's class name, as the drug page writes it.
+  final String? drugClass;
+
   bool get isSameIngredient => kind == FindingKind.sameIngredient;
   bool get isAllergy => kind == FindingKind.allergy;
+  bool get isDuplication => kind == FindingKind.duplication;
 
   factory SafetyFinding.fromJson(Map<String, dynamic> json) {
     final kind = FindingKind.fromApi(json['finding_type'] as String);
@@ -296,6 +306,7 @@ class SafetyFinding {
           : Severity.fromApi(json['severity'] as String),
       fromDdinter: json['source'] == 'ddinter',
       sourceVersion: json['source_version'] as String,
+      drugClass: json['drug_class'] as String?,
     );
   }
 }

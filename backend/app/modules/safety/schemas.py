@@ -128,7 +128,7 @@ class CheckCreate(StrictModel):
 
 
 class FindingOut(BaseModel):
-    finding_type: Literal["same_ingredient", "interaction", "allergy"]
+    finding_type: Literal["same_ingredient", "interaction", "allergy", "duplication"]
     proposed_ingredient: str
     existing_ingredient: str = Field(
         description="The compared medicine's ingredient; for an allergy, the allergen as "
@@ -140,10 +140,15 @@ class FindingOut(BaseModel):
     )
     severity: Literal["major", "moderate", "minor", "unknown"] | None = Field(
         description='"unknown": the source gives no level; show "severity not given by the '
-        'source". Null for same_ingredient. Always "major" for an allergy.'
+        'source". Null for same_ingredient and duplication. Always "major" for an allergy.'
     )
     source: Literal["ddinter", "catalog", "patient_record"]
     source_version: str
+    drug_class: str | None = Field(
+        default=None,
+        description="Duplication only: DDInter's drug class shared by the two ingredients, "
+        "as the drug page writes it.",
+    )
 
 
 class CheckOut(BaseModel):

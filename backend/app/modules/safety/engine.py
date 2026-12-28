@@ -15,6 +15,13 @@ looked at once, in this order:
 A compared medicine without ingredients (free text, or a shared reminder not linked to
 the catalog) gives one gap for the whole medicine, and so does a proposed free-text name.
 
+Therapeutic duplication, for two different ingredients (checked after rule 1, and
+reported in addition to an interaction of rule 2):
+1a. both ingredients are in the same drug class on DDInter's drug pages (each one's own
+    page names the class) -> finding `duplication` with DDInter's class name and no
+    level. Only ingredients with an imported page have classes, so the absence of this
+    finding says nothing (no gap is added for it, as for rule 1).
+
 Recorded allergies (ADR-034), compared with the proposed medicine only, by name:
 5. an allergy that names an ingredient of the proposed medicine -> finding `allergy`
    (source: the patient's record), always severity Major, so proceeding needs a reason;
@@ -93,6 +100,7 @@ class Finding:
     severity: str | None
     source: str  # "ddinter", "catalog" or "patient_record" (allergy)
     source_version: str
+    drug_class: str | None = None  # duplication only: DDInter's class name
 
 
 @dataclass
@@ -109,6 +117,8 @@ class CheckResult:
 PairLookup = Callable[[Any, Any], str | None]  # (ingredient id, ingredient id) -> severity
 # (ingredient id, ingredient id) -> the source version of the row that gave the severity
 VersionLookup = Callable[[Any, Any], str | None]
+# ingredient id -> {DDInter duplication class name: source version}
+ClassLookup = Callable[[Any], dict[str, str]]
 
 
 def run_check(
@@ -120,10 +130,12 @@ def run_check(
     allergies: Sequence[AllergyInfo] = (),
     allergies_available: bool = True,
     version_of: VersionLookup | None = None,
+    classes_of: ClassLookup | None = None,
 ) -> CheckResult:
     """`version_of`, when given, names the source version of each interaction found (a
     DDInter page row and a file row have different versions); otherwise every DDInter
-    finding gets `ddinter_version`."""
+    finding gets `ddinter_version`. `classes_of`, when given, gives each ingredient's
+    DDInter duplication classes (rule 1a)."""
     result = CheckResult(status=CheckStatus.NO_FINDINGS)
     if not proposed.mapped:
         result.gaps.append(_gap(proposed.gap_reason, proposed.ref, None))
@@ -137,7 +149,7 @@ def run_check(
             continue  # the proposed medicine's own gap already says it was not checked
         for mine in proposed.ingredients:
             for theirs in existing.ingredients:
-                _compare(result, mine, theirs, existing.ref, severity_of, version_of)
+                _compare(result, mine, theirs, existing.ref, severity_of, version_of, classes_of)
                 _set_versions(result, ddinter_version, catalog_version)
 
     _set_versions(result, ddinter_version, catalog_version)
@@ -179,7 +191,9 @@ def _check_allergies(
                     )
 
 
-def _compare(result, mine, theirs, existing_ref, severity_of, version_of=None) -> None:
+def _compare(
+    result, mine, theirs, existing_ref, severity_of, version_of=None, classes_of=None
+) -> None:
     if mine.id == theirs.id:
         result.findings.append(
             Finding(
@@ -193,6 +207,21 @@ def _compare(result, mine, theirs, existing_ref, severity_of, version_of=None) -
             )
         )
         return
+    if classes_of is not None:
+        mine_classes, their_classes = classes_of(mine.id), classes_of(theirs.id)
+        for drug_class in sorted(set(mine_classes) & set(their_classes)):
+            result.findings.append(
+                Finding(
+                    FindingType.DUPLICATION,
+                    mine.name,
+                    theirs.name,
+                    existing_ref,
+                    None,
+                    "ddinter",
+                    mine_classes[drug_class],
+                    drug_class,
+                )
+            )
     severity = severity_of(mine.id, theirs.id)
     if severity is not None:
         result.findings.append(

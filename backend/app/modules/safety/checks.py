@@ -58,6 +58,7 @@ from app.modules.safety.models import (
     Ingredient,
     InteractionKind,
     InteractionPair,
+    InteractionSubject,
     SafetyCheck,
     SafetyCheckFinding,
     Severity,
@@ -104,6 +105,7 @@ def run_safety_check(
     allergy = allergies.allergy_inputs(db, doctor, patient_id)
     versions = source_versions(db)
     lookup = _pair_lookup(db, proposed, [medicine for medicine, _key in compared])
+    classes = _class_lookup(db, proposed, [medicine for medicine, _key in compared])
     result = run_check(
         proposed,
         [medicine for medicine, _key in compared],
@@ -113,6 +115,7 @@ def run_safety_check(
         allergies=allergy.allergies,
         allergies_available=allergy.available,
         version_of=lookup.version,
+        classes_of=classes,
     )
 
     check = SafetyCheck(
@@ -149,6 +152,7 @@ def run_safety_check(
                 severity=finding.severity,
                 source=finding.source,
                 source_version=finding.source_version,
+                drug_class=finding.drug_class,
             )
         )
     # One row covers reading the other doctors' medications for the check (BR-015): it
@@ -345,6 +349,28 @@ def _pair_lookup(db: Session, proposed: Medicine, compared: list[Medicine]) -> P
     return PairLookup(found)
 
 
+def _class_lookup(db: Session, proposed: Medicine, compared: list[Medicine]):
+    """Each ingredient's DDInter duplication classes, from the drug pages (rule 1a)."""
+    ids = {i.id for m in [proposed, *compared] for i in m.ingredients}
+    found: dict = {}
+    if ids:
+        rows = db.execute(
+            select(
+                InteractionPair.ingredient_a_id,
+                InteractionSubject.name,
+                InteractionPair.source_version,
+            )
+            .join(InteractionSubject, InteractionSubject.id == InteractionPair.subject_b_id)
+            .where(
+                InteractionPair.kind == InteractionKind.DUPLICATION,
+                InteractionPair.ingredient_a_id.in_(ids),
+            )
+        ).all()
+        for ingredient_id, name, version in rows:
+            found.setdefault(ingredient_id, {})[name] = version
+    return lambda ingredient_id: found.get(ingredient_id, {})
+
+
 def _linkable_medication(
     db: Session, doctor: User, patient_id: uuid.UUID, medication_id: uuid.UUID
 ) -> DoctorMedication:
@@ -529,6 +555,7 @@ def to_out(db: Session, check: SafetyCheck, proposed_ref: dict | None = None) ->
                 severity=f.severity,
                 source=f.source,
                 source_version=f.source_version,
+                drug_class=f.drug_class,
             )
             for f in findings
         ],
