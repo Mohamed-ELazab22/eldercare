@@ -17,7 +17,10 @@ Everything is dated as if entered 10 days ago, with matching schedule versions, 
 7-day and 30-day summaries have data. Times use each patient's profile time zone.
 
 The M5 story then runs live: doctor2 adds Cordarone for patient1 (a Major finding with
-Marevan), and a doctor adds Norvasc for patient2 (not covered by the data source).
+Marevan), then types "Diamicron MR 60 mg", which is not in the catalog (gliclazide is not
+in DDInter), so the check is `incomplete`: the medicine cannot be checked, review it
+manually. Norvasc + Concor is no longer an `incomplete` example: since the DDInter 2.0
+drug pages (ADR-035) the pair is Moderate.
 
 Doctors see the medications only after the patient links with them and grants the
 medications scope (seeded links are not accepted, M2 decision). The seeded medications
