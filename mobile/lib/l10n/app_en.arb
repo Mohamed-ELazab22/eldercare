@@ -688,6 +688,59 @@
   "changeMedicine": "Change",
   "errorChooseMedicine": "Choose the medicine first.",
   "freeTextLabel": "Free text: not linked to the medicine list",
+  "notInListButton": "Not in the list",
+  "notInCatalogTitle": "Not in our catalog",
+  "notInCatalogIntro": "{name} is not in our medicine list. Confirm its active ingredients to check it against the patient's medicines, or keep it as free text.",
+  "@notInCatalogIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiIngredientsAsking": "Asking for an AI suggestion…",
+  "aiIngredientsQuestion": "Suggested active ingredients: {names}. Is this correct?",
+  "@aiIngredientsQuestion": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "aiIngredientsHint": "An AI model chose these from the ingredient list. They may be wrong; nothing is checked until you confirm.",
+  "aiIngredientsNone": "No AI suggestion. Choose the active ingredients from the list, or keep the medicine as free text.",
+  "confirmIngredients": "Yes, confirm these ingredients",
+  "changeIngredients": "Change: choose from the ingredient list",
+  "keepAsFreeText": "Keep as free text (not checked against the data)",
+  "ingredientSearchLabel": "Search the ingredient list",
+  "ingredientListOnly": "Only ingredients the data source knows can be chosen.",
+  "noIngredientFound": "No ingredient in the list matches this name.",
+  "chosenIngredientsTitle": "Chosen ingredients",
+  "removeIngredient": "Remove {name}",
+  "@removeIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "useChosenIngredients": "Use these ingredients",
+  "confirmedIngredientsLabel": "Not in the catalog. Active ingredients confirmed by you: {names}",
+  "@confirmedIngredientsLabel": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientsConfirmedBy": "Ingredients confirmed by {name}",
+  "@ingredientsConfirmedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "runSafetyCheck": "Run the safety check",
   "safetyCheckBeforeSaving": "The medication is saved after you see the check and choose to proceed.",
   "safetyCheckTitle": "Medication safety check",

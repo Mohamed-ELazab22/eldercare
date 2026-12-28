@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medication_widgets.dart' show IconLine, SectionError;
+import 'ingredient_confirm_screen.dart';
 import 'safety_models.dart';
 import 'safety_repository.dart';
 import 'safety_widgets.dart';
@@ -21,12 +22,49 @@ const searchDelay = Duration(milliseconds: 400);
 /// limited to 20 questions per minute.
 const suggestDelay = Duration(milliseconds: 1200);
 
+/// Asks before a medicine is kept as free text: its ingredients are not known
+/// and interactions cannot be checked. True when the doctor continues.
+Future<bool> confirmFreeText(BuildContext context, String name) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final l10n = AppLocalizations.of(context);
+      return AlertDialog(
+        icon: const Icon(
+          Icons.warning_amber_outlined,
+          color: AppColors.statusWarning,
+        ),
+        title: Text(l10n.freeTextWarningTitle),
+        content: SingleChildScrollView(
+          child: Text(l10n.freeTextWarningText(isolatedPart(name))),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            key: const Key('confirm-free-text'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.continueAsFreeText),
+          ),
+        ],
+      );
+    },
+  );
+  return confirmed == true;
+}
+
 /// Finds a medicine in the catalog (FR-038). Pops a [MedicineChoice], or null
 /// when the user goes back.
 ///
 /// A confident match is pre-selected, but nothing is chosen until the user
 /// taps "Confirm this medicine". AI suggestions (doctors only, FR-045) are in
 /// their own labelled section and are never pre-selected.
+///
+/// A doctor adding a medication may say it is not in the list: the next
+/// screen confirms its active ingredients from the ingredient list, or keeps
+/// it as free text (ADR-036).
 class MedicineSearchScreen extends ConsumerStatefulWidget {
   const MedicineSearchScreen({
     super.key,
@@ -151,37 +189,18 @@ class _MedicineSearchScreenState extends ConsumerState<MedicineSearchScreen> {
     _search(_turn);
   }
 
-  Future<void> _useFreeText() async {
-    final name = _name;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final l10n = AppLocalizations.of(context);
-        return AlertDialog(
-          icon: const Icon(
-            Icons.warning_amber_outlined,
-            color: AppColors.statusWarning,
-          ),
-          title: Text(l10n.freeTextWarningTitle),
-          content: SingleChildScrollView(
-            child: Text(l10n.freeTextWarningText(isolatedPart(name))),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              key: const Key('confirm-free-text'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.continueAsFreeText),
-            ),
-          ],
-        );
-      },
+  /// Not in the list: confirm the active ingredients, or keep free text.
+  Future<void> _notInList() async {
+    final choice = await Navigator.of(context).push<MedicineChoice>(
+      MaterialPageRoute(
+        builder: (_) => IngredientConfirmScreen(
+          name: _name,
+          offerAiSuggestion: widget.offerAiSuggestions,
+        ),
+      ),
     );
-    if (confirmed == true && mounted) {
-      Navigator.of(context).pop<MedicineChoice>(FreeTextChoice(name));
+    if (choice != null && mounted) {
+      Navigator.of(context).pop<MedicineChoice>(choice);
     }
   }
 
@@ -256,9 +275,9 @@ class _MedicineSearchScreenState extends ConsumerState<MedicineSearchScreen> {
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
                       key: const Key('use-free-text'),
-                      onPressed: _useFreeText,
-                      icon: const Icon(Icons.edit_note),
-                      label: Text(l10n.saveAsFreeText),
+                      onPressed: _notInList,
+                      icon: const Icon(Icons.playlist_add_check),
+                      label: Text(l10n.notInListButton),
                     ),
                   ],
                 ],

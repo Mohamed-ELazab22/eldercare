@@ -500,6 +500,10 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
         ...switch (_medicine!) {
           CatalogChoice(:final item) => {'catalog_product_id': item.id},
           FreeTextChoice(:final name) => {'entered_name': name},
+          final ConfirmedIngredientsChoice choice => {
+            'entered_name': choice.name,
+            'ingredient_ids': choice.ingredientIds,
+          },
         },
         'dosage': dosage,
         'instructions': instructions,
@@ -528,6 +532,7 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
           initialQuery: switch (_medicine) {
             CatalogChoice(:final item) => item.displayName,
             FreeTextChoice(:final name) => name,
+            ConfirmedIngredientsChoice(:final name) => name,
             null => '',
           },
           allowFreeText: true,
@@ -709,7 +714,20 @@ class _MedicineField extends StatelessWidget {
                 name,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
+              ConfirmedIngredientsChoice(:final name) => UserText(
+                name,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             },
+            if (medicine is ConfirmedIngredientsChoice)
+              IconLine(
+                key: const Key('confirmed-ingredients'),
+                icon: Icons.fact_check_outlined,
+                bold: true,
+                text: l10n.confirmedIngredientsLabel(
+                  ingredientList(medicine.ingredientNames),
+                ),
+              ),
             if (medicine is FreeTextChoice)
               IconLine(
                 icon: Icons.warning_amber_outlined,

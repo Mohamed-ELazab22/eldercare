@@ -10,7 +10,11 @@ import '../../support/fake_backend.dart';
 import '../../support/safety_fixtures.dart';
 
 class CatalogBackend {
-  CatalogBackend({this.aiAvailable = false, this.suggestions = const []}) {
+  CatalogBackend({
+    this.aiAvailable = false,
+    this.suggestions = const [],
+    this.ingredientSuggestions = const [],
+  }) {
     backend
       ..on('GET', '/profiles/me', (_) => FakeResponse.error(404, 'x'))
       ..on('GET', '/catalog/search', (r) {
@@ -29,8 +33,36 @@ class CatalogBackend {
           'label': 'AI suggestion',
           'items': suggestions,
         }),
-      );
+      )
+      ..on(
+        'POST',
+        '/catalog/ingredient-suggestions',
+        (r) => FakeResponse(200, {
+          'query': (r.data as Map)['query'],
+          'available': aiAvailable,
+          'label': 'AI suggestion',
+          'items': ingredientSuggestions,
+        }),
+      )
+      ..on('GET', '/catalog/ingredients', (r) {
+        final query = r.queryParameters['q'] as String;
+        return FakeResponse(200, {
+          'query': query,
+          'items': [
+            for (final item in ingredientList)
+              if ((item['name'] as String).toLowerCase().startsWith(query))
+                item,
+          ],
+        });
+      });
   }
+
+  final List<Map<String, dynamic>> ingredientSuggestions;
+  final ingredientList = <Map<String, dynamic>>[
+    {'id': 'i1', 'name': 'Metformin'},
+    {'id': 'i2', 'name': 'Sitagliptin'},
+    {'id': 'i3', 'name': 'Vildagliptin-like'},
+  ];
 
   final backend = FakeBackend();
   final bool aiAvailable;
@@ -104,6 +136,8 @@ Future<void> confirm(WidgetTester tester) async {
 }
 
 void main() {
+  group('not in the list', notInListTests);
+
   testWidgets('searches once typing pauses, and not for one letter', (
     tester,
   ) async {
@@ -244,6 +278,8 @@ void main() {
     await type(tester, ' Herbal mix ');
     await tester.tap(find.byKey(const Key('use-free-text')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('keep-free-text')));
+    await tester.pumpAndSettle();
 
     expect(
       find.textContaining('interactions cannot be checked'),
@@ -326,4 +362,150 @@ void main() {
       await expectAccessibleTapTargets(tester);
     });
   }
+}
+
+// --- a medicine not in the list (ADR-036) -------------------------------------
+
+const _sitagliptin = {'id': 'i2', 'name': 'Sitagliptin'};
+const _metformin = {'id': 'i1', 'name': 'Metformin'};
+
+Future<List<MedicineChoice?>> openNotInList(
+  WidgetTester tester,
+  CatalogBackend catalog, {
+  String language = 'en',
+}) async {
+  final popped = await openSearch(tester, catalog, language: language);
+  await type(tester, 'Foreign brand');
+  await tester.tap(find.byKey(const Key('use-free-text')));
+  await tester.pumpAndSettle();
+  return popped;
+}
+
+Future<void> useChosen(WidgetTester tester) async {
+  final button = find.byKey(const Key('use-chosen-ingredients'));
+  await tester.dragUntilVisible(
+    button,
+    find.byType(ListView).last,
+    const Offset(0, -200),
+  );
+  await tester.tap(button);
+}
+
+void notInListTests() {
+  testWidgets('confirming the AI suggestion gives its ingredients', (
+    tester,
+  ) async {
+    final catalog = CatalogBackend(
+      aiAvailable: true,
+      ingredientSuggestions: [_metformin, _sitagliptin],
+    );
+    final popped = await openNotInList(tester, catalog);
+
+    expect(find.text('Not in our catalog'), findsOneWidget);
+    expect(find.text('AI suggestion'), findsOneWidget);
+    expect(find.byKey(const Key('ai-ingredients-question')), findsOneWidget);
+    // Only the typed name is sent.
+    expect(
+      catalog.backend.calls('/catalog/ingredient-suggestions').single.data,
+      {'query': 'Foreign brand'},
+    );
+    expect(popped, isEmpty); // nothing until the doctor confirms
+
+    await tester.tap(find.byKey(const Key('confirm-ingredients')));
+    await tester.pumpAndSettle();
+
+    final choice = popped.single! as ConfirmedIngredientsChoice;
+    expect(choice.name, 'Foreign brand');
+    expect(choice.ingredientNames, ['Metformin', 'Sitagliptin']);
+    expect(choice.fromAi, isTrue);
+  });
+
+  testWidgets('changing the suggestion picks from the ingredient list', (
+    tester,
+  ) async {
+    final catalog = CatalogBackend(
+      aiAvailable: true,
+      ingredientSuggestions: [_sitagliptin],
+    );
+    final popped = await openNotInList(tester, catalog);
+    await tester.tap(find.byKey(const Key('change-ingredients')));
+    await tester.pumpAndSettle();
+
+    // The suggestion is the starting point; the doctor removes it.
+    expect(find.byKey(const Key('chosen-i2')), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove Sitagliptin'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ingredient-search')), 'met');
+    await tester.pump(searchDelay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ingredient-i1')));
+    await tester.pumpAndSettle();
+    await useChosen(tester);
+    await tester.pumpAndSettle();
+
+    final choice = popped.single! as ConfirmedIngredientsChoice;
+    expect(choice.ingredientIds, ['i1']);
+    expect(choice.fromAi, isFalse);
+  });
+
+  testWidgets('without a suggestion the doctor chooses from the list', (
+    tester,
+  ) async {
+    final popped = await openNotInList(tester, CatalogBackend());
+
+    expect(find.byKey(const Key('ai-ingredients-none')), findsOneWidget);
+    expect(find.byKey(const Key('confirm-ingredients')), findsNothing);
+    await tester.dragUntilVisible(
+      find.byKey(const Key('use-chosen-ingredients')),
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+    final use = find.descendant(
+      of: find.byKey(const Key('use-chosen-ingredients')),
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.widget<FilledButton>(use).onPressed, isNull);
+
+    await tester.enterText(find.byKey(const Key('ingredient-search')), 'sit');
+    await tester.pump(searchDelay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ingredient-i2')));
+    await tester.pumpAndSettle();
+    await useChosen(tester);
+    await tester.pumpAndSettle();
+
+    final choice = popped.single! as ConfirmedIngredientsChoice;
+    expect(choice.ingredientNames, ['Sitagliptin']);
+    expect(choice.fromAi, isFalse);
+  });
+
+  testWidgets('a name the list does not know shows that nothing matched', (
+    tester,
+  ) async {
+    await openNotInList(tester, CatalogBackend());
+    await tester.enterText(find.byKey(const Key('ingredient-search')), 'zz');
+    await tester.pump(searchDelay);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No ingredient in the list matches this name.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the screen is in Arabic too', (tester) async {
+    final catalog = CatalogBackend(
+      aiAvailable: true,
+      ingredientSuggestions: [_metformin],
+    );
+    await openNotInList(tester, catalog, language: 'ar');
+
+    expect(find.text('غير موجود في دليلنا'), findsOneWidget);
+    expect(find.text('اقتراح الذكاء الاصطناعي'), findsOneWidget);
+    expect(find.text('نعم، أؤكد هذه المواد'), findsOneWidget);
+    expect(
+      find.text('الاحتفاظ به كنص حر (لا يُفحص في البيانات)'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

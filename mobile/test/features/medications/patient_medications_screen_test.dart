@@ -228,7 +228,9 @@ Future<void> chooseMedicine(
   await tester.pump(searchDelay);
   await tester.pumpAndSettle();
   if (freeText) {
+    // Not in the list -> keep as free text -> the warning.
     await tapKey(tester, 'use-free-text');
+    await tapKey(tester, 'keep-free-text');
     await tester.tap(find.byKey(const Key('confirm-free-text')));
   } else {
     await tester.tap(find.byKey(const Key('confirm-medicine')));
@@ -442,6 +444,76 @@ void main() {
     expect(doctor.saved.single, isNot(contains('catalog_product_id')));
     expect(doctor.saved.single['safety_check_id'], 'c1');
   });
+
+  testWidgets(
+    'a medicine not in the list is checked and saved with the confirmed '
+    'ingredients',
+    (tester) async {
+      final doctor = DoctorMedsBackend()
+        ..nextCheck = (id) => checkJson(
+          id: id,
+          proposed: {
+            'kind': 'confirmed_ingredients',
+            'name': 'Foreign brand',
+            'ingredients': ['Gliclazide'],
+            'ingredients_origin': 'ai_suggestion',
+          },
+        );
+      doctor.backend.on(
+        'POST',
+        '/catalog/ingredient-suggestions',
+        (_) => const FakeResponse(200, {
+          'query': 'Foreign brand',
+          'available': true,
+          'label': 'AI suggestion',
+          'items': [
+            {'id': 'i7', 'name': 'Gliclazide'},
+          ],
+        }),
+      );
+      doctor.decisionsOn('c1');
+      await openMedications(tester, doctor);
+      await tester.tap(find.byKey(const Key('add-medication')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('choose-medicine')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('medicine-search')),
+        'Foreign brand',
+      );
+      await tester.pump(searchDelay);
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'use-free-text');
+      expect(find.text('AI suggestion'), findsOneWidget);
+      await tapKey(tester, 'confirm-ingredients');
+
+      expect(find.byKey(const Key('confirmed-ingredients')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('medication-dosage')),
+        '1 tablet',
+      );
+      await tapKey(tester, 'add-time');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'run-safety-check');
+
+      expect(
+        find.byKey(const Key('proposed-confirmed-ingredients')),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'decision-proceed');
+      expect(doctor.checkRequests, [
+        {
+          'entered_name': 'Foreign brand',
+          'ingredient_ids': ['i7'],
+          'ingredients_origin': 'ai_suggestion',
+        },
+      ]);
+      expect(doctor.saved.single['entered_name'], 'Foreign brand');
+      expect(doctor.saved.single['ingredient_ids'], ['i7']);
+      expect(doctor.saved.single, isNot(contains('catalog_product_id')));
+    },
+  );
 
   testWidgets('Modify records it and returns to the filled-in form', (
     tester,
