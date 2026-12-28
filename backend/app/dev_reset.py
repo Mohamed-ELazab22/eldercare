@@ -65,6 +65,7 @@ TABLES = (
     "medication_adherence_logs",
     "schedule_versions",
     "personal_reminders",
+    "doctor_medication_ingredients",  # M10-E
     "doctor_medications",
     "medical_documents",
     "vital_signs",

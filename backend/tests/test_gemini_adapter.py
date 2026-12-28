@@ -166,6 +166,28 @@ def test_an_invented_key_is_returned_but_the_caller_discards_it():
     assert adapter(handler).choose_products("x", [Candidate(key="c1", text="Norvasc")]) == ["c99"]
 
 
+# --- choose_ingredients (medicine not in the catalog, ADR-036) ---------------------------
+
+
+def test_choose_ingredients_sends_only_the_typed_name_and_the_list():
+    handler, seen = answering(reply({"keys": ["i2"]}))
+    listed = [Candidate(key="i1", text="Amlodipine"), Candidate(key="i2", text="Gliclazide")]
+
+    assert adapter(handler).choose_ingredients("Diamicron MR 60 mg", listed) == ["i2"]
+
+    text = json.loads(seen[0].content)["contents"][0]["parts"][0]["text"]
+    assert "i1: Amlodipine" in text and "i2: Gliclazide" in text
+    assert "Typed name: Diamicron MR 60 mg" in text
+
+
+@pytest.mark.parametrize("answer", [{"keys": "i1"}, {"keys": [1]}, {"ingredients": ["i1"]}])
+def test_choose_ingredients_rejects_an_answer_that_is_not_a_list_of_keys(answer):
+    handler, _seen = answering(reply(answer))
+
+    with pytest.raises(LlmError):
+        adapter(handler).choose_ingredients("x", [Candidate(key="i1", text="Amlodipine")])
+
+
 # --- failures and the retry -------------------------------------------------------------
 
 
