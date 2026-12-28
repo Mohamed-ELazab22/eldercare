@@ -138,6 +138,9 @@ class Ingredient(Base):
       whether a pair is covered (M5 decision 3, point C)."""
 
     __tablename__ = "ingredients"
+    __table_args__ = (
+        CheckConstraint("ddinter_channel IN ('files', 'pages')", name="ddinter_channel"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200))
@@ -152,6 +155,12 @@ class Ingredient(Base):
     # Set when this ingredient's DDInter 2.0 drug page is imported (ADR-035): DDInter then
     # holds its full partner list, so a pair with it counts as covered.
     ddinter_pages_version: Mapped[str | None] = mapped_column(String(100))
+    # Where the DDInter id came from: "files" (the eight downloads) or "pages" (a partner
+    # listed on a DDInter 2.0 drug page but in no downloaded file). The file import leaves
+    # "pages" ingredients alone, so a page's partner list stays complete.
+    ddinter_channel: Mapped[str] = mapped_column(
+        String(10), default="files", server_default="files"
+    )
 
 
 class CatalogProduct(Base):

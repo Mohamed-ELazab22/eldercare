@@ -6,18 +6,24 @@ a missing or changed file stops the import.
 
 What is stored, all as source "ddinter", channel "pages", version "DDInter 2.0 pages
 fetched <date>":
-- drug_drug: every partner on a drug's page that is a DDInter ingredient we already
-  know. A page row replaces the file row for the same pair (newer release, one row per
-  pair). A pair listed twice with different levels (on one page or on two) keeps the more severe
-  level, and the conflict is reported. Partners we do not know are counted, not stored.
+- drug_drug: every partner on a drug's page. A partner that is not yet an ingredient (a
+  drug added in DDInter 2.0, or one in no downloaded file) is added as an ingredient
+  with channel "pages" and a generic catalog entry, so the page's partner list is stored
+  in full. A page row replaces the file row for the same pair (newer release, one row per
+  pair). A pair listed twice with different levels (on one page or on two) keeps the
+  more severe level, and the conflict is reported.
+- A partner that cannot be added (its name already belongs to an ingredient with another
+  DDInter id) is reported, and the drug whose page lists it gets no page coverage: its
+  partner list in the database would be incomplete, so a pair it does not list must not
+  read as "no findings from the data source".
 - drug_food and drug_disease: one row per food or disease named on the page, with
   DDInter's own text kept verbatim in `details`.
 - duplication: one row per pharmacological class, listing DDInter's combination
   products and their warning verbatim in `details`. DDInter gives no level here.
 Levels go through DDInter's mapping file; a level it does not list stops the import.
-Each imported drug's ingredient gets `ddinter_pages_version`, so its pairs count as
-covered (ADR-035 point 4). Food, disease and duplication rows are stored but not used by
-the check yet (ADR-035 point 6).
+Each imported drug's ingredient whose partners were all stored gets
+`ddinter_pages_version`, so its pairs count as covered (ADR-035 point 4). Food, disease
+and duplication rows are stored but not used by the check yet (ADR-035 point 6).
 
 Works inside the caller's transaction; the command commits. Re-importing replaces every
 page row.
@@ -25,6 +31,7 @@ page row.
 
 import hashlib
 import json
+import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -37,8 +44,10 @@ from app.modules.safety.importing import (
     DDINTER,
     DDINTER_LICENCE,
     DDINTER_PAGES_SOURCE,
+    PAGES_CHANNEL,
     DataImportError,
     _save_source,
+    _sync_generic_products,
     name_key,
 )
 from app.modules.safety.models import (
@@ -52,7 +61,6 @@ from app.modules.safety.models import (
 )
 from app.modules.safety.sources import MappingError, load_mapping
 
-PAGES_CHANNEL = "pages"
 NO_LEVEL = "(no level)"  # duplication rows carry no level (mapping: unknown)
 MECHANISM_FLAGS = (
     "absorption",
@@ -74,7 +82,9 @@ class PagesReport:
     replaced_file_rows: int = 0
     new_pairs: int = 0  # pairs that had no file row at the time of this import
     level_conflicts: list[str] = field(default_factory=list)
-    unknown_partners: int = 0  # distinct partner ids that are not our ingredients
+    partners_added: list[str] = field(default_factory=list)  # new ingredients, from pages
+    partners_not_added: list[str] = field(default_factory=list)  # name clash: not stored
+    pages_not_complete: list[str] = field(default_factory=list)  # drugs left uncovered
     name_mismatches: list[str] = field(default_factory=list)
     food: int = 0
     foods: int = 0
@@ -127,6 +137,7 @@ def import_ddinter_pages(db: Session, folder: Path) -> PagesReport:
         row.ddinter_id: row
         for row in db.scalars(select(Ingredient).where(Ingredient.ddinter_id.is_not(None)))
     }
+    by_key = {row.name_key: row for row in db.scalars(select(Ingredient))}
     missing = sorted(d for d in manifest["drugs"] if d not in known)
     if missing:
         raise DataImportError(
@@ -141,7 +152,27 @@ def import_ddinter_pages(db: Session, folder: Path) -> PagesReport:
             raise DataImportError(str(error)) from None
 
     pairs: dict[tuple, tuple[str, str, dict]] = {}  # (a, b) -> (severity, raw, details)
-    unknown_partners: set[str] = set()
+    added: dict[str, Ingredient] = {}  # ddinter id -> ingredient added from a page
+    not_complete: set[str] = set()  # page drugs with a partner that could not be stored
+
+    def partner_for(partner_id: str, name: str) -> Ingredient | None:
+        """Our ingredient for a page partner, added if it is new; None on a name clash."""
+        if partner_id in known:
+            return known[partner_id]
+        row = by_key.get(name_key(name))
+        if row is not None and row.ddinter_id is not None:
+            report.partners_not_added.append(
+                f"{partner_id} {name!r}: the name belongs to {row.ddinter_id} {row.name!r}"
+            )
+            return None
+        if row is None:  # a new ingredient; an existing one without a DDInter id is reused
+            row = Ingredient(id=uuid.uuid4(), name=name.strip(), name_key=name_key(name))
+            db.add(row)
+            by_key[row.name_key] = row
+        row.ddinter_id, row.ddinter_channel = partner_id, PAGES_CHANNEL
+        known[partner_id] = added[partner_id] = row
+        return row
+
     other: dict[tuple, dict] = {}  # (kind, a, subject) -> row
 
     def add_other(item: dict) -> None:
@@ -167,9 +198,9 @@ def import_ddinter_pages(db: Session, folder: Path) -> PagesReport:
             if partner_id in seen_on_page:
                 report.duplicate_rows += 1
             seen_on_page.add(partner_id)
-            partner = known.get(partner_id)
+            partner = partner_for(partner_id, row["drug_name"])
             if partner is None:
-                unknown_partners.add(partner_id)
+                not_complete.add(drug_id)
                 continue
             if partner.id == me.id:
                 continue
@@ -256,7 +287,10 @@ def import_ddinter_pages(db: Session, folder: Path) -> PagesReport:
                 }
             )
         report.drugs += 1
-    report.unknown_partners = len(unknown_partners)
+    report.partners_added = sorted(f"{d} {row.name}" for d, row in added.items())
+    report.pages_not_complete = sorted(f"{d} {known[d].name}" for d in not_complete)
+    db.flush()
+    _sync_generic_products(db, added, report.version, deactivate_others=False)
 
     # Subjects: reuse a subject of the same type and name; add the new ones.
     existing_subjects = {
@@ -317,7 +351,7 @@ def import_ddinter_pages(db: Session, folder: Path) -> PagesReport:
     report.foods = len({k for k in subjects if k[0] == SubjectType.FOOD})
     report.diseases = len({k for k in subjects if k[0] == SubjectType.CONDITION})
 
-    imported = {known[d].id for d in manifest["drugs"]}
+    imported = {known[d].id for d in manifest["drugs"] if d not in not_complete}
     for row in db.scalars(select(Ingredient).where(Ingredient.ddinter_pages_version.is_not(None))):
         row.ddinter_pages_version = None
     for ingredient in known.values():

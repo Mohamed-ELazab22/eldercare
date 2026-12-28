@@ -56,6 +56,7 @@ DDINTER_FILES = {
 }
 DDINTER = "ddinter"  # the source name on every row (data/source_mappings/ddinter.json)
 FILES_CHANNEL = "files"
+PAGES_CHANNEL = "pages"
 # A file "holds the full partner list" of a drug when at least this share of all the
 # drug's DDInter partners appear with it in that file (point C).
 FULL_LIST_SHARE = 0.95
@@ -193,10 +194,14 @@ def import_ddinter(db: Session, folder: Path, retrieved: date | None = None) -> 
 
     # Ingredients: match by DDInter id, then by name. Clear every ddinter_id first so ids
     # can move between rows without breaking the UNIQUE rule in the middle.
+    # Ingredients added from DDInter 2.0 drug pages (channel "pages") keep their ids: they
+    # are in no file, and removing them would leave the pages' partner lists incomplete.
     existing = {row.name_key: row for row in db.scalars(select(Ingredient))}
     by_ddinter_id = {row.ddinter_id: row for row in existing.values() if row.ddinter_id}
     for row in existing.values():
-        row.ddinter_id, row.full_list_groups = None, []
+        if row.ddinter_channel != PAGES_CHANNEL:
+            row.ddinter_id = None
+        row.full_list_groups = []
     db.flush()
     current: dict[str, Ingredient] = {}
     for drug_id, drug in data.names.items():
@@ -205,17 +210,28 @@ def import_ddinter(db: Session, folder: Path, retrieved: date | None = None) -> 
             row = Ingredient(name=drug, name_key=name_key(drug))
             db.add(row)
         row.name, row.name_key = drug, name_key(drug)
-        row.ddinter_id = drug_id
+        if row.ddinter_id != drug_id:
+            # Free the id first if a page-only ingredient holds it under another name.
+            holder = by_ddinter_id.get(drug_id)
+            if holder is not None and holder is not row:
+                holder.ddinter_id = None
+                db.flush()
+        row.ddinter_id, row.ddinter_channel = drug_id, FILES_CHANNEL
         row.full_list_groups = data.full_list_groups.get(drug_id, [])
         current[drug_id] = row
     db.flush()
     in_source = {row.id for row in current.values()}
+    page_partners = {
+        row.ddinter_id
+        for row in existing.values()
+        if row.ddinter_channel == PAGES_CHANNEL and row.ddinter_id and row.id not in in_source
+    }
     report.ingredients_left_source = sorted(
-        row.name for row in existing.values() if row.id not in in_source
+        row.name for row in existing.values() if row.id not in in_source and row.ddinter_id is None
     )
     report.drugs = len(current)
 
-    _sync_generic_products(db, current, report.version)
+    _sync_generic_products(db, current, report.version, keep=page_partners)
 
     from_files = (
         (InteractionPair.source == DDINTER)
@@ -269,8 +285,16 @@ def import_ddinter(db: Session, folder: Path, retrieved: date | None = None) -> 
     return report
 
 
-def _sync_generic_products(db: Session, current: dict[str, Ingredient], version: str) -> None:
-    """One active generic catalog entry per DDInter ingredient; others become inactive."""
+def _sync_generic_products(
+    db: Session,
+    current: dict[str, Ingredient],
+    version: str,
+    keep: set[str] = frozenset(),
+    deactivate_others: bool = True,
+) -> None:
+    """One active generic catalog entry per DDInter ingredient in `current` (DDInter id ->
+    ingredient). With deactivate_others, every other generic entry becomes inactive,
+    except those of the DDInter ids in `keep` (ingredients added from drug pages)."""
     generics = {
         row.product_code: row
         for row in db.scalars(select(CatalogProduct).where(CatalogProduct.kind == "generic"))
@@ -300,7 +324,9 @@ def _sync_generic_products(db: Session, current: dict[str, Ingredient], version:
                 )
             )
             db.add(CatalogProductIngredient(product_id=product.id, ingredient_id=ingredient.id))
-    wanted = set(products)
+    if not deactivate_others:
+        return
+    wanted = set(products) | {f"DDI-{drug_id}"[:30] for drug_id in keep}
     for code, product in generics.items():
         if code not in wanted:
             product.is_active = False
