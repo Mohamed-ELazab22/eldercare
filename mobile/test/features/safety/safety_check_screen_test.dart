@@ -203,6 +203,51 @@ void main() {
     expect(find.byKey(const Key('proceed-reason')), findsNothing);
   });
 
+  testWidgets(
+    'confirmed ingredients: shown for the new medicine and for a compared one',
+    (tester) async {
+      await openPanel(
+        tester,
+        checkJson(
+          proposed: {
+            'kind': 'confirmed_ingredients',
+            'name': 'Brand Y',
+            'ingredients': ['Nebivolol'],
+            'ingredients_origin': 'doctor_selected',
+          },
+          compared: [
+            {
+              'kind': 'doctor_medication',
+              'id': 'm2',
+              'name': 'Brand X',
+              'dosage': '1 tablet',
+              'status': 'active',
+              'prescriber': 'Dr. Two',
+              'product_code': null,
+              'ingredients': ['Lisinopril'],
+              'ingredients_confirmed_by': 'Dr. Two',
+              'ingredients_confirmed_at': '2026-12-28T10:00:00+00:00',
+            },
+          ],
+          gaps: [notCoveredJson()],
+        ),
+      );
+
+      expect(
+        find.byKey(const Key('proposed-confirmed-ingredients')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('confirmed by you'), findsOneWidget);
+      expect(find.text('Incomplete check: review manually'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.textContaining('Ingredients confirmed by'),
+        find.byType(ListView).last,
+        const Offset(0, -200),
+      );
+      expect(find.textContaining('Ingredients confirmed by'), findsOneWidget);
+    },
+  );
+
   testWidgets('the reason field appears for a Major finding only', (
     tester,
   ) async {

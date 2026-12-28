@@ -22,6 +22,14 @@ List<Widget> safetyResult(BuildContext context, SafetyCheck check) {
       ),
       style: Theme.of(context).textTheme.titleLarge,
     ),
+    if (check.proposed.isConfirmedIngredients)
+      IconLine(
+        key: const Key('proposed-confirmed-ingredients'),
+        icon: Icons.fact_check_outlined,
+        text: l10n.confirmedIngredientsLabel(
+          ingredientList(check.proposed.ingredients),
+        ),
+      ),
     const SizedBox(height: 12),
     _StatusBanner(check: check),
     if (check.findings.isNotEmpty) ...[
@@ -150,9 +158,18 @@ class _MedicineLine extends StatelessWidget {
         : medicine.prescriber == null
         ? null
         : l10n.prescribedBy(isolatedPart(medicine.prescriber!));
+    final confirmedBy = medicine.ingredientsConfirmedBy;
+    final lines = [
+      text,
+      ?origin,
+      if (confirmedBy != null) ...[
+        l10n.activeIngredients(ingredientList(medicine.ingredients)),
+        l10n.ingredientsConfirmedBy(isolatedPart(confirmedBy)),
+      ],
+    ];
     return IconLine(
       icon: medicine.isReminder ? Icons.alarm : Icons.medication_outlined,
-      text: origin == null ? text : '$text\n$origin',
+      text: lines.join('\n'),
     );
   }
 }

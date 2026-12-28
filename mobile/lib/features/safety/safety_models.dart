@@ -75,8 +75,48 @@ class CatalogSuggestions {
       );
 }
 
-/// What the user confirmed: a catalog product, or a name as typed (free text,
-/// which has no known ingredients).
+/// One ingredient of the ingredient list (every ingredient DDInter knows),
+/// for a medicine that is not in the catalog (ADR-036).
+class IngredientItem {
+  const IngredientItem({required this.id, required this.name});
+
+  final String id;
+
+  /// DDInter's name (always English).
+  final String name;
+
+  factory IngredientItem.fromJson(Map<String, dynamic> json) =>
+      IngredientItem(id: json['id'] as String, name: json['name'] as String);
+
+  @override
+  bool operator ==(Object other) => other is IngredientItem && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// The AI's choice of active ingredients (ADR-036): ingredients from the list
+/// only. Nothing is checked until the doctor confirms or corrects it.
+class IngredientSuggestions {
+  const IngredientSuggestions({required this.available, required this.items});
+
+  /// False when the server has no AI provider.
+  final bool available;
+  final List<IngredientItem> items;
+
+  factory IngredientSuggestions.fromJson(Map<String, dynamic> json) =>
+      IngredientSuggestions(
+        available: json['available'] as bool,
+        items: [
+          for (final item in json['items'] as List)
+            IngredientItem.fromJson(item as Map<String, dynamic>),
+        ],
+      );
+}
+
+/// What the user confirmed: a catalog product, a name as typed (free text,
+/// which has no known ingredients), or a name as typed with the active
+/// ingredients the doctor confirmed from the ingredient list (ADR-036).
 sealed class MedicineChoice {
   const MedicineChoice();
 }
@@ -89,6 +129,24 @@ class CatalogChoice extends MedicineChoice {
 class FreeTextChoice extends MedicineChoice {
   const FreeTextChoice(this.name);
   final String name;
+}
+
+class ConfirmedIngredientsChoice extends MedicineChoice {
+  const ConfirmedIngredientsChoice({
+    required this.name,
+    required this.ingredients,
+    required this.fromAi,
+  });
+
+  final String name;
+  final List<IngredientItem> ingredients;
+
+  /// True when the doctor confirmed the AI suggestion as it was; false when
+  /// they chose the ingredients themselves.
+  final bool fromAi;
+
+  List<String> get ingredientIds => [for (final i in ingredients) i.id];
+  List<String> get ingredientNames => [for (final i in ingredients) i.name];
 }
 
 // --- the check (FR-039–FR-044) ------------------------------------------------
@@ -133,12 +191,22 @@ class CheckedMedicine {
     this.ingredients = const [],
     this.prescriber,
     this.isReminder = false,
+    this.ingredientsConfirmedBy,
+    this.isConfirmedIngredients = false,
   });
 
   final String name;
   final String? strength;
   final List<String> ingredients;
   final String? prescriber;
+
+  /// A medicine not in the catalog whose ingredients a doctor confirmed
+  /// (ADR-036): who confirmed them.
+  final String? ingredientsConfirmedBy;
+
+  /// The proposed medicine is not in the catalog and is checked with the
+  /// ingredients the doctor confirmed (ADR-036).
+  final bool isConfirmedIngredients;
 
   /// A personal reminder the patient shares: patient-reported, unverified.
   final bool isReminder;
@@ -150,6 +218,8 @@ class CheckedMedicine {
         ingredients: _strings(json['ingredients']),
         prescriber: json['prescriber'] as String?,
         isReminder: json['kind'] == 'personal_reminder',
+        ingredientsConfirmedBy: json['ingredients_confirmed_by'] as String?,
+        isConfirmedIngredients: json['kind'] == 'confirmed_ingredients',
       );
 }
 

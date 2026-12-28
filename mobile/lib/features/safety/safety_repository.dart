@@ -42,6 +42,26 @@ class SafetyRepository {
   Future<CatalogSuggestions> suggest(String query) =>
       _post('/catalog/suggest', {'query': query}, CatalogSuggestions.fromJson);
 
+  /// Up to 10 ingredients from the list, best first (doctors only, ADR-036).
+  Future<List<IngredientItem>> searchIngredients(String query) =>
+      callApi(() async {
+        final response = await _dio.get<Map<String, dynamic>>(
+          '/catalog/ingredients',
+          queryParameters: {'q': query},
+        );
+        return [
+          for (final item in response.data!['items'] as List)
+            IngredientItem.fromJson(item as Map<String, dynamic>),
+        ];
+      });
+
+  /// Doctors only. Only the typed name is sent, never patient data.
+  Future<IngredientSuggestions> suggestIngredients(String query) => _post(
+    '/catalog/ingredient-suggestions',
+    {'query': query},
+    IngredientSuggestions.fromJson,
+  );
+
   /// [linkMedicationId]: the check is for linking that free-text medication
   /// to the chosen product.
   Future<SafetyCheck> runCheck(
@@ -52,6 +72,13 @@ class SafetyRepository {
     ...switch (medicine) {
       CatalogChoice(:final item) => {'catalog_product_id': item.id},
       FreeTextChoice(:final name) => {'entered_name': name},
+      ConfirmedIngredientsChoice() => {
+        'entered_name': medicine.name,
+        'ingredient_ids': medicine.ingredientIds,
+        'ingredients_origin': medicine.fromAi
+            ? 'ai_suggestion'
+            : 'doctor_selected',
+      },
     },
     'medication_id': ?linkMedicationId,
   }, SafetyCheck.fromJson);
