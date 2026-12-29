@@ -76,6 +76,9 @@ class FakeBackend implements HttpClientAdapter {
   }
 
   final requests = <RequestOptions>[];
+
+  /// Requests no handler answered (each got a 404), as "GET /path".
+  final unscripted = <String>[];
   final _handlers = <String, FakeHandler>{};
 
   void on(String method, String path, FakeHandler handler) =>
@@ -95,6 +98,7 @@ class FakeBackend implements HttpClientAdapter {
     // Read the body as a real server would (upload progress, file closed).
     await requestStream?.drain<void>();
     final handler = _handlers['${options.method} ${options.path}'];
+    if (handler == null) unscripted.add('${options.method} ${options.path}');
     final response = handler == null
         ? FakeResponse.error(404, 'not_found')
         : await handler(options);

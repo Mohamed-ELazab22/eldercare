@@ -28,7 +28,7 @@ List<Map<String, dynamic>> _weeks() => [
   _week('2026-12-17', '2026-12-23', 1, 0, 4),
 ];
 
-Map<String, dynamic> _progress({
+Map<String, dynamic> progressJson({
   bool medications = true,
   bool rehabilitation = true,
 }) => {
@@ -113,7 +113,7 @@ void main() {
       ..on(
         'GET',
         '/patients/p1/progress',
-        (_) => FakeResponse(200, _progress()),
+        (_) => FakeResponse(200, progressJson()),
       );
     await _open(tester, backend);
 
@@ -155,7 +155,7 @@ void main() {
       ..on(
         'GET',
         '/patients/p1/progress',
-        (_) => FakeResponse(200, _progress(medications: false)),
+        (_) => FakeResponse(200, progressJson(medications: false)),
       );
     await _open(tester, backend);
     // Adherence and, since M11, the food diary (same `medications` scope).
@@ -173,7 +173,7 @@ void main() {
       ..on(
         'GET',
         '/referrals/ref1/progress',
-        (_) => FakeResponse(200, _progress(medications: false)),
+        (_) => FakeResponse(200, progressJson(medications: false)),
       );
     await _open(
       tester,
@@ -191,7 +191,7 @@ void main() {
   });
 
   testWidgets('nothing answered and no pain yet', (tester) async {
-    final empty = _progress()
+    final empty = progressJson()
       ..['adherence'] = [
         for (final w in _weeks())
           {...w, 'taken': 0, 'skipped': 0, 'taken_percent': null},
@@ -212,7 +212,7 @@ void main() {
     final backend = _backend()
       ..on('GET', '/patients/p1/progress', (_) {
         if (fail) return FakeResponse.error(403, 'forbidden');
-        return FakeResponse(200, _progress());
+        return FakeResponse(200, progressJson());
       });
     await _open(tester, backend);
     expect(find.text('Try again'), findsOneWidget);
@@ -227,7 +227,7 @@ void main() {
       ..on(
         'GET',
         '/patients/p1/progress',
-        (_) => FakeResponse(200, _progress()),
+        (_) => FakeResponse(200, progressJson()),
       );
     await _open(tester, backend, textScale: 1.5);
     await setLanguage(tester, 'ar');
@@ -257,7 +257,7 @@ void main() {
       ..on(
         'GET',
         '/patients/p1/progress',
-        (_) => FakeResponse(200, _progress(medications: false)),
+        (_) => FakeResponse(200, progressJson(medications: false)),
       );
     await pumpApp(
       tester,
@@ -288,7 +288,7 @@ void main() {
       ..on(
         'GET',
         '/referrals/ref1/progress',
-        (_) => FakeResponse(200, _progress(medications: false)),
+        (_) => FakeResponse(200, progressJson(medications: false)),
       );
     await pumpApp(
       tester,
