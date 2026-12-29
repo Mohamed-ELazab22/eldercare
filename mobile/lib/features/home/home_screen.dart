@@ -9,6 +9,7 @@ import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
 import '../dashboard/dashboard_sections.dart';
+import '../food/food_checkin_screens.dart';
 import '../medications/reminder_setup.dart';
 import '../medications/today_section.dart';
 import '../notifications/notifications_screen.dart';
@@ -92,6 +93,8 @@ class HomeScreen extends ConsumerWidget {
             if (role == UserRole.patient) ...[
               const ReminderNotices(),
               const TodaySection(),
+              // M11: once a day, "What did you eat today?" (ADR-037).
+              const FoodCheckinCard(),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
