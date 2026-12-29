@@ -10,6 +10,7 @@ import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/medications/notification_focus.dart';
 import 'features/medications/reminder_sync.dart';
+import 'features/rehab/rehab_models.dart' show isExerciseKey;
 import 'l10n/app_localizations.dart';
 
 /// One digit system in Arabic: Western digits (0-9), as in English.
@@ -30,10 +31,16 @@ class ElderCareApp extends ConsumerWidget {
     // Keeps the phone's medication reminders in step with the server (M4).
     ref.watch(reminderSyncProvider);
     // A tapped medication notification always leads to Home, where the
-    // dose it was for is shown at the top.
+    // dose it was for is shown at the top. A tapped exercise notification
+    // (M12) opens My rehabilitation, which starts on today's exercises.
     ref.listen(focusedDoseProvider, (_, key) {
-      if (key != null) {
-        ref.read(routerProvider).go(homePath(UserRole.patient));
+      if (key == null) return;
+      final router = ref.read(routerProvider);
+      if (isExerciseKey(key)) {
+        ref.read(focusedDoseProvider.notifier).clear();
+        router.go('${homePath(UserRole.patient)}/rehabilitation');
+      } else {
+        router.go(homePath(UserRole.patient));
       }
     });
     return MaterialApp.router(

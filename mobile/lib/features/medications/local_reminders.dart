@@ -8,9 +8,12 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/time/time_zones.dart';
 
-/// The text of every reminder notification. It never names a medication,
-/// on the lock screen or after unlocking (M4 decision 3, plan point B).
+/// The text of every reminder notification. It never names a medication or
+/// an exercise, on the lock screen or after unlocking (M4 decision 3, plan
+/// point B; M12). [channelId] is the Android channel: medication and exercise
+/// reminders have one each, so the patient can turn either off on its own.
 typedef ReminderText = ({
+  String channelId,
   String title,
   String body,
   String channelName,
@@ -71,8 +74,6 @@ class PluginLocalReminders implements LocalReminders {
   Future<void>? _ready;
   var _launchAsked = false;
 
-  static const _channelId = 'medication_reminders';
-
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
@@ -125,7 +126,7 @@ class PluginLocalReminders implements LocalReminders {
       body: text.body,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          _channelId,
+          text.channelId,
           text.channelName,
           channelDescription: text.channelDescription,
           importance: Importance.high,
@@ -188,6 +189,12 @@ class PluginLocalReminders implements LocalReminders {
     return await _android?.requestExactAlarmsPermission() ?? false;
   }
 }
+
+/// The Android channel of dose reminders (M4).
+const medicationChannelId = 'medication_reminders';
+
+/// The Android channel of exercise reminders (M12).
+const exerciseChannelId = 'exercise_reminders';
 
 final localRemindersProvider = Provider<LocalReminders>(
   (ref) => PluginLocalReminders(),

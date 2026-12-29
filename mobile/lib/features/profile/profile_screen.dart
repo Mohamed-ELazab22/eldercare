@@ -51,6 +51,13 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
+              key: const Key('open-assistant-settings'),
+              onPressed: () => context.push('/profile/assistant'),
+              icon: const Icon(Icons.record_voice_over_outlined),
+              label: Text(l10n.openAssistantSettings),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
               key: const Key('open-about'),
               onPressed: () => context.push('/profile/about'),
               icon: const Icon(Icons.info_outline),

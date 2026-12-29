@@ -353,6 +353,9 @@
   "notificationBody": "اضغط لفتح ElderCare.",
   "notificationChannelName": "تذكيرات الأدوية",
   "notificationChannelDescription": "تذكيرات في مواعيد الأدوية، لا تظهر فيها أسماء الأدوية أبدًا.",
+  "exerciseNotificationTitle": "ميعاد تمارينك",
+  "exerciseNotificationChannelName": "تذكيرات التمارين",
+  "exerciseNotificationChannelDescription": "تذكيرات في مواعيد التمارين، لا تظهر فيها أسماء التمارين أبدًا.",
   "remindLater": "ذكّرني لاحقًا",
   "remindLaterSet": "سنذكّرك مرة أخرى الساعة {time}.",
   "notificationPermissionText": "يحتاج ElderCare إلى إذن عرض الإشعارات ليذكّرك في مواعيد الأدوية.",
@@ -741,5 +744,14 @@
   "eventReferralCancelled": "إلغاء الإحالة",
   "eventReferralRejected": "رفض الإحالة",
   "eventReportAdded": "تقرير جديد: {type}",
-  "eventBy": "بواسطة {name}"
+  "eventBy": "بواسطة {name}",
+  "assistantSettingsTitle": "المساعد وطريقة العرض",
+  "openAssistantSettings": "المساعد وطريقة العرض",
+  "elderlyModeTitle": "وضع كبار السن",
+  "elderlyModeHint": "خط أكبر وألوان أوضح وأزرار أكبر. تعرض الصفحة الرئيسية للمريض أهم الأشياء فقط.",
+  "assistantVoiceTitle": "صوت المساعد",
+  "assistantVoiceHint": "يقول المساعد تذكيرات قصيرة والتطبيق مفتوح. لا يتكلم أبدًا من إشعار.",
+  "sayNamesTitle": "نطق الأسماء",
+  "sayNamesHint": "يذكر المساعد أسماء أدويتك وتمارينك. قد يسمعها من حولك.",
+  "assistantSettingsOnPhone": "هذه الإعدادات محفوظة على هذا الهاتف فقط."
 }

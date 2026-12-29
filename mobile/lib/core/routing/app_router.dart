@@ -17,6 +17,7 @@ import '../../features/instructions/instructions_screens.dart';
 import '../../features/medications/adherence_view.dart';
 import '../../features/medications/my_medications_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
+import '../../features/assistant/assistant_settings_screen.dart';
 import '../../features/profile/account_screens.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -165,6 +166,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
           GoRoute(path: 'about', builder: (_, _) => const AboutScreen()),
+          // M12: assistant voice and elderly mode (every role).
+          GoRoute(
+            path: 'assistant',
+            builder: (_, _) => const AssistantSettingsScreen(),
+          ),
           GoRoute(
             path: 'password',
             builder: (_, _) => const ChangePasswordScreen(),

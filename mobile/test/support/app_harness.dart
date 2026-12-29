@@ -1,6 +1,7 @@
 import 'package:eldercare/app.dart';
 import 'package:eldercare/core/l10n/locale_provider.dart';
 import 'package:eldercare/core/routing/app_router.dart';
+import 'package:eldercare/features/assistant/assistant_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ Future<void> pumpApp(
   FakeDocumentFiles? documentFiles,
   FakeLocalReminders? reminders,
   MemoryLanguageStore? languageStore,
+  MemoryAssistantSettingsStore? assistantStore,
   String phoneZone = 'Africa/Cairo',
   List<Override> overrides = const [],
   double textScale = 1.0,
@@ -36,11 +38,18 @@ Future<void> pumpApp(
           documentFiles: documentFiles,
           reminders: reminders,
           languageStore: languageStore,
+          assistantStore: assistantStore,
           phoneZone: phoneZone,
         ),
         // As main() does: the app starts in the language saved on the phone.
         if (languageStore?.code case final code?)
           savedLocaleProvider.overrideWithValue(Locale(code)),
+        // As main() does: the assistant settings saved on the phone apply
+        // from the first frame.
+        if (assistantStore != null)
+          savedAssistantSettingsProvider.overrideWithValue(
+            assistantStore.settings,
+          ),
         ...overrides,
       ],
       child: const ElderCareApp(),

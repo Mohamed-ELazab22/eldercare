@@ -587,6 +587,9 @@
   "notificationBody": "Tap to open ElderCare.",
   "notificationChannelName": "Medication reminders",
   "notificationChannelDescription": "Reminders at medication times. They never show medication names.",
+  "exerciseNotificationTitle": "Time for your exercises",
+  "exerciseNotificationChannelName": "Exercise reminders",
+  "exerciseNotificationChannelDescription": "Reminders at exercise times. They never show exercise names.",
   "remindLater": "Remind me later",
   "remindLaterSet": "We will remind you again at {time}.",
   "@remindLaterSet": {
@@ -1483,5 +1486,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "assistantSettingsTitle": "Assistant and display",
+  "openAssistantSettings": "Assistant and display",
+  "elderlyModeTitle": "Elderly mode",
+  "elderlyModeHint": "Larger text, stronger colours and bigger buttons. The patient Home shows only the most important things.",
+  "assistantVoiceTitle": "Assistant voice",
+  "assistantVoiceHint": "The assistant speaks short reminders while the app is open. It never speaks from a notification.",
+  "sayNamesTitle": "Say names aloud",
+  "sayNamesHint": "The assistant says the names of your medicines and exercises. People near you may hear them.",
+  "assistantSettingsOnPhone": "These settings are kept on this phone only."
 }

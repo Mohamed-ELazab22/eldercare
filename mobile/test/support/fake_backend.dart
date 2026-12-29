@@ -8,6 +8,7 @@ import 'package:eldercare/core/api/api_client.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
 import 'package:eldercare/core/l10n/language_store.dart';
+import 'package:eldercare/features/assistant/assistant_settings.dart';
 import 'package:eldercare/features/medications/local_reminders.dart';
 import 'package:eldercare/features/medications/reminder_setup.dart';
 import 'package:eldercare/features/records/document_files.dart';
@@ -36,8 +37,9 @@ typedef FakeHandler = FutureOr<FakeResponse> Function(RequestOptions request);
 /// A scripted backend: `backend.on('POST', '/auth/login', (r) => ...)`.
 /// Records every request, so tests can check what the app sent.
 class FakeBackend implements HttpClientAdapter {
-  /// Every Home screen polls the notification count, and professional homes
-  /// load their dashboard (M8): quiet defaults, so tests about other screens
+  /// Every Home screen polls the notification count, professional homes
+  /// load their dashboard (M8), and the reminder refresh loads exercise times
+  /// (M12): quiet defaults, so tests about other screens
   /// need not script them. Tests replace them with `on(...)`.
   FakeBackend() {
     on('GET', '/notifications/unread-count', (_) {
@@ -45,6 +47,15 @@ class FakeBackend implements HttpClientAdapter {
     });
     on('GET', '/notifications', (_) {
       return const FakeResponse(200, {'items': [], 'unread_count': 0});
+    });
+    // The patient's exercise times, fetched with every reminder refresh
+    // (M12): none unless a test scripts some.
+    on('GET', '/me/exercise-occurrences', (_) {
+      return const FakeResponse(200, {
+        'items': [],
+        'timezone': 'Africa/Cairo',
+        'server_time': '2026-12-18T09:00:00Z',
+      });
     });
     on('GET', '/dashboard/doctor', (_) {
       return const FakeResponse(200, {
@@ -134,6 +145,22 @@ class MemoryLanguageStore implements LanguageStore {
 
   @override
   Future<void> save(String languageCode) async => code = languageCode;
+}
+
+/// The assistant settings kept in memory instead of the phone's storage.
+class MemoryAssistantSettingsStore implements AssistantSettingsStore {
+  MemoryAssistantSettingsStore([this.settings = const AssistantSettings()]);
+  AssistantSettings settings;
+  var saves = 0;
+
+  @override
+  Future<AssistantSettings> read() async => settings;
+
+  @override
+  Future<void> save(AssistantSettings settings) async {
+    saves++;
+    this.settings = settings;
+  }
 }
 
 /// Document files for widget tests. Only synchronous file calls are used:
@@ -298,8 +325,12 @@ List<Override> fakeServer(
   DocumentFiles? documentFiles,
   LocalReminders? reminders,
   LanguageStore? languageStore,
+  AssistantSettingsStore? assistantStore,
   String phoneZone = 'Africa/Cairo',
 }) => [
+  assistantSettingsStoreProvider.overrideWithValue(
+    assistantStore ?? MemoryAssistantSettingsStore(),
+  ),
   httpAdapterProvider.overrideWithValue(backend),
   tokenStorageProvider.overrideWithValue(storage),
   languageStoreProvider.overrideWithValue(

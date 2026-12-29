@@ -1,5 +1,6 @@
 import 'package:eldercare/features/medications/medications_models.dart';
 import 'package:eldercare/features/medications/reminder_planner.dart';
+import 'package:eldercare/features/rehab/rehab_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/medications_fixtures.dart';
@@ -19,6 +20,15 @@ Occurrence occ(
     sourceState: sourceState,
   ),
 );
+
+UpcomingExercise ex(DateTime at, {String id = 'e1', String status = 'due'}) =>
+    UpcomingExercise(
+      exerciseId: id,
+      referralId: 'ref1',
+      scheduledAt: at,
+      name: 'Sit to stand',
+      status: status,
+    );
 
 void main() {
   final now = DateTime.utc(2026, 12, 18, 9);
@@ -94,5 +104,90 @@ void main() {
       2084644424,
     );
     expect(reminderId(''), 0x811c9dc5 & 0x7ffffffe);
+  });
+
+  group('exercise reminders (M12)', () {
+    test('share the window with doses, in time order, marked as exercise', () {
+      final dose = occ(now.add(const Duration(hours: 2)));
+      final exercise = ex(now.add(const Duration(hours: 1)));
+
+      final plan = planReminders([dose], now, exercises: [exercise]);
+
+      expect(plan, [
+        PlannedReminder(
+          reminderId(exercise.key),
+          exercise.scheduledAt,
+          exercise: true,
+        ),
+        PlannedReminder(reminderId(dose.key), dose.scheduledAt),
+      ]);
+      expect(
+        plan.first.key,
+        'exercise:e1:${exercise.scheduledAt.toIso8601String()}',
+      );
+      expect(plan.last.key, dose.key);
+    });
+
+    test('only due exercise times inside the window', () {
+      final plan = planReminders(
+        [],
+        now,
+        exercises: [
+          ex(now.subtract(const Duration(minutes: 1))),
+          ex(now.add(const Duration(hours: 73))),
+          ex(now.add(const Duration(hours: 1)), status: 'completed'),
+          ex(now.add(const Duration(hours: 2)), status: 'skipped'),
+        ],
+      );
+
+      expect(plan, isEmpty);
+    });
+
+    test('doses always win the limit: the latest exercises are dropped', () {
+      // 45 doses late in the window, 10 exercises earlier than all of them.
+      final doses = [
+        for (var i = 0; i < 45; i++)
+          occ(now.add(Duration(hours: 20, minutes: i * 30))),
+      ];
+      final exercises = [
+        for (var i = 1; i <= 10; i++)
+          ex(now.add(Duration(minutes: i * 30)), id: 'e$i'),
+      ];
+
+      final plan = planReminders(doses, now, exercises: exercises);
+
+      expect(plan, hasLength(maxReminders));
+      // Every dose is kept.
+      expect(plan.where((p) => !p.exercise), hasLength(45));
+      // The five earliest exercises fill the slots left.
+      expect(plan.where((p) => p.exercise).map((p) => p.key), [
+        for (final e in exercises.take(5)) e.key,
+      ]);
+    });
+
+    test('with 50 doses, no exercise is planned', () {
+      final doses = [
+        for (var i = 1; i <= 50; i++) occ(now.add(Duration(minutes: i * 60))),
+      ];
+      final plan = planReminders(
+        doses,
+        now,
+        exercises: [ex(now.add(const Duration(minutes: 5)))],
+      );
+
+      expect(plan, hasLength(maxReminders));
+      expect(plan.any((p) => p.exercise), isFalse);
+    });
+
+    test('exercise and dose keys never share an id', () {
+      final at = now.add(const Duration(hours: 1));
+      final exercise = ex(at, id: 'm1');
+      final dose = occ(at);
+
+      expect(exercise.key, isNot(dose.key));
+      expect(reminderId(exercise.key), isNot(reminderId(dose.key)));
+      expect(isExerciseKey(exercise.key), isTrue);
+      expect(isExerciseKey(dose.key), isFalse);
+    });
   });
 }
