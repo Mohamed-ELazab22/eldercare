@@ -156,6 +156,23 @@ class RehabRepository {
     query: {'days': days},
   );
 
+  /// The patient's exercise times from [from] to [to], across every
+  /// accepted referral with an active plan (for exercise reminders).
+  Future<List<UpcomingExercise>> myExerciseOccurrences(
+    DateTime from,
+    DateTime to,
+  ) => _get(
+    '/me/exercise-occurrences',
+    (json) => [
+      for (final i in json['items'] as List)
+        UpcomingExercise.fromJson(i as Map<String, dynamic>),
+    ],
+    query: {
+      'from': from.toUtc().toIso8601String(),
+      'to': to.toUtc().toIso8601String(),
+    },
+  );
+
   /// Done (with optional pain and difficulty) or Not done. A new operation id
   /// per tap; the backend answers a repeat of the same id with the saved one.
   Future<void> answer(

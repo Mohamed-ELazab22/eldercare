@@ -1,8 +1,10 @@
 import 'package:eldercare/app.dart';
 import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/routing/app_router.dart';
 import 'package:eldercare/core/time/clock.dart';
 import 'package:eldercare/features/auth/auth_controller.dart';
 import 'package:eldercare/features/medications/answer_controller.dart';
+import 'package:eldercare/features/medications/local_reminders.dart';
 import 'package:eldercare/features/medications/reminder_planner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +37,17 @@ class SyncBackend {
         '/me/occurrences',
         (_) => FakeResponse(200, occurrenceListJson(occurrences)),
       )
+      ..on(
+        'GET',
+        '/me/exercise-occurrences',
+        (_) => exercisesFail
+            ? FakeResponse.error(503, 'unavailable')
+            : FakeResponse(200, {
+                'items': exercises,
+                'timezone': 'Africa/Cairo',
+                'server_time': _now.toIso8601String(),
+              }),
+      )
       ..on('POST', '/auth/logout', (_) => const FakeResponse(204))
       ..on(
         'POST',
@@ -51,6 +64,8 @@ class SyncBackend {
 
   final backend = FakeBackend();
   final reminders = FakeLocalReminders();
+  final exercises = <Map<String, dynamic>>[];
+  var exercisesFail = false;
   final occurrences = [
     occurrenceJson(at: _past),
     occurrenceJson(at: _evening),
@@ -78,6 +93,25 @@ Future<void> start(
     overrides: [clockProvider.overrideWithValue(() => _now)],
   );
   if (language != 'en') await setLanguage(tester, language);
+}
+
+Map<String, dynamic> exerciseJson(DateTime at, {String status = 'due'}) => {
+  'exercise_id': 'e1',
+  'referral_id': 'ref1',
+  'scheduled_at': at.toIso8601String(),
+  'name': 'Sit to stand',
+  'status': status,
+  'opens_at': at.subtract(const Duration(hours: 1)).toIso8601String(),
+  'closes_at': at.add(const Duration(hours: 2)).toIso8601String(),
+};
+
+final _exerciseAt = DateTime.utc(2026, 12, 18, 14); // 16:00 Cairo
+final _exerciseKey = 'exercise:e1:${_exerciseAt.toIso8601String()}';
+
+Future<void> resume(WidgetTester tester) async {
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pumpAndSettle();
 }
 
 ProviderContainer containerOf(WidgetTester tester) =>
@@ -231,5 +265,117 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sync.reminders.scheduled, isNot(contains(remindLaterId(key))));
+  });
+
+  group('exercise reminders (M12)', () {
+    testWidgets('planned with the doses, with their own generic text and '
+        'channel', (tester) async {
+      final sync = SyncBackend();
+      sync.exercises.add(exerciseJson(_exerciseAt));
+      await start(tester, sync);
+
+      final id = reminderId(_exerciseKey);
+      expect(sync.reminders.scheduled[id], _exerciseAt);
+      expect(sync.reminders.payloads[id], _exerciseKey);
+      final text = sync.reminders.texts[id]!;
+      expect(text.channelId, exerciseChannelId);
+      expect(text.title, 'Time for your exercises');
+      expect(text.body, 'Tap to open ElderCare.');
+      expect(text.channelName, 'Exercise reminders');
+      expect('${text.title} ${text.body}', isNot(contains('Sit to stand')));
+      // Doses keep their own channel and text.
+      final dose = sync.reminders.texts[reminderId(keyOf('m1', _evening))]!;
+      expect(dose.channelId, medicationChannelId);
+      expect(dose.title, 'Time for your medication');
+      // The same window as the doses.
+      final call = sync.backend.calls('/me/exercise-occurrences').last;
+      expect(call.queryParameters['from'], _now.toIso8601String());
+      expect(
+        call.queryParameters['to'],
+        _now.add(reminderWindow).toIso8601String(),
+      );
+    });
+
+    testWidgets('Arabic: «ميعاد تمارينك»', (tester) async {
+      final sync = SyncBackend();
+      sync.exercises.add(exerciseJson(_exerciseAt));
+      await start(tester, sync, language: 'ar');
+      await resume(tester);
+
+      final text = sync.reminders.texts[reminderId(_exerciseKey)]!;
+      expect(text.title, 'ميعاد تمارينك');
+      expect(text.channelName, 'تذكيرات التمارين');
+    });
+
+    testWidgets('an exercise done early loses its reminder; doses stay', (
+      tester,
+    ) async {
+      final sync = SyncBackend();
+      sync.exercises.add(exerciseJson(_exerciseAt));
+      await start(tester, sync);
+      expect(sync.reminders.scheduled, contains(reminderId(_exerciseKey)));
+
+      sync.exercises
+        ..clear()
+        ..add(exerciseJson(_exerciseAt, status: 'completed'));
+      await resume(tester);
+
+      expect(
+        sync.reminders.scheduled,
+        isNot(contains(reminderId(_exerciseKey))),
+      );
+      expect(sync.reminders.scheduled, hasLength(2)); // the two doses
+    });
+
+    testWidgets('exercise times cannot be loaded: every reminder is kept', (
+      tester,
+    ) async {
+      final sync = SyncBackend();
+      sync.exercises.add(exerciseJson(_exerciseAt));
+      await start(tester, sync);
+      final before = Map.of(sync.reminders.scheduled);
+      expect(before, hasLength(3));
+
+      sync.exercisesFail = true;
+      sync.occurrences.clear(); // would cancel the doses if it were used
+      await resume(tester);
+
+      expect(sync.reminders.scheduled, before);
+    });
+
+    testWidgets('a doctor never loads exercise times', (tester) async {
+      final sync = SyncBackend();
+      sync.backend.on(
+        'GET',
+        '/profiles/me',
+        (_) => FakeResponse.error(404, 'x'),
+      );
+      await start(tester, sync, role: UserRole.doctor);
+
+      expect(sync.backend.calls('/me/exercise-occurrences'), isEmpty);
+    });
+
+    testWidgets('tapping an exercise reminder opens My rehabilitation', (
+      tester,
+    ) async {
+      final sync = SyncBackend();
+      sync.backend.on(
+        'GET',
+        '/referrals',
+        (_) => const FakeResponse(200, {'items': []}),
+      );
+      await start(tester, sync);
+
+      sync.reminders.tapNotification(_exerciseKey);
+      await tester.pumpAndSettle();
+
+      final router = containerOf(tester).read(routerProvider);
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/patient/rehabilitation',
+      );
+      // No "Medication due now" card is left behind for it.
+      expect(find.byKey(const Key('asked-now')), findsNothing);
+    });
   });
 }

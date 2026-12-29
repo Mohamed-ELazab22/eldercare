@@ -275,6 +275,46 @@ class OccurrencePage {
   );
 }
 
+/// One coming exercise time of the patient, across all accepted referrals
+/// (`GET /me/exercise-occurrences`, M12). Used only to plan exercise
+/// reminders; the name never goes into a notification.
+class UpcomingExercise {
+  const UpcomingExercise({
+    required this.exerciseId,
+    required this.referralId,
+    required this.scheduledAt,
+    required this.name,
+    required this.status,
+  });
+
+  final String exerciseId;
+  final String referralId;
+  final DateTime scheduledAt;
+  final String name;
+
+  /// completed, skipped, due or not_recorded.
+  final String status;
+
+  /// The same key on every phone and every reload (notification ids). The
+  /// `exercise:` prefix keeps it apart from every dose key.
+  String get key =>
+      'exercise:$exerciseId:${scheduledAt.toUtc().toIso8601String()}';
+
+  factory UpcomingExercise.fromJson(Map<String, dynamic> json) =>
+      UpcomingExercise(
+        exerciseId: json['exercise_id'] as String,
+        referralId: json['referral_id'] as String,
+        scheduledAt: DateTime.parse(json['scheduled_at'] as String),
+        name: json['name'] as String,
+        status: json['status'] as String,
+      );
+}
+
+/// The prefix of an exercise's occurrence key (see [UpcomingExercise.key]).
+const exerciseKeyPrefix = 'exercise:';
+
+bool isExerciseKey(String? key) => key?.startsWith(exerciseKeyPrefix) ?? false;
+
 class ReportComment {
   const ReportComment({required this.doctorName, required this.body});
   final String doctorName;

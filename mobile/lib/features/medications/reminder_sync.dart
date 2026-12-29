@@ -9,6 +9,7 @@ import '../../core/l10n/locale_provider.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../rehab/rehab_repository.dart';
 import 'local_reminders.dart';
 import 'medications_models.dart';
 import 'medications_repository.dart';
@@ -30,7 +31,7 @@ class ReminderSyncState {
   /// Whether the phone lets ElderCare show notifications (Android 13+ asks).
   final bool? notificationsAllowed;
 
-  /// How many dose reminders the phone holds now. Permissions are asked
+  /// How many dose and exercise reminders the phone holds now. Permissions are asked
   /// only once there is at least one (plan step 6).
   final int reminderCount;
   final DateTime? lastSync;
@@ -73,18 +74,36 @@ class ReminderSync extends Notifier<ReminderSyncState> {
     return auth is SignedIn && auth.user.role == UserRole.patient;
   }
 
-  /// The generic notification text in the app's language (or the phone's,
-  /// if none was chosen).
-  ReminderText _text() {
+  /// The app's texts in its language (or the phone's, if none was chosen).
+  AppLocalizations _l10n() {
     final chosen = ref.read(localeProvider);
     final phone = PlatformDispatcher.instance.locale.languageCode;
     final code = chosen?.languageCode ?? (phone == 'ar' ? 'ar' : 'en');
-    final l10n = lookupAppLocalizations(Locale(code));
+    return lookupAppLocalizations(Locale(code));
+  }
+
+  /// The generic text of a dose reminder.
+  ReminderText _text() {
+    final l10n = _l10n();
     return (
+      channelId: medicationChannelId,
       title: l10n.notificationTitle,
       body: l10n.notificationBody,
       channelName: l10n.notificationChannelName,
       channelDescription: l10n.notificationChannelDescription,
+    );
+  }
+
+  /// The generic text of an exercise reminder: no exercise or condition is
+  /// named (M12).
+  ReminderText _exerciseText() {
+    final l10n = _l10n();
+    return (
+      channelId: exerciseChannelId,
+      title: l10n.exerciseNotificationTitle,
+      body: l10n.notificationBody,
+      channelName: l10n.exerciseNotificationChannelName,
+      channelDescription: l10n.exerciseNotificationChannelDescription,
     );
   }
 
@@ -113,16 +132,21 @@ class ReminderSync extends Notifier<ReminderSyncState> {
 
   Future<void> _syncOnce() async {
     final now = ref.read(clockProvider)().toUtc();
-    final list = await ref
-        .read(medicationsRepositoryProvider)
-        .occurrences(now, now.add(reminderWindow));
+    final end = now.add(reminderWindow);
+    // Doses and exercises are planned in one pass (one window, one limit),
+    // so a refresh never cancels the other kind. If either list cannot be
+    // loaded, nothing changes (the error ends this run).
+    final (list, exercises) = await (
+      ref.read(medicationsRepositoryProvider).occurrences(now, end),
+      ref.read(rehabRepositoryProvider).myExerciseOccurrences(now, end),
+    ).wait;
     if (!ref.mounted || !_isPatient) return;
-    final planned = planReminders(list.items, now);
+    final planned = planReminders(list.items, now, exercises: exercises);
     final wanted = {for (final p in planned) p.id};
-    final keys = {for (final o in list.items) reminderId(o.key): o.key};
     final exact = await _local.canScheduleExact();
     final notifications = await _local.notificationsEnabled();
-    final text = _text();
+    final doseText = _text();
+    final exerciseText = _exerciseText();
 
     for (final id in await _local.pendingIds()) {
       // "Remind me later" notifications stay until they are shown.
@@ -133,13 +157,14 @@ class ReminderSync extends Notifier<ReminderSyncState> {
     for (final reminder in planned) {
       // Scheduling an id again replaces it, so a moved time is updated.
       // The occurrence key travels with the notification, so a tap can show
-      // which dose it was for (the text itself stays generic).
+      // which dose it was for, or open the exercises (the text itself stays
+      // generic).
       await _local.schedule(
         reminder.id,
         reminder.at,
-        text,
+        reminder.exercise ? exerciseText : doseText,
         exact: exact,
-        payload: keys[reminder.id],
+        payload: reminder.key,
       );
     }
     if (ref.mounted) {
