@@ -50,7 +50,11 @@ Future<void> openSettings(
     tester,
     backend: settingsBackend(role),
     storage: MemoryTokenStorage(session('a', 'r', role: role)),
-    assistantStore: store ?? MemoryAssistantSettingsStore(),
+    assistantStore:
+        store ??
+        MemoryAssistantSettingsStore(
+          const AssistantSettings(largerTextAsked: true),
+        ),
     textScale: textScale,
   );
   await pushRoute(tester, '/profile');
@@ -139,7 +143,9 @@ void main() {
   testWidgets('each change is shown at once and saved on the phone', (
     tester,
   ) async {
-    final store = MemoryAssistantSettingsStore();
+    final store = MemoryAssistantSettingsStore(
+      const AssistantSettings(largerTextAsked: true),
+    );
     await openSettings(tester, store: store);
 
     await tester.tap(find.byKey(const Key('say-names')));
@@ -158,6 +164,7 @@ void main() {
         elderlyMode: true,
         voiceOn: false,
         sayNames: true,
+        largerTextAsked: true,
       ),
     );
     expect(store.saves, 3);
@@ -167,7 +174,11 @@ void main() {
     await openSettings(
       tester,
       store: MemoryAssistantSettingsStore(
-        const AssistantSettings(sayNames: true, voiceOn: false),
+        const AssistantSettings(
+          sayNames: true,
+          voiceOn: false,
+          largerTextAsked: true,
+        ),
       ),
     );
 

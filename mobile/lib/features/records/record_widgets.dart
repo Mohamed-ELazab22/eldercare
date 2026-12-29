@@ -213,8 +213,8 @@ class AddRecordButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 56,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
       child: FloatingActionButton.extended(
         key: const Key('add-record'),
         onPressed: onPressed,

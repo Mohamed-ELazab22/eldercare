@@ -73,6 +73,9 @@ class AssistantSettings {
       other.largerTextAsked == largerTextAsked;
 
   @override
+  String toString() => toJson().toString();
+
+  @override
   int get hashCode =>
       Object.hash(elderlyMode, voiceOn, sayNames, largerTextAsked);
 }

@@ -321,6 +321,34 @@ class OccurrenceTile extends ConsumerWidget {
         ? AppColors.statusWarning
         : (highlight ? AppColors.forestGreen : null);
 
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 17;
+    final timeColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          formatInstantTime(context, occurrence.scheduledAt, zone),
+          style: textTheme.titleLarge,
+        ),
+        if (!list.isToday(occurrence))
+          Text(l10n.yesterday, style: textTheme.bodyMedium),
+      ],
+    );
+    final detailsColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MedicineName(
+          occurrence.medicationName,
+          arabicName: occurrence.medicationNameAr,
+          style: textTheme.titleMedium,
+        ),
+        if (occurrence.dosage != null) UserText(occurrence.dosage!),
+        // Where the dose comes from: an icon and words, so a
+        // reminder is never taken for a prescription (BR-006).
+        occurrence.isPrescribed
+            ? IconLine(icon: prescribedIcon, text: l10n.labelFromDoctor)
+            : IconLine(icon: reminderIcon, text: l10n.labelYourReminder),
+      ],
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: border != null
@@ -334,48 +362,21 @@ class OccurrenceTile extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatInstantTime(context, occurrence.scheduledAt, zone),
-                      style: textTheme.titleLarge,
-                    ),
-                    if (!list.isToday(occurrence))
-                      Text(l10n.yesterday, style: textTheme.bodyMedium),
-                  ],
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      MedicineName(
-                        occurrence.medicationName,
-                        arabicName: occurrence.medicationNameAr,
-                        style: textTheme.titleMedium,
-                      ),
-                      if (occurrence.dosage != null)
-                        UserText(occurrence.dosage!),
-                      // Where the dose comes from: an icon and words, so a
-                      // reminder is never taken for a prescription (BR-006).
-                      occurrence.isPrescribed
-                          ? IconLine(
-                              icon: prescribedIcon,
-                              text: l10n.labelFromDoctor,
-                            )
-                          : IconLine(
-                              icon: reminderIcon,
-                              text: l10n.labelYourReminder,
-                            ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            // At very large text (elderly mode, 2x) the time goes above the
+            // details: side by side they no longer fit.
+            if (stacked) ...[
+              timeColumn,
+              const SizedBox(height: 8),
+              detailsColumn,
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  timeColumn,
+                  const SizedBox(width: 16),
+                  Expanded(child: detailsColumn),
+                ],
+              ),
             if (overdue) ...[
               const SizedBox(height: 8),
               Row(
@@ -471,8 +472,8 @@ class OccurrenceTile extends ConsumerWidget {
           ),
           IconLine(icon: Icons.timer_outlined, text: l10n.pendingHint),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 56,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
             child: OutlinedButton.icon(
               key: Key('undo-${occurrence.key}'),
               onPressed: () => controller.undo(occurrence.key),
@@ -497,8 +498,8 @@ class OccurrenceTile extends ConsumerWidget {
         PendingStage.failed => [
           ErrorMessage(l10n.answerNotSaved(errorMessage(l10n, pending.error!))),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 56,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
             child: FilledButton.icon(
               key: Key('retry-${occurrence.key}'),
               onPressed: () => controller.retry(occurrence.key),
@@ -526,8 +527,8 @@ class OccurrenceTile extends ConsumerWidget {
       Row(
         children: [
           Expanded(
-            child: SizedBox(
-              height: 56,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
               child: FilledButton.icon(
                 key: Key('taken-${occurrence.key}'),
                 onPressed: () =>
@@ -542,8 +543,8 @@ class OccurrenceTile extends ConsumerWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: SizedBox(
-              height: 56,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
               child: OutlinedButton.icon(
                 key: Key('skipped-${occurrence.key}'),
                 onPressed: () =>

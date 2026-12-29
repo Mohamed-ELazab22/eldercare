@@ -1523,5 +1523,12 @@
   "testVoice": "Test the voice",
   "testVoiceSample": "Hello. I am the ElderCare assistant.",
   "voiceArabicInstalled": "Arabic voice: installed.",
-  "voiceArabicMissing": "Arabic voice: not installed. To add one: phone Settings → Text-to-speech."
+  "voiceArabicMissing": "Arabic voice: not installed. To add one: phone Settings → Text-to-speech.",
+  "latestInstruction": "Latest instruction",
+  "homeMore": "More",
+  "homeLess": "Show less",
+  "largerTextQuestion": "Would you like larger text?",
+  "largerTextExplain": "Elderly mode makes text and buttons bigger. You can change it any time in Profile, Assistant and display.",
+  "largerTextYes": "Yes, larger text",
+  "largerTextNotNow": "Not now"
 }

@@ -684,8 +684,8 @@ class _MedicineField extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 56,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
             child: OutlinedButton.icon(
               key: const Key('choose-medicine'),
               onPressed: onChoose,
