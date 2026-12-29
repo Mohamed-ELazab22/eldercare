@@ -328,6 +328,20 @@ RESOURCE_MATRIX += [
     ),
 ]
 
+# --- M11: food check-in (ADR-037) --------------------------------------------------------
+# /me routes are the caller's own data (another patient gets 200 with their own). The food
+# log is for the patient's doctors with the medications scope only: never the patient, so
+# no level ever reaches the patient's app.
+
+RESOURCE_MATRIX += [
+    _row("GET", "/api/v1/food/chips", None, 401, 200, 200, 200, 200, 200),
+    _row("GET", "/api/v1/me/food-checkin", None, *OWN_DATA),
+    _row("PUT", "/api/v1/me/food-checkin", {"none_of_these": True}, *OWN_DATA),
+    _row("GET", "/api/v1/me/food-settings", None, *OWN_DATA),
+    _row("PUT", "/api/v1/me/food-settings", {"alcohol": "prefer_not"}, *OWN_DATA),
+    _row("GET", f"{P}/food-log", None, 401, 403, 200, 403, 403, 403),
+]
+
 RESOURCE_CASES = [
     pytest.param(method, path, body, caller, expected[caller], id=f"{method} {path} as {caller}")
     for method, path, body, expected in RESOURCE_MATRIX

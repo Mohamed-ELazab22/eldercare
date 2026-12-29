@@ -317,13 +317,14 @@ def empty_demo(db_session):
     instructions (M7) and notifications (M8); they are removed first because they
     reference the users. Stored files are not touched (rows only, rolled back).
 
-    The M6, M7 and M8 tables are emptied with one TRUNCATE (as dev_reset does), because the
-    report tables refuse DELETE (append-only triggers). Inside the test transaction this
-    is rolled back too."""
+    The M6, M7, M8 and M11 (food) tables are emptied with one TRUNCATE (as dev_reset
+    does), because the report tables refuse DELETE (append-only triggers). Inside the
+    test transaction this is rolled back too."""
     db_session.execute(delete(ScheduleVersion).where(ScheduleVersion.source_type == "exercise"))
     db_session.execute(
         text(
-            "TRUNCATE notifications, ai_draft_runs, transcripts, voice_recordings, "
+            "TRUNCATE food_checkin_items, food_checkins, food_settings, "
+            "notifications, ai_draft_runs, transcripts, voice_recordings, "
             "instruction_versions, instructions, report_comments, "
             "progress_report_versions, progress_reports, exercise_adherence_logs, "
             "exercise_versions, exercises, rehab_plans, referral_document_shares, referrals"
