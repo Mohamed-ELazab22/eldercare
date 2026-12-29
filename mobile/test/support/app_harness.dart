@@ -19,6 +19,7 @@ Future<void> pumpApp(
   FakeLocalReminders? reminders,
   MemoryLanguageStore? languageStore,
   MemoryAssistantSettingsStore? assistantStore,
+  FakeSpeech? speech,
   String phoneZone = 'Africa/Cairo',
   List<Override> overrides = const [],
   double textScale = 1.0,
@@ -39,6 +40,7 @@ Future<void> pumpApp(
           reminders: reminders,
           languageStore: languageStore,
           assistantStore: assistantStore,
+          speech: speech,
           phoneZone: phoneZone,
         ),
         // As main() does: the app starts in the language saved on the phone.

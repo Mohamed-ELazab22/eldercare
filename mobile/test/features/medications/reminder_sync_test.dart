@@ -287,12 +287,17 @@ void main() {
       final dose = sync.reminders.texts[reminderId(keyOf('m1', _evening))]!;
       expect(dose.channelId, medicationChannelId);
       expect(dose.title, 'Time for your medication');
-      // The same window as the doses.
-      final call = sync.backend.calls('/me/exercise-occurrences').last;
-      expect(call.queryParameters['from'], _now.toIso8601String());
+      // The same window as the doses (Home's assistant asks for a shorter
+      // one of its own).
+      final windows = sync.backend
+          .calls('/me/exercise-occurrences')
+          .map((r) => (r.queryParameters['from'], r.queryParameters['to']));
       expect(
-        call.queryParameters['to'],
-        _now.add(reminderWindow).toIso8601String(),
+        windows,
+        contains((
+          _now.toIso8601String(),
+          _now.add(reminderWindow).toIso8601String(),
+        )),
       );
     });
 

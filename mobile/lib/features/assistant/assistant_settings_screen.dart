@@ -5,6 +5,7 @@ import '../../core/auth/session.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import 'assistant_settings.dart';
+import 'speech.dart';
 
 /// "Assistant and display" (M12), reached from Profile, for every role.
 /// The settings stay on this phone.
@@ -53,6 +54,7 @@ class AssistantSettingsScreen extends ConsumerWidget {
               title: Text(l10n.sayNamesTitle),
               subtitle: Text(l10n.sayNamesHint),
             ),
+            const _TestVoice(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Text(
@@ -62,6 +64,81 @@ class AssistantSettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Test the voice": says a short sentence in the app's language and shows
+/// whether the phone has an Arabic voice.
+class _TestVoice extends ConsumerStatefulWidget {
+  const _TestVoice();
+
+  @override
+  ConsumerState<_TestVoice> createState() => _TestVoiceState();
+}
+
+class _TestVoiceState extends ConsumerState<_TestVoice> {
+  bool? _arabic;
+  String? _problem;
+  var _busy = false;
+
+  Future<void> _test() async {
+    final l10n = AppLocalizations.of(context);
+    final speech = ref.read(speechAdapterProvider);
+    final language = l10n.localeName;
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    final arabic = await speech.hasVoice('ar');
+    String? problem;
+    if (language == 'ar' && !arabic) {
+      problem = l10n.assistantNoArabicVoice;
+    } else if (language == 'en' && !await speech.hasVoice('en')) {
+      problem = l10n.assistantNoEnglishVoice;
+    } else if (!await speech.speak(
+      l10n.testVoiceSample,
+      languageCode: language,
+    )) {
+      problem = l10n.assistantSpeechFailed;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _arabic = arabic;
+      _problem = problem;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OutlinedButton.icon(
+            key: const Key('test-voice'),
+            onPressed: _busy ? null : _test,
+            icon: const Icon(Icons.volume_up_outlined),
+            label: Text(l10n.testVoice),
+          ),
+          if (_arabic != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _arabic! ? l10n.voiceArabicInstalled : l10n.voiceArabicMissing,
+                key: const Key('arabic-voice-status'),
+              ),
+            ),
+          if (_problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_problem!, key: const Key('test-voice-problem')),
+            ),
+        ],
       ),
     );
   }

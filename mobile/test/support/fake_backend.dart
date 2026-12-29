@@ -9,6 +9,7 @@ import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/auth/token_storage.dart';
 import 'package:eldercare/core/l10n/language_store.dart';
 import 'package:eldercare/features/assistant/assistant_settings.dart';
+import 'package:eldercare/features/assistant/speech.dart';
 import 'package:eldercare/features/medications/local_reminders.dart';
 import 'package:eldercare/features/medications/reminder_setup.dart';
 import 'package:eldercare/features/records/document_files.dart';
@@ -160,6 +161,40 @@ class MemoryAssistantSettingsStore implements AssistantSettingsStore {
   Future<void> save(AssistantSettings settings) async {
     saves++;
     this.settings = settings;
+  }
+}
+
+/// The phone's text-to-speech for tests: records what would be said.
+class FakeSpeech implements SpeechAdapter {
+  /// Languages with a voice on this "phone".
+  final voices = <String>{'ar', 'en'};
+
+  /// Every sentence said, with its language.
+  final spoken = <({String text, String language})>[];
+  var stops = 0;
+
+  /// When true, the engine "fails" on every sentence.
+  var fail = false;
+
+  /// When set, speaking waits for it (to test Stop while reading).
+  Completer<void>? hold;
+
+  @override
+  Future<bool> hasVoice(String languageCode) async =>
+      voices.contains(languageCode);
+
+  @override
+  Future<bool> speak(String text, {required String languageCode}) async {
+    spoken.add((text: text, language: languageCode));
+    await hold?.future;
+    return !fail;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    final h = hold;
+    if (h != null && !h.isCompleted) h.complete();
   }
 }
 
@@ -326,8 +361,10 @@ List<Override> fakeServer(
   LocalReminders? reminders,
   LanguageStore? languageStore,
   AssistantSettingsStore? assistantStore,
+  SpeechAdapter? speech,
   String phoneZone = 'Africa/Cairo',
 }) => [
+  speechAdapterProvider.overrideWithValue(speech ?? FakeSpeech()),
   assistantSettingsStoreProvider.overrideWithValue(
     assistantStore ?? MemoryAssistantSettingsStore(),
   ),
