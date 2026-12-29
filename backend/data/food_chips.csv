@@ -1,11 +1,11 @@
 key,kind,label_en,label_ar,examples_en,examples_ar,ddinter_food_items
 grapefruit,checked,Grapefruit or its juice,جريب فروت أو عصيره,,,grapefruit juice
 potassium,checked,Food high in potassium,أكل فيه بوتاسيوم كتير,"Bananas, tomatoes, potatoes, salt substitutes","موز، طماطم، بطاطس، ملح بديل",Food High in Potassium
-leafy_greens,checked,Green leafy vegetables,خضار ورقي أخضر,"Molokhia, spinach, rocket, lettuce, vine leaves","ملوخية، سبانخ، جرجير، خس، ورق عنب",food high in vitamin K
+leafy_greens,checked,Green leafy vegetables,خضار ورقي أخضر,"Molokhia, spinach, rocket, lettuce, vine leaves, parsley","ملوخية، سبانخ، جرجير، خس، ورق عنب، بقدونس",food high in vitamin K
 fibre,checked,High-fibre food,أكل فيه ألياف كتير,"Brown bread, bran, fava beans, oats","عيش سن، ردة، فول، شوفان",dietary fiber;high-fiber meal
 soy,checked,Soy or soy milk,صويا أو لبن الصويا,,,soybean
-salty,diary,Salty food and pickles,أكل مالح ومخللات,"Pickles, feseekh, cheese, salty snacks","مخللات، فسيخ، جبنة قديمة، مقرمشات",
-sweets,diary,Sweets and sugar,حلويات وسكر,,,
+salty,diary,Salty food and pickles,أكل مالح ومخللات,"Pickles, feseekh, herring, cheese, salty snacks","مخللات، فسيخ، رنجة، جبنة قديمة، مقرمشات",
+sweets,diary,Sweets and sugar,حلويات وسكر,"Konafa, basbousa, honey, jam","كنافة، بسبوسة، عسل، مربى",
 tea,diary,Tea,شاي,,,
 coffee,diary,Coffee,قهوة,,,
 other,other,Something else,حاجة تانية,,,
