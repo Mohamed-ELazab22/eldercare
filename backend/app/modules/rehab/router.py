@@ -16,6 +16,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from app.adapters.storage import StorageService, get_storage
@@ -34,6 +35,7 @@ from app.modules.rehab.schemas import (
     ExerciseCreate,
     ExerciseOut,
     ExerciseUpdate,
+    MyExerciseOccurrences,
     OccurrenceList,
     PlanComplete,
     PlanCreate,
@@ -62,6 +64,7 @@ WriteRehab = Annotated[uuid.UUID, Depends(patient_access(Scope.REHABILITATION, "
 patient_referrals_router = APIRouter(prefix="/patients/{patient_id}", tags=["rehabilitation"])
 referrals_router = APIRouter(prefix="/referrals", tags=["rehabilitation"])
 exercise_adherence_router = APIRouter(prefix="/adherence", tags=["rehabilitation"])
+me_exercises_router = APIRouter(prefix="/me", tags=["rehabilitation"])
 
 
 @patient_referrals_router.post("/referrals", status_code=201)
@@ -281,3 +284,19 @@ def answer_exercise(
     if not created:
         response.status_code = 200
     return answer
+
+
+# --- the patient's own upcoming exercises (M12, ADR-038) ----------------------------------
+
+
+@me_exercises_router.get("/exercise-occurrences")
+def my_exercise_occurrences(
+    user: Patient,
+    db: Db,
+    start: Annotated[AwareDatetime, Query(alias="from", description="Inclusive, with offset")],
+    end: Annotated[AwareDatetime, Query(alias="to", description="Exclusive, at most 31 days on")],
+) -> MyExerciseOccurrences:
+    """Your exercise occurrences in the range (active plans of accepted referrals), in
+    time order. The phone schedules its exercise reminders from this list; their text
+    never names the exercise."""
+    return answers.my_occurrences(db, user, start, end)

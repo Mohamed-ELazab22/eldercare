@@ -28,6 +28,7 @@ CALLERS = (
 
 P = "/api/v1/patients/{patient_id}/referrals"
 R = "/api/v1/referrals/{rid}"
+ME_EXERCISES = "/api/v1/me/exercise-occurrences?from=2027-03-01T00:00:00Z&to=2027-03-04T00:00:00Z"
 
 
 def row(method, path, body, *statuses):
@@ -84,6 +85,9 @@ ACCEPTED = [
         403,
     ),  # noqa: E501
     row("POST", "/api/v1/adherence/exercises", "answer", 401, 201, 403, 403, 403, 403, 403, 404),
+    # M12 (ADR-038): the patient's own upcoming exercises; another patient gets their own
+    # (empty) list.
+    row("GET", ME_EXERCISES, None, 401, 200, 403, 403, 403, 403, 403, 200),
 ]
 
 CASES = [

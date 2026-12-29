@@ -254,6 +254,26 @@ class OccurrenceList(BaseModel):
     items: list[ExerciseOccurrenceOut]
 
 
+class MyExerciseOccurrence(BaseModel):
+    """One upcoming or recent exercise occurrence of the patient (M12, ADR-038), for the
+    phone's reminders and the assistant. The name is for the app only: the phone never
+    puts it in notification text."""
+
+    exercise_id: uuid.UUID
+    referral_id: uuid.UUID
+    scheduled_at: UtcDatetime
+    name: str
+    status: Literal["completed", "skipped", "due", "not_recorded"]
+    opens_at: UtcDatetime
+    closes_at: UtcDatetime
+
+
+class MyExerciseOccurrences(BaseModel):
+    items: list[MyExerciseOccurrence]
+    timezone: str
+    server_time: UtcDatetime
+
+
 # --- reports ---------------------------------------------------------------------------------
 
 

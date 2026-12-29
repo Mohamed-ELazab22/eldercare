@@ -34,6 +34,7 @@ from app.modules.records.router import documents_router
 from app.modules.records.router import router as records_router
 from app.modules.rehab.router import (
     exercise_adherence_router,
+    me_exercises_router,
     patient_referrals_router,
     referrals_router,
 )
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     api.include_router(referral_instructions_router)
     api.include_router(instructions_router)
     api.include_router(exercise_adherence_router)
+    api.include_router(me_exercises_router)
     api.include_router(food_router)
     app.include_router(api)
     return app
