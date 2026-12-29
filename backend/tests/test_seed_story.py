@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from app import seed_demo, seed_rehab, seed_story
 from app.core import clock
+from app.modules.food.models import FoodCheckin, FoodCheckinItem
 from app.modules.instructions.models import Instruction
 from app.modules.notifications.models import Notification
 from app.seed_records import PATIENT_EMAIL, SeedError
@@ -33,6 +34,19 @@ def test_adds_one_delivered_instruction_once(demo):
     assert [n.type for n in told] == ["instruction_delivered"]
 
     assert seed_story.seed_instruction(demo) is False  # a second run adds nothing
+
+
+def test_adds_earlier_food_days_once_and_leaves_today_open(demo):
+    assert seed_story.seed_food(demo) is True
+    patient_id = _id(demo, PATIENT_EMAIL)
+    days = demo.scalars(select(FoodCheckin).where(FoodCheckin.patient_id == patient_id)).all()
+    today = MOMENT.date()  # 14:00 in Cairo, the same date
+    assert sorted((today - d.local_date).days for d in days) == [1, 2, 4, 5, 6]
+    keys = demo.scalars(
+        select(FoodCheckinItem.chip_key).where(FoodCheckinItem.checkin_id.in_([d.id for d in days]))
+    ).all()
+    assert "alcohol" not in keys and "leafy_greens" in keys
+    assert seed_story.seed_food(demo) is False
 
 
 def test_needs_the_demo_users(empty_demo):

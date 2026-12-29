@@ -14,7 +14,10 @@ The story (all synthetic):
 4. seed_rehab: doctor2 linked with patient1 (`rehabilitation` only), a referral to physio1,
    accepted, with a plan, a week of answers (two painful) and reports;
 5. here: one delivered plain-text instruction from doctor2 to patient1, so the patient's
-   "My instructions" and notification bell have something to show.
+   "My instructions" and notification bell have something to show;
+6. here: five earlier days of patient1's food check-in (M11), with one day left Not
+   Recorded and today left for the live demo; the one-time alcohol question is not
+   answered, so it can be shown live too.
 
 Each step adds nothing if its data is already there, so running the command twice is
 safe. It refuses when ENVIRONMENT is production. To start again from the users:
@@ -22,6 +25,7 @@ safe. It refuses when ENVIRONMENT is production. To start again from the users:
 """
 
 import sys
+from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +34,7 @@ from app.adapters.storage import get_storage
 from app.core import clock
 from app.core.config import get_settings
 from app.core.database import get_session_factory
+from app.modules.food.models import FoodCheckin, FoodCheckinItem
 from app.modules.instructions.models import (
     Instruction,
     InstructionStatus,
@@ -37,6 +42,7 @@ from app.modules.instructions.models import (
     Origin,
     RecipientRole,
 )
+from app.modules.medications.common import patient_today
 from app.modules.notifications import service as notifications
 from app.seed_demo import _password_or_exit, seed
 from app.seed_medications import seed_medications
@@ -85,6 +91,38 @@ def seed_instruction(db: Session) -> bool:
     return True
 
 
+# Days before today -> chips (patient1 takes Marevan: green leafy vegetables appear on the
+# doctor's "Known interactions" as Moderate, never as a line for the patient). Day 3 is
+# left without an answer, so the diary shows Not Recorded.
+FOOD_DAYS = {
+    1: ["leafy_greens", "tea", "salty"],
+    2: ["tea", "sweets"],
+    4: ["leafy_greens", "tea", "coffee"],
+    5: ["tea", "other"],
+    6: ["fibre", "tea"],
+}
+FOOD_OTHER_TEXT = "Koshari"
+
+
+def seed_food(db: Session) -> bool:
+    """patient1's earlier food days. Returns False when patient1 already has one."""
+    patient = _user(db, PATIENT_EMAIL)
+    if db.scalar(select(FoodCheckin.id).where(FoodCheckin.patient_id == patient.id)):
+        return False
+    today = patient_today(db, patient.id)
+    for back, keys in FOOD_DAYS.items():
+        checkin = FoodCheckin(
+            patient_id=patient.id,
+            local_date=today - timedelta(days=back),
+            other_text=FOOD_OTHER_TEXT if "other" in keys else None,
+        )
+        db.add(checkin)
+        db.flush()
+        db.add_all(FoodCheckinItem(checkin_id=checkin.id, chip_key=key) for key in keys)
+    db.commit()
+    return True
+
+
 def _report(step: str, added) -> None:
     if added:
         print(f"{step}: added")
@@ -109,6 +147,7 @@ def main() -> None:
             _report("3. records", seed_records(db, get_storage()))
             _report("4. rehabilitation", seed_rehab(db))
             _report("5. instruction", seed_instruction(db))
+            _report("6. food check-in", seed_food(db))
         except SeedError as error:
             sys.exit(str(error))
     print("Password: the value of SEED_DEMO_PASSWORD in .env")
