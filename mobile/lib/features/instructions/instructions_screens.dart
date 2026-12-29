@@ -7,6 +7,7 @@ import '../../core/auth/session.dart';
 import '../../core/text/bidi.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
+import '../assistant/read_aloud.dart';
 import '../auth/auth_controller.dart';
 import '../rehab/rehab_models.dart';
 import '../rehab/rehab_repository.dart';
@@ -79,6 +80,22 @@ class InstructionCard extends StatelessWidget {
               field(l10n.instructionForRehab, v.content.rehabInstructions),
               field(l10n.instructionGoals, v.content.goals),
               field(l10n.instructionPrecautions, v.content.precautions),
+              // M12: the patient can have the approved text read aloud.
+              if (!forAuthor && i.isDelivered)
+                ReadAloudButton(
+                  id: i.id,
+                  parts: [
+                    (
+                      label: l10n.instructionForPatient,
+                      text: v.content.patientInstructions ?? '',
+                    ),
+                    (label: l10n.instructionGoals, text: v.content.goals ?? ''),
+                    (
+                      label: l10n.instructionPrecautions,
+                      text: v.content.precautions ?? '',
+                    ),
+                  ],
+                ),
             ],
             if (onOpenDraft != null)
               Align(

@@ -1,0 +1,415 @@
+import 'package:eldercare/app.dart';
+import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/time/clock.dart';
+import 'package:eldercare/features/assistant/assistant_settings.dart';
+import 'package:eldercare/features/assistant/speech.dart';
+import 'package:eldercare/features/notifications/notifications_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/app_harness.dart';
+import '../../support/fake_backend.dart';
+import '../../support/medications_fixtures.dart';
+
+/// Friday 18 December 2026, 11:00 in Cairo (09:00 UTC).
+final _now = DateTime.utc(2026, 12, 18, 9);
+
+class AssistantBackend {
+  AssistantBackend({String language = 'en'}) {
+    backend
+      ..on(
+        'GET',
+        '/profiles/me',
+        (_) => FakeResponse(200, {
+          ...patientProfileJson(),
+          'preferred_language': language,
+        }),
+      )
+      ..on(
+        'GET',
+        '/me/occurrences',
+        (_) => FakeResponse(200, occurrenceListJson(occurrences)),
+      )
+      ..on(
+        'GET',
+        '/me/exercise-occurrences',
+        (_) => FakeResponse(200, {
+          'items': exercises,
+          'timezone': 'Africa/Cairo',
+          'server_time': _now.toIso8601String(),
+        }),
+      )
+      ..on(
+        'GET',
+        '/notifications/unread-count',
+        (_) => FakeResponse(200, {
+          'unread_count': notifications
+              .where((n) => n['is_read'] == false)
+              .length,
+        }),
+      )
+      ..on(
+        'GET',
+        '/notifications',
+        (_) => FakeResponse(200, {
+          'items': notifications,
+          'unread_count': notifications
+              .where((n) => n['is_read'] == false)
+              .length,
+        }),
+      );
+  }
+
+  final backend = FakeBackend();
+  final occurrences = <Map<String, dynamic>>[];
+  final exercises = <Map<String, dynamic>>[];
+  final notifications = <Map<String, dynamic>>[];
+}
+
+Map<String, dynamic> exerciseJson(
+  DateTime at, {
+  String name = 'Sit to stand',
+}) => {
+  'exercise_id': 'e1',
+  'referral_id': 'ref1',
+  'scheduled_at': at.toIso8601String(),
+  'name': name,
+  'status': 'due',
+  'opens_at': at.subtract(const Duration(hours: 1)).toIso8601String(),
+  'closes_at': at.add(const Duration(hours: 2)).toIso8601String(),
+};
+
+Map<String, dynamic> notificationJson(String type, {bool read = false}) => {
+  'id': 'n-$type',
+  'type': type,
+  'actor_name': 'Dr. Mona Adel',
+  'reference_type': 'instruction',
+  'reference_id': 'i1',
+  'is_read': read,
+  'created_at': '2026-12-18T08:00:00Z',
+};
+
+Future<FakeSpeech> openHome(
+  WidgetTester tester,
+  AssistantBackend data, {
+  AssistantSettings settings = const AssistantSettings(),
+  FakeSpeech? speech,
+  UserRole role = UserRole.patient,
+  String language = 'en',
+}) async {
+  final fake = speech ?? FakeSpeech();
+  await pumpApp(
+    tester,
+    backend: data.backend,
+    storage: MemoryTokenStorage(session('a', 'r', role: role)),
+    assistantStore: MemoryAssistantSettingsStore(settings),
+    languageStore: MemoryLanguageStore(language),
+    speech: fake,
+    overrides: [clockProvider.overrideWithValue(() => _now)],
+  );
+  return fake;
+}
+
+String bubbleText(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('assistant-text'))).data!;
+
+List<String> said(FakeSpeech speech) => [for (final s in speech.spoken) s.text];
+
+void main() {
+  test('the language of a text: Arabic letters mean Arabic', () {
+    expect(languageOfText('Walk 20 minutes'), 'en');
+    expect(languageOfText('امشِ ٢٠ دقيقة'), 'ar');
+    expect(languageOfText('Panadol مرتين'), 'ar');
+  });
+
+  testWidgets('nothing to say: a calm idle line, and silence', (tester) async {
+    final speech = await openHome(tester, AssistantBackend());
+
+    expect(
+      bubbleText(tester),
+      "I'm here to remind you about your medicines and exercises.",
+    );
+    expect(speech.spoken, isEmpty);
+  });
+
+  testWidgets('a dose due now: said once, generic by default', (tester) async {
+    final data = AssistantBackend()
+      ..occurrences.add(
+        occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+      );
+    final speech = await openHome(tester, data);
+
+    expect(said(speech), ["It's time for your medicine."]);
+    expect(speech.spoken.single.language, 'en');
+    expect(bubbleText(tester), "It's time for your medicine.");
+    expect(said(speech).join(), isNot(contains('Amlodipine')));
+
+    // A reload of the doses does not say it again.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(speech.spoken, hasLength(1));
+  });
+
+  testWidgets('a dose not yet at its time is not announced', (tester) async {
+    // Open for answers already (1 hour before), but its time has not come.
+    final data = AssistantBackend()
+      ..occurrences.add(
+        occurrenceJson(at: _now.add(const Duration(minutes: 30))),
+      );
+    final speech = await openHome(tester, data);
+
+    expect(speech.spoken, isEmpty);
+  });
+
+  testWidgets('"Say names aloud" names the medicine', (tester) async {
+    final data = AssistantBackend()
+      ..occurrences.addAll([
+        occurrenceJson(at: _now),
+        occurrenceJson(sourceId: 'm2', name: 'Aspirin', at: _now),
+      ]);
+    final speech = await openHome(
+      tester,
+      data,
+      settings: const AssistantSettings(sayNames: true),
+    );
+
+    expect(said(speech), ["It's time for your Amlodipine 5 mg and Aspirin."]);
+  });
+
+  testWidgets('overdue: never blames; asks to check with the doctor', (
+    tester,
+  ) async {
+    final data = AssistantBackend()
+      ..occurrences.add(
+        occurrenceJson(at: _now.subtract(const Duration(hours: 3))),
+      );
+    final speech = await openHome(tester, data);
+
+    expect(said(speech), [
+      'A dose is past its time. Ask your doctor before taking it.',
+    ]);
+    for (final text in said(speech)) {
+      expect(text.toLowerCase(), isNot(contains('forgot')));
+      expect(text.toLowerCase(), isNot(contains('missed')));
+    }
+  });
+
+  testWidgets('several overdue doses, with names', (tester) async {
+    final data = AssistantBackend()
+      ..occurrences.addAll([
+        occurrenceJson(at: _now.subtract(const Duration(hours: 3))),
+        occurrenceJson(
+          sourceId: 'm2',
+          name: 'Aspirin',
+          at: _now.subtract(const Duration(hours: 4)),
+        ),
+      ]);
+    final speech = await openHome(
+      tester,
+      data,
+      settings: const AssistantSettings(sayNames: true),
+    );
+
+    expect(said(speech).single, contains('are past their time'));
+    expect(said(speech).single, contains('Aspirin'));
+    expect(said(speech).single, contains('Ask your doctor before taking them'));
+  });
+
+  testWidgets('Arabic: Egyptian wording and the Arabic voice', (tester) async {
+    final data = AssistantBackend(language: 'ar')
+      ..occurrences.addAll([
+        occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+        occurrenceJson(
+          sourceId: 'm2',
+          at: _now.subtract(const Duration(hours: 3)),
+        ),
+      ]);
+    final speech = await openHome(tester, data, language: 'ar');
+
+    expect(said(speech), [
+      'ده وقت دواك.',
+      'فيه جرعة فات ميعادها. اسأل دكتورك قبل ما تاخدها.',
+    ]);
+    expect(speech.spoken.map((s) => s.language), everyElement('ar'));
+  });
+
+  testWidgets('Arabic with names: the Arabic product name', (tester) async {
+    final data = AssistantBackend(language: 'ar')
+      ..occurrences.add(occurrenceJson(at: _now, nameAr: 'أملوديبين'));
+    final speech = await openHome(
+      tester,
+      data,
+      language: 'ar',
+      settings: const AssistantSettings(sayNames: true),
+    );
+
+    expect(said(speech), ['ده وقت دوا أملوديبين.']);
+  });
+
+  testWidgets('the voice switched off: the bubble shows it, nothing is said', (
+    tester,
+  ) async {
+    final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
+    final speech = await openHome(
+      tester,
+      data,
+      settings: const AssistantSettings(voiceOn: false),
+    );
+
+    expect(speech.spoken, isEmpty);
+    expect(bubbleText(tester), "It's time for your medicine.");
+
+    // A tap on the bubble says it again, as asked.
+    await tester.tap(find.byKey(const Key('assistant-bubble')));
+    await tester.pumpAndSettle();
+    expect(said(speech), ["It's time for your medicine."]);
+  });
+
+  testWidgets('no voice for the language: the text with a note, never '
+      'another voice', (tester) async {
+    final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
+    final speech = FakeSpeech()..voices.remove('en');
+    await openHome(tester, data, speech: speech);
+
+    expect(speech.spoken, isEmpty);
+    expect(bubbleText(tester), "It's time for your medicine.");
+    expect(
+      find.textContaining('This phone has no English voice'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the engine fails: the text with a note', (tester) async {
+    final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
+    final speech = FakeSpeech()..fail = true;
+    await openHome(tester, data, speech: speech);
+
+    expect(
+      find.text(
+        'The phone could not speak this time, so the text is shown instead.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('new instructions: announced, never their content', (
+    tester,
+  ) async {
+    final data = AssistantBackend()
+      ..notifications.add(notificationJson('instruction_delivered'));
+    final speech = await openHome(tester, data);
+
+    expect(said(speech), ['Your doctor has sent you new instructions.']);
+  });
+
+  testWidgets('a read instruction notification is not announced', (
+    tester,
+  ) async {
+    final data = AssistantBackend()
+      ..notifications.add(notificationJson('instruction_delivered', read: true))
+      ..notifications.add(notificationJson('referral_accepted'));
+    final speech = await openHome(tester, data);
+
+    expect(speech.spoken, isEmpty);
+  });
+
+  testWidgets('an exercise within 15 minutes; not one further away', (
+    tester,
+  ) async {
+    final data = AssistantBackend()
+      ..exercises.add(exerciseJson(_now.add(const Duration(minutes: 40))));
+    final speech = await openHome(tester, data);
+    expect(speech.spoken, isEmpty);
+
+    data.exercises
+      ..clear()
+      ..add(exerciseJson(_now.add(const Duration(minutes: 10))));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(said(speech), ['Your exercises are coming up soon.']);
+  });
+
+  testWidgets('an exercise with names', (tester) async {
+    final data = AssistantBackend()
+      ..exercises.add(exerciseJson(_now.add(const Duration(minutes: 10))));
+    final speech = await openHome(
+      tester,
+      data,
+      settings: const AssistantSettings(sayNames: true),
+    );
+
+    expect(said(speech), ['Your exercises are coming up soon: Sit to stand.']);
+  });
+
+  testWidgets('speech stops when the app goes to the background, and '
+      'nothing is said there', (tester) async {
+    final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
+    final speech = await openHome(tester, data);
+    final stopsBefore = speech.stops;
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(speech.stops, greaterThan(stopsBefore));
+
+    // Something new arrives while in the background: shown, not said.
+    data.notifications.add(notificationJson('instruction_delivered'));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ElderCareApp)),
+    );
+    container.invalidate(unreadCountProvider);
+    await tester.pump(const Duration(seconds: 1));
+    expect(said(speech), ["It's time for your medicine."]);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('doctors and physiotherapists have no assistant on Home', (
+    tester,
+  ) async {
+    final data = AssistantBackend();
+    data.backend.on('GET', '/profiles/me', (_) => FakeResponse.error(404, 'x'));
+    final speech = await openHome(tester, data, role: UserRole.doctor);
+
+    expect(find.byKey(const Key('assistant-bubble')), findsNothing);
+    expect(speech.spoken, isEmpty);
+  });
+
+  // 2x on every screen is checked by the elderly-mode sweep.
+  for (final scale in [1.5]) {
+    for (final language in ['en', 'ar']) {
+      testWidgets('large text (${scale}x) has no overflow, $language', (
+        tester,
+      ) async {
+        final data = AssistantBackend(language: language)
+          ..occurrences.add(occurrenceJson(at: _now))
+          ..occurrences.add(
+            occurrenceJson(
+              sourceId: 'm2',
+              at: _now.subtract(const Duration(hours: 3)),
+            ),
+          );
+        await pumpApp(
+          tester,
+          backend: data.backend,
+          storage: MemoryTokenStorage(session('a', 'r')),
+          languageStore: MemoryLanguageStore(language),
+          speech: FakeSpeech()..voices.clear(),
+          textScale: scale,
+          overrides: [clockProvider.overrideWithValue(() => _now)],
+        );
+
+        expect(find.byKey(const Key('assistant-note')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

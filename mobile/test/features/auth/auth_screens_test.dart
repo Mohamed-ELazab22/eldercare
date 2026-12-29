@@ -250,6 +250,8 @@ void main() {
         if (arabic) await setLanguage(tester, 'ar');
 
         expect(tester.takeException(), isNull);
+        await scrollTo(tester, find.byKey(const Key('patient-profile-button')));
+        expect(tester.takeException(), isNull);
         final button = tester.getSize(
           find.byKey(const Key('patient-profile-button')),
         );

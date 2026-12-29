@@ -7,6 +7,7 @@ import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
+import '../assistant/assistant_view.dart';
 import '../auth/register_screen.dart' show roleName;
 import '../dashboard/dashboard_sections.dart';
 import '../food/food_checkin_screens.dart';
@@ -63,6 +64,8 @@ class HomeScreen extends ConsumerWidget {
           children: [
             // M4: the dose a tapped notification was for, at the very top.
             if (role == UserRole.patient) const AskedNowCard(),
+            // M12: the spoken assistant (ADR-038).
+            if (role == UserRole.patient) const AssistantView(),
             if (profile != null) ...[
               Text(
                 l10n.helloName(profile.fullName),
