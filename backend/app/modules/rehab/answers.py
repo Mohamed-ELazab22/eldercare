@@ -23,13 +23,21 @@ from app.core import clock
 from app.core.access import require_referral
 from app.core.errors import ApiError
 from app.modules.auth.models import User
-from app.modules.medications.occurrence_listing import CLOSES_AFTER, OPENS_BEFORE, status_of
+from app.modules.medications.occurrence_listing import (
+    CLOSES_AFTER,
+    MAX_RANGE,
+    OPENS_BEFORE,
+    status_of,
+)
 from app.modules.rehab.common import audit_read
 from app.modules.rehab.models import (
     Exercise,
     ExerciseAdherenceLog,
     ExerciseResponse,
     ExerciseVersion,
+    PlanStatus,
+    Referral,
+    ReferralStatus,
     RehabPlan,
 )
 from app.modules.rehab.plans import ensure_plan_open, exercises_of, plan_of
@@ -37,6 +45,8 @@ from app.modules.rehab.schemas import (
     ExerciseAnswerCreate,
     ExerciseAnswerOut,
     ExerciseOccurrenceOut,
+    MyExerciseOccurrence,
+    MyExerciseOccurrences,
     OccurrenceCounts,
     OccurrenceList,
 )
@@ -251,3 +261,67 @@ def list_occurrences(
     )
     audit_read(db, user, referral, "exercise_answers")
     return result
+
+
+def my_occurrences(
+    db: Session, patient: User, start: datetime, end: datetime
+) -> MyExerciseOccurrences:
+    """The patient's own exercise occurrences in [start, end), at most 31 days (M12,
+    ADR-038): every exercise of an active plan of an accepted referral. Used for the
+    phone's exercise reminders and the assistant's "coming up" sentence."""
+    if end <= start or end - start > MAX_RANGE:
+        raise ApiError(
+            422,
+            "invalid_range",
+            "`to` must be after `from`, and the range at most 31 days.",
+            {"max_days": MAX_RANGE.days},
+        )
+    now = clock.now()
+    plans = db.execute(
+        select(RehabPlan.id, Referral.id)
+        .join(Referral, Referral.id == RehabPlan.referral_id)
+        .where(
+            Referral.patient_id == patient.id,
+            Referral.status == ReferralStatus.ACCEPTED,
+            RehabPlan.status == PlanStatus.ACTIVE,
+        )
+    ).all()
+    items: list[MyExerciseOccurrence] = []
+    for plan_id, referral_id in plans:
+        exercises = exercises_of(db, plan_id)
+        ids = [e.id for e in exercises]
+        versions = versions_by_source(db, SourceType.EXERCISE, ids)
+        names = {
+            (row.exercise_id, row.version): row.name
+            for row in db.scalars(
+                select(ExerciseVersion).where(ExerciseVersion.exercise_id.in_(ids))
+            )
+        }
+        answers = {
+            (log.exercise_id, log.scheduled_at): log.response
+            for log in db.scalars(
+                select(ExerciseAdherenceLog).where(
+                    ExerciseAdherenceLog.exercise_id.in_(ids),
+                    ExerciseAdherenceLog.scheduled_at >= start,
+                    ExerciseAdherenceLog.scheduled_at < end,
+                )
+            )
+        }
+        for exercise in exercises:
+            for occurrence in generate_occurrences(versions.get(exercise.id, []), start, end):
+                at = occurrence.scheduled_at
+                items.append(
+                    MyExerciseOccurrence(
+                        exercise_id=exercise.id,
+                        referral_id=referral_id,
+                        scheduled_at=at,
+                        name=names[(exercise.id, occurrence.schedule_version)],
+                        status=status_of(at, answers.get((exercise.id, at)), now),
+                        opens_at=at - OPENS_BEFORE,
+                        closes_at=at + CLOSES_AFTER,
+                    )
+                )
+    items.sort(key=lambda item: (item.scheduled_at, item.name, str(item.exercise_id)))
+    return MyExerciseOccurrences(
+        items=items, timezone=patient_timezone(db, patient.id), server_time=now
+    )
