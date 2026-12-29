@@ -158,10 +158,12 @@ void main() {
         (_) => FakeResponse(200, _progress(medications: false)),
       );
     await _open(tester, backend);
+    // Adherence and, since M11, the food diary (same `medications` scope).
     expect(
       find.text('The patient has not shared this with you.'),
-      findsOneWidget,
+      findsNWidgets(2),
     );
+    expect(backend.calls('/patients/p1/food-log'), isEmpty);
     expect(find.textContaining('Medication added'), findsNothing);
   });
 

@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../care/care_widgets.dart' show formatDateTime;
+import '../food/food_log_sections.dart';
 import 'progress_models.dart';
 import 'progress_repository.dart';
 
@@ -60,6 +61,16 @@ class PatientProgressScreen extends ConsumerWidget {
                         ? _Note(l10n.progressNotShared)
                         : _AdherencePart(weeks: value.adherence!),
                   ),
+                // M11 (ADR-037): the food diary and known food interactions,
+                // under the same `medications` scope as adherence.
+                if (source case PatientSource(:final patientId))
+                  value.medicationsShared
+                      ? FoodLogSections(patientId: patientId)
+                      : _Section(
+                          key: const Key('food-diary'),
+                          title: l10n.foodDiaryTitle,
+                          child: _Note(l10n.progressNotShared),
+                        ),
                 _Section(
                   key: const Key('progress-pain'),
                   title: l10n.progressPainTitle,

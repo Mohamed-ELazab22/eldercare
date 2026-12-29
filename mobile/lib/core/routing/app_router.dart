@@ -10,6 +10,7 @@ import '../../features/care/care_list_screen.dart';
 import '../../features/care/enter_code_screen.dart';
 import '../../features/care/invite_screen.dart';
 import '../../features/directory/directory_screen.dart';
+import '../../features/food/food_checkin_screens.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/instructions/instructions_screens.dart';
@@ -90,6 +91,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'adherence',
                 builder: (_, _) => const MyAdherenceScreen(),
+              ),
+            // M11: the daily food check-in and its one-time question.
+            if (role == UserRole.patient)
+              GoRoute(
+                path: 'food',
+                builder: (_, _) => const FoodCheckinScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'settings',
+                    builder: (_, _) => const FoodSettingsScreen(),
+                  ),
+                ],
               ),
             // M6: rehabilitation for the patient, referrals for the
             // physiotherapist.
