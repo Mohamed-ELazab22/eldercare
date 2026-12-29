@@ -46,7 +46,7 @@ const _content = {
   'precautions': null,
 };
 
-Map<String, dynamic> _voice(
+Map<String, dynamic> voiceJson(
   String status, {
   String? stage,
   String? code,
@@ -71,7 +71,7 @@ Map<String, dynamic> _voice(
   'updated_at': '2026-12-23T10:00:00Z',
 };
 
-Map<String, dynamic> _instruction({String status = 'draft'}) {
+Map<String, dynamic> voiceInstructionJson({String status = 'draft'}) {
   final version = {
     'version_number': 1,
     'content': _content,
@@ -126,8 +126,8 @@ FakeBackend _backend({
       'POST',
       '/patients/p1/instructions/voice',
       (_) => FakeResponse(202, {
-        'instruction': _instruction(),
-        'voice': _voice('uploaded'),
+        'instruction': voiceInstructionJson(),
+        'voice': voiceJson('uploaded'),
       }),
     )
     ..on('GET', '/instructions/v1/voice', (_) {
@@ -135,16 +135,20 @@ FakeBackend _backend({
       polls++;
       return FakeResponse(200, state);
     })
-    ..on('GET', '/instructions/v1', (_) => FakeResponse(200, _instruction()))
+    ..on(
+      'GET',
+      '/instructions/v1',
+      (_) => FakeResponse(200, voiceInstructionJson()),
+    )
     ..on(
       'POST',
       '/instructions/v1/approve',
-      (_) => FakeResponse(200, _instruction(status: 'approved')),
+      (_) => FakeResponse(200, voiceInstructionJson(status: 'approved')),
     )
     ..on(
       'POST',
       '/instructions/v1/reject',
-      (_) => FakeResponse(200, _instruction(status: 'rejected')),
+      (_) => FakeResponse(200, voiceInstructionJson(status: 'rejected')),
     );
 }
 
@@ -231,9 +235,9 @@ void main() {
       'and approves it', (tester) async {
     final backend = _backend(
       states: [
-        _voice('transcribing'),
-        _voice('structuring'),
-        _voice('draft_ready'),
+        voiceJson('transcribing'),
+        voiceJson('structuring'),
+        voiceJson('draft_ready'),
       ],
     );
     await _openForm(tester, backend, FakeRecorder());
@@ -284,7 +288,7 @@ void main() {
 
   testWidgets('a refused microphone shows how to go on, and nothing is '
       'uploaded', (tester) async {
-    final backend = _backend(states: [_voice('draft_ready')]);
+    final backend = _backend(states: [voiceJson('draft_ready')]);
     await _openForm(tester, backend, FakeRecorder(permission: false));
     await scrollTo(tester, find.byKey(const Key('record-instruction')));
     await tester.tap(find.byKey(const Key('record-instruction')));
@@ -301,7 +305,7 @@ void main() {
   testWidgets('the screen keeps its recorder while open and disposes it when '
       'closed; a microphone error is shown', (tester) async {
     final recorder = FakeRecorder(failStart: true);
-    final backend = _backend(states: [_voice('draft_ready')]);
+    final backend = _backend(states: [voiceJson('draft_ready')]);
     await _openForm(tester, backend, recorder);
     await scrollTo(tester, find.byKey(const Key('record-instruction')));
     await tester.tap(find.byKey(const Key('record-instruction')));
@@ -315,17 +319,47 @@ void main() {
     expect(recorder.disposed, isTrue);
   });
 
+  testWidgets('opening the record screen and going back without recording '
+      'never makes a recorder, and closes without an error', (tester) async {
+    var made = 0;
+    await pumpApp(
+      tester,
+      backend: _backend(),
+      storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
+      overrides: [
+        voiceRecorderFactoryProvider.overrideWithValue(() {
+          made++;
+          return FakeRecorder();
+        }),
+      ],
+    );
+    await pushRoute(tester, '/doctor/patients/p1');
+    await scrollTo(tester, find.byKey(const Key('section-instructions')));
+    await tester.tap(find.byKey(const Key('section-instructions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('new-instruction')));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.byKey(const Key('record-instruction')));
+    await tester.tap(find.byKey(const Key('record-instruction')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('voice-start')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(made, 0);
+  });
+
   testWidgets('after a failure the doctor can retry, or reject and write '
       'plain text instead', (tester) async {
     final backend =
         _backend(
           states: [
-            _voice('failed', stage: 'transcription', code: 'asr_failed'),
+            voiceJson('failed', stage: 'transcription', code: 'asr_failed'),
           ],
         )..on(
           'POST',
           '/instructions/v1/voice/retry',
-          (_) => FakeResponse(202, _voice('transcribing')),
+          (_) => FakeResponse(202, voiceJson('transcribing')),
         );
     await _openForm(tester, backend, FakeRecorder());
     await _recordAndSend(tester);
@@ -355,13 +389,13 @@ void main() {
     final backend =
         _backend(
           states: [
-            _voice('draft_ready'),
-            _voice('draft_ready', edited: true, transcript: 'Concor 5 mg'),
+            voiceJson('draft_ready'),
+            voiceJson('draft_ready', edited: true, transcript: 'Concor 5 mg'),
           ],
         )..on(
           'POST',
           '/instructions/v1/voice/restructure',
-          (_) => FakeResponse(202, _voice('structuring')),
+          (_) => FakeResponse(202, voiceJson('structuring')),
         );
     await _openForm(tester, backend, FakeRecorder());
     await _recordAndSend(tester);
@@ -382,8 +416,8 @@ void main() {
   testWidgets('a voice draft in the list opens the draft screen; rejecting '
       'asks first', (tester) async {
     final backend = _backend(
-      states: [_voice('draft_ready')],
-      listed: [_instruction()],
+      states: [voiceJson('draft_ready')],
+      listed: [voiceInstructionJson()],
     );
     await pumpApp(
       tester,
@@ -417,7 +451,7 @@ void main() {
   });
 
   testWidgets('Arabic: the draft screen is right to left', (tester) async {
-    final backend = _backend(states: [_voice('draft_ready')]);
+    final backend = _backend(states: [voiceJson('draft_ready')]);
     await _openForm(
       tester,
       backend,
@@ -436,7 +470,7 @@ void main() {
   testWidgets('the Arabic draft screen at 1.5x text has no overflow', (
     tester,
   ) async {
-    final backend = _backend(states: [_voice('draft_ready')]);
+    final backend = _backend(states: [voiceJson('draft_ready')]);
     await _openForm(
       tester,
       backend,
@@ -454,9 +488,9 @@ void main() {
       'works', (tester) async {
     final backend = _backend(
       states: [
-        _voice('draft_ready', missing: ['الصبح', 'خمسة']),
+        voiceJson('draft_ready', missing: ['الصبح', 'خمسة']),
       ],
-      listed: [_instruction()],
+      listed: [voiceInstructionJson()],
     );
     await _openDraft(tester, backend);
     final warning = find.byKey(const Key('voice-missing-terms'));
@@ -487,14 +521,14 @@ void main() {
     final backend =
         _backend(
           states: [
-            _voice('draft_ready', missing: ['الصبح']),
-            _voice('draft_ready'),
+            voiceJson('draft_ready', missing: ['الصبح']),
+            voiceJson('draft_ready'),
           ],
-          listed: [_instruction()],
+          listed: [voiceInstructionJson()],
         )..on(
           'PUT',
           '/instructions/v1/draft',
-          (_) => FakeResponse(200, _instruction()),
+          (_) => FakeResponse(200, voiceInstructionJson()),
         );
     await _openDraft(tester, backend);
     expect(find.byKey(const Key('voice-missing-terms')), findsOneWidget);
@@ -512,9 +546,9 @@ void main() {
   testWidgets('Arabic warning at 1.5x text has no overflow', (tester) async {
     final backend = _backend(
       states: [
-        _voice('draft_ready', missing: ['الصبح', 'قبل الأكل']),
+        voiceJson('draft_ready', missing: ['الصبح', 'قبل الأكل']),
       ],
-      listed: [_instruction()],
+      listed: [voiceInstructionJson()],
     );
     await _openDraft(
       tester,

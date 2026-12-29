@@ -39,7 +39,11 @@ class VoiceRecordScreen extends ConsumerStatefulWidget {
 enum _RecordPhase { idle, recording, recorded }
 
 class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
-  late final VoiceRecorder _recorder = ref.read(voiceRecorderFactoryProvider)();
+  // Made on the first tap on Record, so that just opening and closing the
+  // screen never touches the microphone.
+  VoiceRecorder? _made;
+  VoiceRecorder get _recorder =>
+      _made ??= ref.read(voiceRecorderFactoryProvider)();
   _RecordPhase _phase = _RecordPhase.idle;
   Timer? _ticker;
   int _seconds = 0;
@@ -51,11 +55,14 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    final recorder = _recorder;
-    if (_phase == _RecordPhase.recording) {
+    // Only a recorder that was made needs closing. (Making one here would
+    // read a provider while the screen is being removed, which Riverpod
+    // refuses.)
+    final recorder = _made;
+    if (recorder != null && _phase == _RecordPhase.recording) {
       recorder.cancel().whenComplete(recorder.dispose);
     } else {
-      recorder.dispose();
+      recorder?.dispose();
     }
     super.dispose();
   }
