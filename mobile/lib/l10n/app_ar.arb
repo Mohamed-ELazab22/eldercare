@@ -777,5 +777,12 @@
   "testVoice": "تجربة الصوت",
   "testVoiceSample": "أهلاً، أنا مساعد ElderCare.",
   "voiceArabicInstalled": "الصوت العربي: موجود.",
-  "voiceArabicMissing": "الصوت العربي: غير موجود. لإضافته: إعدادات الهاتف ← تحويل النص إلى كلام."
+  "voiceArabicMissing": "الصوت العربي: غير موجود. لإضافته: إعدادات الهاتف ← تحويل النص إلى كلام.",
+  "latestInstruction": "أحدث تعليمات",
+  "homeMore": "المزيد",
+  "homeLess": "عرض أقل",
+  "largerTextQuestion": "هل تريد خطًا أكبر؟",
+  "largerTextExplain": "وضع كبار السن يكبّر الخط والأزرار. يمكنك تغييره في أي وقت من الملف الشخصي، المساعد وطريقة العرض.",
+  "largerTextYes": "نعم، خط أكبر",
+  "largerTextNotNow": "ليس الآن"
 }

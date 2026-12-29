@@ -8,6 +8,7 @@ import 'core/l10n/locale_provider.dart';
 import 'core/auth/session.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/assistant/assistant_settings.dart';
 import 'features/medications/notification_focus.dart';
 import 'features/medications/reminder_sync.dart';
 import 'features/rehab/rehab_models.dart' show isExerciseKey;
@@ -43,9 +44,27 @@ class ElderCareApp extends ConsumerWidget {
         router.go(homePath(UserRole.patient));
       }
     });
+    // M12: elderly mode, for every role (ADR-038).
+    final elderly = ref.watch(
+      assistantSettingsProvider.select((s) => s.elderlyMode),
+    );
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: buildAppTheme(),
+      theme: buildAppTheme(elderly: elderly),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        // The phone's own size (as a factor; Android 14 may scale large
+        // text less, so it is measured on body-size text).
+        final phone = media.textScaler.scale(16) / 16;
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: elderly
+                ? TextScaler.linear(effectiveTextScale(phone, elderly: true))
+                : media.textScaler,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       routerConfig: ref.watch(routerProvider),
       // Arabic switches the whole layout to right-to-left automatically.
       locale: ref.watch(localeProvider),

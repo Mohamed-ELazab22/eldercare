@@ -65,8 +65,8 @@ class FoodCheckinCard extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 12),
-            SizedBox(
-              height: 56,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
               child: FilledButton(
                 key: const Key('food-checkin-open'),
                 onPressed: () => context.push('/patient/food'),
@@ -440,8 +440,8 @@ class _AlcoholQuestionState extends ConsumerState<AlcoholQuestion> {
     final current = widget.current;
     Widget option(String value, String label) => Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: SizedBox(
-        height: 56,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
         child: OutlinedButton(
           key: Key('food-alcohol-$value'),
           style: current == value

@@ -205,8 +205,8 @@ class _DeactivateAccountScreenState
                 ErrorMessage(_error!),
                 const SizedBox(height: 16),
               ],
-              SizedBox(
-                height: 56,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: FilledButton.icon(
                   key: const Key('deactivate-submit'),
                   style: FilledButton.styleFrom(

@@ -48,10 +48,12 @@ Future<void> pumpApp(
           savedLocaleProvider.overrideWithValue(Locale(code)),
         // As main() does: the assistant settings saved on the phone apply
         // from the first frame.
-        if (assistantStore != null)
-          savedAssistantSettingsProvider.overrideWithValue(
-            assistantStore.settings,
-          ),
+        // Tests about other screens start as if the first-launch question
+        // ("Would you like larger text?") was already answered.
+        savedAssistantSettingsProvider.overrideWithValue(
+          assistantStore?.settings ??
+              const AssistantSettings(largerTextAsked: true),
+        ),
         ...overrides,
       ],
       child: const ElderCareApp(),

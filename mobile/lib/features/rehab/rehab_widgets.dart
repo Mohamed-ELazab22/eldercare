@@ -142,8 +142,8 @@ class OccurrenceTile extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: SizedBox(
-                      height: 56,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
                       child: FilledButton(
                         key: const Key('exercise-done'),
                         onPressed: onDone,
@@ -153,8 +153,8 @@ class OccurrenceTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: SizedBox(
-                      height: 56,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
                       child: OutlinedButton(
                         key: const Key('exercise-not-done'),
                         onPressed: onNotDone,

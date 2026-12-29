@@ -7,7 +7,9 @@ import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
+import '../assistant/assistant_settings.dart';
 import '../assistant/assistant_view.dart';
+import '../assistant/elderly_home.dart';
 import '../auth/register_screen.dart' show roleName;
 import '../dashboard/dashboard_sections.dart';
 import '../food/food_checkin_screens.dart';
@@ -30,6 +32,96 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider).value;
+    // M12: elderly mode gives the patient a simpler Home (ADR-038).
+    final simple =
+        role == UserRole.patient &&
+        ref.watch(assistantSettingsProvider.select((s) => s.elderlyMode));
+    final adherenceLink = Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        key: const Key('open-adherence'),
+        onPressed: () => context.push('/patient/adherence'),
+        icon: const Icon(Icons.insights_outlined),
+        label: Text(l10n.adherenceTitle),
+      ),
+    );
+    // The patient's other screens (each primary action at least 56 dp high,
+    // UI/UX guide).
+    final patientLinks = <Widget>[
+      const SizedBox(height: 24),
+      // Patient primary actions are at least 56 dp high (UI/UX guide).
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: FilledButton.icon(
+          key: const Key('open-care-team'),
+          onPressed: () => context.push('/patient/care-team'),
+          icon: const Icon(Icons.medical_services_outlined),
+          label: Text(l10n.careTeamTitle, style: const TextStyle(fontSize: 18)),
+        ),
+      ),
+      const SizedBox(height: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: FilledButton.icon(
+          key: const Key('open-my-medications'),
+          onPressed: () => context.push('/patient/medications'),
+          icon: const Icon(Icons.medication_outlined),
+          label: Text(
+            l10n.myMedicationsTitle,
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: FilledButton.icon(
+          key: const Key('open-my-instructions'),
+          onPressed: () => context.push('/patient/instructions'),
+          icon: const Icon(Icons.description_outlined),
+          label: Text(
+            l10n.myInstructions,
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: FilledButton.icon(
+          key: const Key('open-my-rehabilitation'),
+          onPressed: () => context.push('/patient/rehabilitation'),
+          icon: const Icon(Icons.accessibility_new),
+          label: Text(
+            l10n.myRehabilitation,
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: FilledButton.icon(
+          key: const Key('open-my-records'),
+          onPressed: () => context.push('/patient/records'),
+          icon: const Icon(Icons.folder_shared_outlined),
+          label: Text(
+            l10n.myRecordsTitle,
+            style: const TextStyle(fontSize: 18),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: OutlinedButton.icon(
+          key: const Key('patient-profile-button'),
+          onPressed: () => context.push('/profile'),
+          icon: const Icon(Icons.person_outline),
+          label: Text(l10n.myProfile, style: const TextStyle(fontSize: 18)),
+        ),
+      ),
+    ];
 
     // A patient's saved language becomes the app language when that user's
     // profile first loads (not again on every reload).
@@ -49,184 +141,123 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           // M8: the notification center, for every role (FR-069, FR-070).
           const NotificationBell(),
-          TextButton.icon(
-            key: const Key('open-profile'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.white),
-            onPressed: () => context.push('/profile'),
-            icon: const Icon(Icons.person_outline),
-            label: Text(l10n.profileTitle),
-          ),
+          // At very large text the label no longer fits beside the bell:
+          // an icon with the same name for screen readers.
+          if (MediaQuery.textScalerOf(context).scale(10) > 15)
+            IconButton(
+              key: const Key('open-profile'),
+              color: AppColors.white,
+              tooltip: l10n.profileTitle,
+              onPressed: () => context.push('/profile'),
+              icon: const Icon(Icons.person_outline),
+            )
+          else
+            TextButton.icon(
+              key: const Key('open-profile'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.white),
+              onPressed: () => context.push('/profile'),
+              icon: const Icon(Icons.person_outline),
+              label: Text(l10n.profileTitle),
+            ),
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
+        child: Stack(
           children: [
-            // M4: the dose a tapped notification was for, at the very top.
-            if (role == UserRole.patient) const AskedNowCard(),
-            // M12: the spoken assistant (ADR-038).
-            if (role == UserRole.patient) const AssistantView(),
-            if (profile != null) ...[
-              Text(
-                l10n.helloName(profile.fullName),
-                key: const Key('greeting'),
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-            ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            // M12: asked once, on the patient's first launch. Kept outside
+            // the list, which may drop items scrolled out of view.
+            if (role == UserRole.patient) const LargerTextQuestion(),
+            ListView(
+              padding: const EdgeInsets.all(24),
               children: [
-                Chip(
-                  key: const Key('role-chip'),
-                  avatar: const Icon(Icons.badge_outlined),
-                  label: Text(roleName(l10n, role)),
-                ),
-                if (profile is ProviderProfile && profile.isDemoAccount)
-                  const DemoBadge(),
+                // M4: the dose a tapped notification was for, at the very top.
+                if (role == UserRole.patient) const AskedNowCard(),
+                // M12: the spoken assistant (ADR-038).
+                if (role == UserRole.patient) const AssistantView(),
+                if (profile != null) ...[
+                  Text(
+                    l10n.helloName(profile.fullName),
+                    key: const Key('greeting'),
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (!simple)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Chip(
+                        key: const Key('role-chip'),
+                        avatar: const Icon(Icons.badge_outlined),
+                        label: Text(roleName(l10n, role)),
+                      ),
+                      if (profile is ProviderProfile && profile.isDemoAccount)
+                        const DemoBadge(),
+                    ],
+                  ),
+                const SizedBox(height: 16),
+                if (profile is ProviderProfile &&
+                    !profile.profileCompleted) ...[
+                  const ProfileIncompleteNotice(),
+                  const SizedBox(height: 16),
+                ],
+                // M4: the patient's home shows today's doses.
+                if (role == UserRole.patient) ...[
+                  const ReminderNotices(),
+                  const TodaySection(),
+                  // M11: once a day, "What did you eat today?" (ADR-037).
+                  const FoodCheckinCard(),
+                  if (!simple) adherenceLink,
+                  // M12: elderly mode keeps the first screen short: the latest
+                  // instruction, then everything else under "More".
+                  if (simple) ...[
+                    const LatestInstruction(),
+                    MoreSection(children: [adherenceLink, ...patientLinks]),
+                  ],
+                ],
+                // M8: what needs the professional's attention (FR-067, FR-068).
+                if (role == UserRole.doctor) const DoctorDashboardSection(),
+                if (role == UserRole.physiotherapist)
+                  const PhysiotherapistDashboardSection(),
+                if (role == UserRole.doctor) ...[
+                  const SizedBox(height: 24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: FilledButton.icon(
+                      key: const Key('open-my-patients'),
+                      onPressed: () => context.push('/doctor/patients'),
+                      icon: const Icon(Icons.groups_outlined),
+                      label: Text(l10n.myPatientsTitle),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: OutlinedButton.icon(
+                      key: const Key('open-directory'),
+                      onPressed: () => context.push('/doctor/physiotherapists'),
+                      icon: const Icon(Icons.search),
+                      label: Text(l10n.findPhysiotherapist),
+                    ),
+                  ),
+                ],
+                if (role == UserRole.physiotherapist) ...[
+                  const SizedBox(height: 24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: FilledButton.icon(
+                      key: const Key('open-referrals'),
+                      onPressed: () =>
+                          context.push('/physiotherapist/referrals'),
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: Text(l10n.myReferralsTitle),
+                    ),
+                  ),
+                ],
+                if (role == UserRole.patient && !simple) ...patientLinks,
               ],
             ),
-            const SizedBox(height: 16),
-            if (profile is ProviderProfile && !profile.profileCompleted) ...[
-              const ProfileIncompleteNotice(),
-              const SizedBox(height: 16),
-            ],
-            // M4: the patient's home shows today's doses.
-            if (role == UserRole.patient) ...[
-              const ReminderNotices(),
-              const TodaySection(),
-              // M11: once a day, "What did you eat today?" (ADR-037).
-              const FoodCheckinCard(),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: const Key('open-adherence'),
-                  onPressed: () => context.push('/patient/adherence'),
-                  icon: const Icon(Icons.insights_outlined),
-                  label: Text(l10n.adherenceTitle),
-                ),
-              ),
-            ],
-            // M8: what needs the professional's attention (FR-067, FR-068).
-            if (role == UserRole.doctor) const DoctorDashboardSection(),
-            if (role == UserRole.physiotherapist)
-              const PhysiotherapistDashboardSection(),
-            if (role == UserRole.doctor) ...[
-              const SizedBox(height: 24),
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-my-patients'),
-                  onPressed: () => context.push('/doctor/patients'),
-                  icon: const Icon(Icons.groups_outlined),
-                  label: Text(l10n.myPatientsTitle),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 56,
-                child: OutlinedButton.icon(
-                  key: const Key('open-directory'),
-                  onPressed: () => context.push('/doctor/physiotherapists'),
-                  icon: const Icon(Icons.search),
-                  label: Text(l10n.findPhysiotherapist),
-                ),
-              ),
-            ],
-            if (role == UserRole.physiotherapist) ...[
-              const SizedBox(height: 24),
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-referrals'),
-                  onPressed: () => context.push('/physiotherapist/referrals'),
-                  icon: const Icon(Icons.assignment_outlined),
-                  label: Text(l10n.myReferralsTitle),
-                ),
-              ),
-            ],
-            if (role == UserRole.patient) ...[
-              const SizedBox(height: 24),
-              // Patient primary actions are at least 56 dp high (UI/UX guide).
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-care-team'),
-                  onPressed: () => context.push('/patient/care-team'),
-                  icon: const Icon(Icons.medical_services_outlined),
-                  label: Text(
-                    l10n.careTeamTitle,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-my-medications'),
-                  onPressed: () => context.push('/patient/medications'),
-                  icon: const Icon(Icons.medication_outlined),
-                  label: Text(
-                    l10n.myMedicationsTitle,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-my-instructions'),
-                  onPressed: () => context.push('/patient/instructions'),
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(
-                    l10n.myInstructions,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-my-rehabilitation'),
-                  onPressed: () => context.push('/patient/rehabilitation'),
-                  icon: const Icon(Icons.accessibility_new),
-                  label: Text(
-                    l10n.myRehabilitation,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 56,
-                child: FilledButton.icon(
-                  key: const Key('open-my-records'),
-                  onPressed: () => context.push('/patient/records'),
-                  icon: const Icon(Icons.folder_shared_outlined),
-                  label: Text(
-                    l10n.myRecordsTitle,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 56,
-                child: OutlinedButton.icon(
-                  key: const Key('patient-profile-button'),
-                  onPressed: () => context.push('/profile'),
-                  icon: const Icon(Icons.person_outline),
-                  label: Text(
-                    l10n.myProfile,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),

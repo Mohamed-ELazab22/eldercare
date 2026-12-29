@@ -9,7 +9,7 @@ abstract final class AppColors {
   static const darkText = Color(0xFF25312D);
 
   // Status colours: always shown together with an icon and a word, never alone.
-  static const statusOk = Color(0xFF2E7D32);
-  static const statusWarning = Color(0xFF9A6700);
+  static const statusOk = Color(0xFF2A7230);
+  static const statusWarning = Color(0xFF8A5C00);
   static const statusError = Color(0xFFB3261E);
 }

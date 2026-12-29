@@ -153,8 +153,8 @@ class ExactAlarmScreen extends ConsumerWidget {
                 text: l10n.saved,
               )
             else
-              SizedBox(
-                height: 56,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: FilledButton.icon(
                   key: const Key('open-exact-alarm-settings'),
                   onPressed: () => ref

@@ -103,7 +103,9 @@ Future<FakeSpeech> openHome(
     tester,
     backend: data.backend,
     storage: MemoryTokenStorage(session('a', 'r', role: role)),
-    assistantStore: MemoryAssistantSettingsStore(settings),
+    assistantStore: MemoryAssistantSettingsStore(
+      settings.copyWith(largerTextAsked: true),
+    ),
     languageStore: MemoryLanguageStore(language),
     speech: fake,
     overrides: [clockProvider.overrideWithValue(() => _now)],
