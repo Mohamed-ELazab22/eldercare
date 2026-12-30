@@ -125,6 +125,13 @@ void main() {
     expect(switchValue(tester, 'elderly-mode'), isFalse);
     expect(switchValue(tester, 'assistant-voice'), isTrue);
     expect(switchValue(tester, 'say-names'), isFalse);
+    // M13: the daily games card is on by default for patients (ADR-039).
+    await scrollTo(tester, find.byKey(const Key('mind-games')));
+    expect(switchValue(tester, 'mind-games'), isTrue);
+    await scrollTo(
+      tester,
+      find.text('These settings are kept on this phone only.'),
+    );
     expect(
       find.text('These settings are kept on this phone only.'),
       findsOneWidget,
@@ -137,6 +144,8 @@ void main() {
 
       expect(switchValue(tester, 'assistant-voice'), isFalse);
       expect(switchValue(tester, 'elderly-mode'), isFalse);
+      // The daily games are for patients only.
+      expect(find.byKey(const Key('mind-games')), findsNothing);
     });
   }
 

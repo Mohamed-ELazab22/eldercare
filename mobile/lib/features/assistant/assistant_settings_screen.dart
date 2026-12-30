@@ -55,6 +55,18 @@ class AssistantSettingsScreen extends ConsumerWidget {
               subtitle: Text(l10n.sayNamesHint),
             ),
             const _TestVoice(),
+            // M13: the daily mind exercise card, patients only (ADR-039).
+            if (role == UserRole.patient) ...[
+              const Divider(),
+              SwitchListTile(
+                key: const Key('mind-games'),
+                value: settings.mindGames,
+                onChanged: (on) =>
+                    notifier.update(settings.copyWith(mindGames: on)),
+                title: Text(l10n.mindSettingsTitle),
+                subtitle: Text(l10n.mindSettingsHint),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Text(

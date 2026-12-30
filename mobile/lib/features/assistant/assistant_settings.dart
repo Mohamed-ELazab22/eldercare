@@ -14,6 +14,8 @@ class AssistantSettings {
     this.voiceOn,
     this.sayNames = false,
     this.largerTextAsked = false,
+    this.mindGames = true,
+    this.mindSkippedDay,
   });
 
   /// Larger text, higher contrast, bigger buttons, simpler patient Home.
@@ -32,6 +34,14 @@ class AssistantSettings {
   /// (asked once, on the first launch).
   final bool largerTextAsked;
 
+  /// The daily mind exercise card on the patient's Home (M13, ADR-039). On
+  /// by default (decision D5); the patient can turn it off.
+  final bool mindGames;
+
+  /// The day (yyyy-mm-dd, the phone's date) the patient tapped "Not today",
+  /// so the card stays away until tomorrow.
+  final String? mindSkippedDay;
+
   bool voiceFor(UserRole role) => voiceOn ?? role == UserRole.patient;
 
   AssistantSettings copyWith({
@@ -39,11 +49,15 @@ class AssistantSettings {
     bool? voiceOn,
     bool? sayNames,
     bool? largerTextAsked,
+    bool? mindGames,
+    String? mindSkippedDay,
   }) => AssistantSettings(
     elderlyMode: elderlyMode ?? this.elderlyMode,
     voiceOn: voiceOn ?? this.voiceOn,
     sayNames: sayNames ?? this.sayNames,
     largerTextAsked: largerTextAsked ?? this.largerTextAsked,
+    mindGames: mindGames ?? this.mindGames,
+    mindSkippedDay: mindSkippedDay ?? this.mindSkippedDay,
   );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +65,8 @@ class AssistantSettings {
     if (voiceOn != null) 'voice_on': voiceOn,
     'say_names': sayNames,
     'larger_text_asked': largerTextAsked,
+    'mind_games': mindGames,
+    if (mindSkippedDay != null) 'mind_skipped_day': mindSkippedDay,
   };
 
   /// Anything missing or of the wrong type falls back to the default.
@@ -61,6 +77,11 @@ class AssistantSettings {
       voiceOn: json['voice_on'] is bool ? json['voice_on'] as bool : null,
       sayNames: flag('say_names'),
       largerTextAsked: flag('larger_text_asked'),
+      // On unless the patient turned it off.
+      mindGames: json['mind_games'] is! bool || json['mind_games'] as bool,
+      mindSkippedDay: json['mind_skipped_day'] is String
+          ? json['mind_skipped_day'] as String
+          : null,
     );
   }
 
@@ -70,14 +91,22 @@ class AssistantSettings {
       other.elderlyMode == elderlyMode &&
       other.voiceOn == voiceOn &&
       other.sayNames == sayNames &&
-      other.largerTextAsked == largerTextAsked;
+      other.largerTextAsked == largerTextAsked &&
+      other.mindGames == mindGames &&
+      other.mindSkippedDay == mindSkippedDay;
 
   @override
   String toString() => toJson().toString();
 
   @override
-  int get hashCode =>
-      Object.hash(elderlyMode, voiceOn, sayNames, largerTextAsked);
+  int get hashCode => Object.hash(
+    elderlyMode,
+    voiceOn,
+    sayNames,
+    largerTextAsked,
+    mindGames,
+    mindSkippedDay,
+  );
 }
 
 /// Where the settings are kept. Tests use a memory store.

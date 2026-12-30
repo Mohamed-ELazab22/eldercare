@@ -71,6 +71,16 @@ class PatientProgressScreen extends ConsumerWidget {
                           title: l10n.foodDiaryTitle,
                           child: _Note(l10n.progressNotShared),
                         ),
+                // M13 (ADR-039): the daily mind exercise trend, doctors only,
+                // under `medical_records`; always with the fixed note.
+                if (source is PatientSource)
+                  _Section(
+                    key: const Key('progress-mind'),
+                    title: l10n.progressMindTitle,
+                    child: value.mind == null
+                        ? _Note(l10n.progressNotShared)
+                        : _MindPart(weeks: value.mind!),
+                  ),
                 _Section(
                   key: const Key('progress-pain'),
                   title: l10n.progressPainTitle,
@@ -267,6 +277,193 @@ class _AdherencePart extends StatelessWidget {
     );
   }
 }
+
+/// Daily mind exercises (M13, ADR-039): bars for days played (0-7) and a line
+/// for the share correct. A week with fewer than 3 days has no point on the
+/// line (a gap, not a drop). The note above it is always shown.
+class _MindPart extends StatelessWidget {
+  const _MindPart({required this.weeks});
+
+  final List<WeekMind> weeks;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dayMonth = DateFormat.Md(locale);
+    String range(WeekMind w) =>
+        '${dayMonth.format(w.weekStart)}–${dayMonth.format(w.weekEnd)}';
+    final played = weeks.any((w) => w.daysPlayed > 0);
+
+    // Days use the same 0-100 scale as the share: 7 days = 100.
+    final chart = SizedBox(
+      height: 200,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            BarChart(
+              BarChartData(
+                // Each bar centred in its own slot, where the line chart
+                // drawn on top puts that week's point.
+                alignment: BarChartAlignment.spaceAround,
+                minY: 0,
+                maxY: 100,
+                barTouchData: BarTouchData(enabled: false),
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(
+                  drawVerticalLine: false,
+                  horizontalInterval: 25,
+                ),
+                titlesData: _mindTitles(weeks, dayMonth),
+                barGroups: [
+                  for (final (i, w) in weeks.indexed)
+                    BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: w.daysPlayed * 100 / 7,
+                          width: 14,
+                          color: AppColors.softSage,
+                          borderSide: const BorderSide(
+                            color: AppColors.forestGreen,
+                          ),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            LineChart(
+              LineChartData(
+                minX: -0.5,
+                maxX: weeks.length - 0.5,
+                minY: 0,
+                maxY: 100,
+                lineTouchData: const LineTouchData(enabled: false),
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(show: false),
+                titlesData: _mindTitles(weeks, dayMonth, hidden: true),
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: [
+                      for (final (i, w) in weeks.indexed)
+                        w.correctPercent == null
+                            ? FlSpot.nullSpot
+                            : FlSpot(
+                                i.toDouble(),
+                                w.correctPercent!.toDouble(),
+                              ),
+                    ],
+                    color: AppColors.forestGreen,
+                    barWidth: 3,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          key: const Key('progress-mind-note'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_outline, color: AppColors.forestGreen),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.progressMindNote)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (!played)
+          _Note(l10n.progressMindNone)
+        else ...[
+          Semantics(
+            key: const Key('mind-chart'),
+            label: l10n.progressMindChart(weeks.length),
+            child: ExcludeSemantics(child: chart),
+          ),
+          const SizedBox(height: 8),
+          Text(l10n.progressMindDaysHint),
+          Text(l10n.progressMindShareHint),
+          ExpansionTile(
+            key: const Key('mind-numbers'),
+            tilePadding: EdgeInsets.zero,
+            title: Text(l10n.progressShowNumbers),
+            children: [
+              for (final w in weeks.reversed)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      w.correctPercent == null
+                          ? l10n.progressMindWeekLineNoShare(
+                              ltrPart(range(w)),
+                              w.daysPlayed,
+                            )
+                          : l10n.progressMindWeekLine(
+                              ltrPart(range(w)),
+                              w.daysPlayed,
+                              w.correctPercent!,
+                            ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Axis labels for the mind chart; the line chart drawn on top reserves the
+/// same space with empty labels so both charts line up.
+FlTitlesData _mindTitles(
+  List<WeekMind> weeks,
+  DateFormat dayMonth, {
+  bool hidden = false,
+}) => FlTitlesData(
+  topTitles: const AxisTitles(),
+  rightTitles: const AxisTitles(),
+  leftTitles: AxisTitles(
+    sideTitles: SideTitles(
+      showTitles: true,
+      reservedSize: 44,
+      interval: 25,
+      getTitlesWidget: (value, meta) => SideTitleWidget(
+        meta: meta,
+        child: _axisText(hidden ? '' : '${value.round()}%'),
+      ),
+    ),
+  ),
+  bottomTitles: AxisTitles(
+    sideTitles: SideTitles(
+      showTitles: true,
+      reservedSize: 28,
+      interval: 1,
+      getTitlesWidget: (value, meta) {
+        final i = value.round();
+        final show =
+            !hidden && (i.isEven || i == weeks.length - 1) && value == i;
+        return SideTitleWidget(
+          meta: meta,
+          child: _axisText(
+            show && i >= 0 && i < weeks.length
+                ? dayMonth.format(weeks[i].weekStart)
+                : '',
+          ),
+        );
+      },
+    ),
+  ),
+);
 
 /// Pain ratings over time, with a line at 7 (high pain, FR-068).
 class _PainPart extends StatelessWidget {

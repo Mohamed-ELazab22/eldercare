@@ -14,6 +14,7 @@ import '../auth/register_screen.dart' show roleName;
 import '../dashboard/dashboard_sections.dart';
 import '../food/food_checkin_screens.dart';
 import '../medications/reminder_setup.dart';
+import '../mind/mind_card.dart';
 import '../medications/today_section.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_models.dart';
@@ -208,6 +209,8 @@ class HomeScreen extends ConsumerWidget {
                   const TodaySection(),
                   // M11: once a day, "What did you eat today?" (ADR-037).
                   const FoodCheckinCard(),
+                  // M13: "Fancy a little game today?", skippable (ADR-039).
+                  const MindCard(),
                   if (!simple) adherenceLink,
                   // M12: elderly mode keeps the first screen short: the latest
                   // instruction, then everything else under "More".

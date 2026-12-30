@@ -11,6 +11,7 @@ import '../../features/care/enter_code_screen.dart';
 import '../../features/care/invite_screen.dart';
 import '../../features/directory/directory_screen.dart';
 import '../../features/food/food_checkin_screens.dart';
+import '../../features/mind/mind_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/instructions/instructions_screens.dart';
@@ -105,6 +106,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                 ],
               ),
+            // M13: today's mind exercise (ADR-039).
+            if (role == UserRole.patient)
+              GoRoute(path: 'mind', builder: (_, _) => const MindScreen()),
             // M6: rehabilitation for the patient, referrals for the
             // physiotherapist.
             if (role == UserRole.patient)

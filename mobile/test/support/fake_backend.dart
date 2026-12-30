@@ -58,6 +58,14 @@ class FakeBackend implements HttpClientAdapter {
         'server_time': '2026-12-18T09:00:00Z',
       });
     });
+    // Today's mind exercise (M13): already done, so the Home card stays
+    // hidden unless a test scripts otherwise.
+    on('GET', '/me/mind-exercises', (_) {
+      return const FakeResponse(200, {
+        'date': '2026-12-18',
+        'done_games': ['shopping_list', 'pairs', 'money', 'calendar'],
+      });
+    });
     on('GET', '/dashboard/doctor', (_) {
       return const FakeResponse(200, {
         'low_adherence': [],
