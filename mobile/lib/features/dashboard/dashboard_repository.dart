@@ -16,6 +16,13 @@ class DashboardRepository {
     return DoctorDashboard.fromJson(r.data!);
   });
 
+  Future<FollowUpList> followUp() => callApi(() async {
+    final r = await _dio.get<Map<String, dynamic>>(
+      '/dashboard/doctor/follow-up',
+    );
+    return FollowUpList.fromJson(r.data!);
+  });
+
   Future<PhysiotherapistDashboard> physiotherapist() => callApi(() async {
     final r = await _dio.get<Map<String, dynamic>>(
       '/dashboard/physiotherapist',
@@ -39,6 +46,11 @@ final doctorDashboardProvider = FutureProvider.autoDispose<DoctorDashboard>((
 ) {
   _signedIn(ref);
   return ref.watch(dashboardRepositoryProvider).doctor();
+}, retry: (_, _) => null);
+
+final doctorFollowUpProvider = FutureProvider.autoDispose<FollowUpList>((ref) {
+  _signedIn(ref);
+  return ref.watch(dashboardRepositoryProvider).followUp();
 }, retry: (_, _) => null);
 
 final physiotherapistDashboardProvider =

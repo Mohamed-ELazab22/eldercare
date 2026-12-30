@@ -822,5 +822,21 @@
   "progressMindNone": "لم تُلعب أي ألعاب خلال هذه الأسابيع الثمانية.",
   "progressMindChart": "أيام اللعب ونسبة الإجابات الصحيحة خلال {weeks} أسابيع",
   "progressMindWeekLine": "{range}: {days} من 7 أيام، {percent}% صحيح",
-  "progressMindWeekLineNoShare": "{range}: {days} من 7 أيام"
+  "progressMindWeekLineNoShare": "{range}: {days} من 7 أيام",
+  "followUpTitle": "قد يحتاج إلى متابعة هذا الأسبوع",
+  "followUpHigher": "أعلى",
+  "followUpModerate": "متوسط",
+  "followUpNotEnoughData": "بيانات غير كافية",
+  "followUpAnswered": "تمت الإجابة عن {answered} من {total} جرعة خلال آخر 7 أيام",
+  "followUpNote": "أداة إنذار مبكر دُرّبت على بيانات اصطناعية، وليست مقياسًا سريريًا مُعتمدًا. هي اقتراح للمتابعة، وليست تشخيصًا.",
+  "followUpReasonTaken7d": "أُخذت {value}٪ من الجرعات المُجاب عنها خلال آخر 7 أيام",
+  "followUpReasonTaken28d": "أُخذت {value}٪ من الجرعات المُجاب عنها خلال آخر 4 أسابيع",
+  "followUpReasonSkipped7d": "سُجّلت {value} جرعة على أنها لم تؤخذ خلال آخر 7 أيام",
+  "followUpReasonAnswerRate": "إجابات مسجّلة أقل هذا الأسبوع ({value}٪ من الجرعات)",
+  "followUpReasonEvening": "الجرعات المسائية تُسجَّل أكثر على أنها لم تؤخذ ({value}٪)",
+  "followUpReasonWeekend": "جرعات الجمعة والسبت تُسجَّل أكثر على أنها لم تؤخذ ({value}٪)",
+  "followUpReasonDelay": "تُسجَّل الإجابات عادةً بعد موعد الجرعة بنحو {value} ساعة",
+  "followUpReasonMedicines": "عدد الأدوية في الجدول: {value}",
+  "followUpReasonDosesPerDay": "عدد الجرعات اليومية في الجدول: {value}",
+  "followUpReasonBaseline": "أُخذ أقل من 70٪ من الجرعات المُجاب عنها الأسبوع الماضي ({value}٪)"
 }

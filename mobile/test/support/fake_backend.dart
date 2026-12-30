@@ -74,6 +74,14 @@ class FakeBackend implements HttpClientAdapter {
         'patients_not_sharing_medications': 0,
       });
     });
+    // M14: nobody to follow up unless a test scripts some.
+    on('GET', '/dashboard/doctor/follow-up', (_) {
+      return const FakeResponse(200, {
+        'patients': [],
+        'mode': 'model',
+        'trained_on': '2026-12-30',
+      });
+    });
     on('GET', '/dashboard/physiotherapist', (_) {
       return const FakeResponse(200, {
         'high_pain': [],
