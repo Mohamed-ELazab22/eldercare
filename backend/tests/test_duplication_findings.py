@@ -1,18 +1,18 @@
 """Therapeutic duplication as a finding: two different ingredients that DDInter's drug
 pages place in the same drug class. Synthetic pages only (no DDInter data)."""
 
-from zoneinfo import ZoneInfo
-
 import pytest
 
-from app.core import clock
 from app.modules.safety.engine import IngredientInfo, Medicine, run_check
 from app.modules.safety.importing_pages import import_ddinter_pages
 from app.modules.safety.models import SafetyCheckFinding
+from tests.conftest import cairo_today
 from tests.test_ddinter_pages_import import VERSION, write_cache
 
-TODAY = clock.now().astimezone(ZoneInfo("Africa/Cairo")).date().isoformat()
-SCHEDULE = {"kind": "fixed_times", "times": ["08:00"], "start_date": TODAY}
+
+def schedule() -> dict:
+    """08:00 from the patient's today, built when the test runs (see cairo_today)."""
+    return {"kind": "fixed_times", "times": ["08:00"], "start_date": cairo_today().isoformat()}
 
 
 def ingredient(n: int, name: str) -> IngredientInfo:
@@ -106,7 +106,7 @@ def test_a_check_reports_the_duplication_with_ddinters_class(care, pages, db_ses
         {
             "catalog_product_id": str(pages.generic["Neurodine"].id),
             "dosage": "1 tablet",
-            "schedule": SCHEDULE,
+            "schedule": schedule(),
         },
     )
     assert existing.status_code == 201, existing.text
@@ -143,7 +143,7 @@ def test_other_findings_have_no_drug_class(care, synthetic_catalog):
         {
             "catalog_product_id": str(synthetic_catalog.product["EG-903"].id),
             "dosage": "1 tablet",
-            "schedule": SCHEDULE,
+            "schedule": schedule(),
         },
     )
     body = care.call(

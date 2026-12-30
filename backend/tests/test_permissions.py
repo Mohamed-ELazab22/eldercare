@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.modules.safety.models import CatalogProduct
-from tests.conftest import PASSWORD, auth_header, denials, prescribe
+from tests.conftest import PASSWORD, auth_header, cairo_today, denials, prescribe
 
 CALLERS = ("anonymous", "patient", "doctor", "physiotherapist")
 NO_CODE = {"code": "ABCD-EFGH"}  # well-formed but unknown: 404 for allowed callers
@@ -270,10 +270,22 @@ RESOURCE_MATRIX += [
 # patient gets 200 or 201 with their own (empty) data, and 404 for this patient's reminder.
 
 R = "/api/v1/personal-reminders"
-TODAY = datetime.now(ZoneInfo("Africa/Cairo")).date().isoformat()
-M4_SCHEDULE = {"kind": "fixed_times", "times": ["08:00"], "start_date": TODAY}
-M4_MEDICATION = {"entered_name": "Synthetic", "dosage": "1", "schedule": M4_SCHEDULE}
-M4_REMINDER = {"medication_name": "Synthetic", "schedule": M4_SCHEDULE}
+
+
+def m4_schedule(**changes) -> dict:
+    """08:00 from the patient's today, built when the test runs (see cairo_today)."""
+    start = cairo_today().isoformat()
+    return {"kind": "fixed_times", "times": ["08:00"], "start_date": start, **changes}
+
+
+def m4_medication(**changes) -> dict:
+    return {"entered_name": "Synthetic", "dosage": "1", "schedule": m4_schedule(), **changes}
+
+
+def m4_reminder() -> dict:
+    return {"medication_name": "Synthetic", "schedule": m4_schedule()}
+
+
 OCCURRENCES = "/api/v1/me/occurrences?from=2027-01-01T00:00:00Z&to=2027-01-08T00:00:00Z"
 OWN_DATA = (401, 200, 403, 403, 200, 403)
 
@@ -287,7 +299,7 @@ RESOURCE_MATRIX += [
     _row("GET", f"{P}/personal-reminders", None, 401, 403, 200, 403, 403, 403),
     _row("GET", f"{P}/adherence", None, *READ),
     _row("GET", R, None, *OWN_DATA),
-    _row("POST", R, M4_REMINDER, 401, 201, 403, 403, 201, 403),
+    _row("POST", R, FromIds("new_reminder"), 401, 201, 403, 403, 201, 403),
     _row("PATCH", R + "/{patient_reminder_id}", {"dosage_note": "x"}, 401, 200, 403, 403, 404, 403),
     _row("DELETE", R + "/{patient_reminder_id}", None, 401, 204, 403, 403, 404, 403),
     _row("GET", OCCURRENCES, None, *OWN_DATA),
@@ -431,10 +443,10 @@ def resources(client, create_user, create_doctor, make_relationship, db_session)
     db_session.add(product)
     db_session.flush()
     ids["pending_check_id"] = check({"entered_name": "Synthetic"}, decide=False)
-    ids["medication_with_check"] = {
-        **M4_MEDICATION,
-        "safety_check_id": check({"entered_name": M4_MEDICATION["entered_name"]}),
-    }
+    ids["medication_with_check"] = m4_medication(
+        safety_check_id=check({"entered_name": m4_medication()["entered_name"]})
+    )
+    ids["new_reminder"] = m4_reminder()
     ids["link"] = {
         "catalog_product_id": str(product.id),
         "safety_check_id": check(
@@ -442,7 +454,7 @@ def resources(client, create_user, create_doctor, make_relationship, db_session)
         ),
     }
     ids["patient_reminder_id"] = client.post(
-        "/api/v1/personal-reminders", json=M4_REMINDER, headers=auth_header(patient.access_token)
+        "/api/v1/personal-reminders", json=m4_reminder(), headers=auth_header(patient.access_token)
     ).json()["id"]
     ids["answer"] = {
         "source_type": "doctor_medication",
@@ -461,8 +473,7 @@ def next_dose_time() -> datetime:
 
 def next_dose_medication() -> dict:
     local = next_dose_time().astimezone(ZoneInfo("Africa/Cairo"))
-    schedule = {**M4_SCHEDULE, "times": [local.strftime("%H:%M")]}
-    return {**M4_MEDICATION, "schedule": schedule}
+    return m4_medication(schedule=m4_schedule(times=[local.strftime("%H:%M")]))
 
 
 @pytest.mark.parametrize(("method", "path", "body", "caller", "expected"), RESOURCE_CASES)

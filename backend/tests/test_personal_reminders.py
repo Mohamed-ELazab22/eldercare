@@ -1,20 +1,31 @@
 """Personal reminders (FR-029, FR-030, FR-031; BR-006) and the time-zone change
 (SRS 6.5 rule 5)."""
 
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
 
 from app.modules.medications.models import PersonalReminder
 from app.modules.scheduling.models import ScheduleVersion
-from tests.conftest import audit_events, auth_header, denials
+from tests.conftest import audit_events, auth_header, cairo_today, denials
 
-TODAY = datetime.now(ZoneInfo("Africa/Cairo")).date()  # the patient's today, not the machine's
-SCHEDULE = {"kind": "fixed_times", "times": ["21:00"], "start_date": TODAY.isoformat()}
-NEW = {"medication_name": "Synthetic Vitamin", "dosage_note": "1 capsule", "schedule": SCHEDULE}
 URL = "/api/v1/personal-reminders"
+
+
+def schedule(**changes) -> dict:
+    """21:00 from the patient's today, built when the test runs (see cairo_today)."""
+    start = cairo_today().isoformat()
+    return {"kind": "fixed_times", "times": ["21:00"], "start_date": start, **changes}
+
+
+def new(**changes) -> dict:
+    return {
+        "medication_name": "Synthetic Vitamin",
+        "dosage_note": "1 capsule",
+        "schedule": schedule(),
+        **changes,
+    }
 
 
 def versions(db_session, source_id):
@@ -29,7 +40,7 @@ def versions(db_session, source_id):
 
 @pytest.fixture
 def reminder(care):
-    response = care.call(care.patient, "POST", URL, json=NEW)
+    response = care.call(care.patient, "POST", URL, json=new())
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -73,13 +84,13 @@ def test_doctors_see_only_shared_reminders(care, reminder, db_session):
 
 
 def test_shared_at_creation(care, db_session):
-    created = care.call(care.patient, "POST", URL, json={**NEW, "shared_with_doctors": True})
+    created = care.call(care.patient, "POST", URL, json=new(shared_with_doctors=True))
     actions = [row.action for row in audit_events(db_session, resource_id=created.json()["id"])]
     assert actions == ["personal_reminder.created", "personal_reminder.shared"]
 
 
 def test_edit_name_and_schedule(care, reminder, db_session):
-    changed = {**SCHEDULE, "times": ["08:00", "21:00"]}
+    changed = schedule(times=["08:00", "21:00"])
     response = care.call(
         care.patient,
         "PATCH",
@@ -101,7 +112,7 @@ def test_unchanged_values_write_no_audit_row(care, reminder, db_session):
         care.patient,
         "PATCH",
         f"{URL}/{reminder['id']}",
-        json={"medication_name": NEW["medication_name"], "schedule": SCHEDULE},
+        json={"medication_name": new()["medication_name"], "schedule": schedule()},
     )
     actions = [row.action for row in audit_events(db_session, resource_id=reminder["id"])]
     assert actions == ["personal_reminder.created"]
@@ -135,7 +146,7 @@ def test_another_patients_reminder_is_not_found(care, reminder, create_user):
 def test_doctors_cannot_use_the_patient_endpoints(care, reminder, audit_session):
     for method, url, body in (
         ("GET", URL, None),
-        ("POST", URL, NEW),
+        ("POST", URL, new()),
         ("PATCH", f"{URL}/{reminder['id']}", {"dosage_note": "x"}),
         ("DELETE", f"{URL}/{reminder['id']}", None),
     ):
@@ -148,25 +159,30 @@ def test_patient_uses_own_list_not_the_doctor_view(care, audit_session):
     assert response.status_code == 403  # the doctor view is for doctors only
 
 
+def _ended_two_days_ago() -> dict:
+    today = cairo_today()
+    return new(
+        schedule=schedule(
+            start_date=(today - timedelta(days=5)).isoformat(),
+            end_date=(today - timedelta(days=2)).isoformat(),
+        )
+    )
+
+
+# Each case builds its body when the test runs, so the dates are never yesterday's.
 @pytest.mark.parametrize(
-    "body",
+    "make_body",
     [
-        {**NEW, "medication_name": " "},
-        {**NEW, "dosage_note": "x" * 201},
-        {**NEW, "schedule": {**SCHEDULE, "kind": "as_needed"}},
-        {
-            **NEW,
-            "schedule": {
-                **SCHEDULE,
-                "start_date": (TODAY - timedelta(days=5)).isoformat(),
-                "end_date": (TODAY - timedelta(days=2)).isoformat(),
-            },
-        },
-        {**NEW, "prescribed_by": "x"},
+        lambda: new(medication_name=" "),
+        lambda: new(dosage_note="x" * 201),
+        lambda: new(schedule=schedule(kind="as_needed")),
+        _ended_two_days_ago,
+        lambda: new(prescribed_by="x"),
     ],
+    ids=["blank-name", "long-note", "as-needed-with-times", "ended", "prescribed-by"],
 )
-def test_invalid_reminder_is_refused(care, body):
-    assert care.call(care.patient, "POST", URL, json=body).status_code == 422
+def test_invalid_reminder_is_refused(care, make_body):
+    assert care.call(care.patient, "POST", URL, json=make_body()).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -178,7 +194,7 @@ def test_invalid_edit_is_refused(care, reminder, body):
 
 
 def test_as_needed_reminder(care):
-    body = {**NEW, "schedule": {"kind": "as_needed", "start_date": TODAY.isoformat()}}
+    body = new(schedule={"kind": "as_needed", "start_date": cairo_today().isoformat()})
     assert care.call(care.patient, "POST", URL, json=body).status_code == 201
 
 
@@ -188,11 +204,11 @@ def test_as_needed_reminder(care):
 def test_time_zone_change_continues_running_schedules_in_the_new_zone(care, reminder, db_session):
     medication = care.prescribe(
         care.doctor,
-        json={"entered_name": "Synthetic Drug", "dosage": "1", "schedule": SCHEDULE},
+        json={"entered_name": "Synthetic Drug", "dosage": "1", "schedule": schedule()},
     ).json()
     stopped = care.prescribe(
         care.doctor,
-        json={"entered_name": "Old Drug", "dosage": "1", "schedule": SCHEDULE},
+        json={"entered_name": "Old Drug", "dosage": "1", "schedule": schedule()},
     ).json()
     care.call(care.doctor, "POST", f"/medications/{stopped['id']}/stop", json={})
 

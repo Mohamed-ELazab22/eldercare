@@ -21,7 +21,7 @@ from app.modules.medications.common import patient_today
 from app.modules.safety.importing import name_key
 from app.modules.safety.models import Ingredient, InteractionPair, InteractionSubject
 from tests.conftest import audit_events, auth_header
-from tests.test_duplication_findings import SCHEDULE
+from tests.test_duplication_findings import schedule
 
 VERSION = "DDInter 2.0 pages, synthetic"
 CHECKIN = "/api/v1/me/food-checkin"
@@ -80,14 +80,14 @@ def food(synthetic_catalog, db_session):
 def prescribe(care, cat, name, who=None):
     response = care.prescribe(
         who or care.doctor,
-        {"catalog_product_id": str(cat.generic[name].id), "dosage": "1", "schedule": SCHEDULE},
+        {"catalog_product_id": str(cat.generic[name].id), "dosage": "1", "schedule": schedule()},
     )
     assert response.status_code == 201, response.text
     return response.json()
 
 
 def reminder(care, cat, name, shared):
-    body = {"medication_name": name, "schedule": SCHEDULE, "shared_with_doctors": shared}
+    body = {"medication_name": name, "schedule": schedule(), "shared_with_doctors": shared}
     if cat is not None:
         body["catalog_product_id"] = str(cat.generic[name].id)
     response = care.call(care.patient, "POST", "/api/v1/personal-reminders", json=body)
@@ -242,7 +242,7 @@ def test_known_interactions_list_only_ddinter_rows_with_shared_medicines(care, f
 def test_medicines_without_food_data_are_listed_once(care, food):
     prescribe(care, food, "Cardiomab")  # no drug page
     care.prescribe(
-        care.doctor, {"entered_name": "Free text pill", "dosage": "1", "schedule": SCHEDULE}
+        care.doctor, {"entered_name": "Free text pill", "dosage": "1", "schedule": schedule()}
     )
     reminder(care, None, "Herbal mix", shared=True)  # not linked to the catalog
     save(care, chip_keys=["grapefruit"])

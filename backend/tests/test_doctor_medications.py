@@ -1,20 +1,30 @@
 """Doctor-managed medications (FR-027, FR-028; BR-005, BR-016; SRS 6.5 rule 5)."""
 
 from datetime import UTC, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select
 
 from app.core import clock
 from app.modules.scheduling.models import ScheduleVersion
-from tests.conftest import audit_events, denials
+from tests.conftest import audit_events, cairo_today, denials
 
-# The patient's today (Cairo), not the machine's: CI runs in UTC.
-CAIRO_TODAY = datetime.now(ZoneInfo("Africa/Cairo")).date()
-TODAY = CAIRO_TODAY.isoformat()
-SCHEDULE = {"kind": "fixed_times", "times": ["08:00", "20:00"], "start_date": TODAY}
-NEW = {"entered_name": "Synthetic Drug A", "dosage": "1 tablet 5 mg", "schedule": SCHEDULE}
+
+def schedule(**changes) -> dict:
+    """Twice a day from the patient's today, built when the test runs (see cairo_today)."""
+    start = cairo_today().isoformat()
+    return {"kind": "fixed_times", "times": ["08:00", "20:00"], "start_date": start, **changes}
+
+
+def new(**changes) -> dict:
+    return {
+        "entered_name": "Synthetic Drug A",
+        "dosage": "1 tablet 5 mg",
+        "schedule": schedule(),
+        **changes,
+    }
+
+
 # A well-formed check id, for requests that must fail before the check is looked at.
 ANY_CHECK = "00000000-0000-4000-8000-000000000000"
 
@@ -31,7 +41,7 @@ def versions(db_session, medication_id):
 
 @pytest.fixture
 def medication(care):
-    response = care.prescribe(care.doctor, json=NEW)
+    response = care.prescribe(care.doctor, json=new())
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -72,7 +82,7 @@ def test_patient_and_every_linked_doctor_see_it(care, medication, db_session):
 def test_patient_cannot_prescribe_edit_or_stop(care, medication, audit_session):
     path = f"/medications/{medication['id']}"
     for method, url, body in (
-        ("POST", "/medications", NEW),
+        ("POST", "/medications", new()),
         ("PATCH", path, {"dosage": "2 tablets"}),
         ("POST", f"{path}/stop", {}),
     ):
@@ -114,7 +124,7 @@ def test_dosage_edit_keeps_the_schedule_version(care, medication, db_session):
 
 
 def test_schedule_edit_starts_a_new_version(care, medication, db_session):
-    changed = {**SCHEDULE, "times": ["09:00"]}
+    changed = schedule(times=["09:00"])
     response = care.call(
         care.doctor, "PATCH", f"/medications/{medication['id']}", json={"schedule": changed}
     )
@@ -129,7 +139,7 @@ def test_schedule_edit_starts_a_new_version(care, medication, db_session):
 
 def test_sending_the_same_schedule_is_not_a_new_version(care, medication, db_session):
     response = care.call(
-        care.doctor, "PATCH", f"/medications/{medication['id']}", json={"schedule": SCHEDULE}
+        care.doctor, "PATCH", f"/medications/{medication['id']}", json={"schedule": schedule()}
     )
     assert response.json()["version"] == 1
     assert len(versions(db_session, medication["id"])) == 1
@@ -152,14 +162,14 @@ def test_stop_ends_the_schedule_and_freezes_the_medication(care, medication, db_
         assert again.status_code == 409
         assert again.json()["error"]["code"] == "medication_stopped"
     # Stopped medications stay visible, after the active ones.
-    care.prescribe(care.doctor, json=NEW)
+    care.prescribe(care.doctor, json=new())
     listed = care.call(care.other_doctor, "GET", "/medications").json()["items"]
     assert [item["status"] for item in listed] == ["active", "stopped"]
 
 
 def test_completed_is_derived_from_the_end_date(care, monkeypatch):
-    ending = {**SCHEDULE, "end_date": TODAY}
-    created = care.prescribe(care.doctor, json={**NEW, "schedule": ending})
+    ending = schedule(end_date=cairo_today().isoformat())
+    created = care.prescribe(care.doctor, json=new(schedule=ending))
     assert created.json()["state"] == "active"
 
     monkeypatch.setattr(clock, "now", lambda: datetime.now(UTC) + timedelta(days=3))
@@ -168,10 +178,10 @@ def test_completed_is_derived_from_the_end_date(care, monkeypatch):
 
 
 def test_end_date_in_the_past_is_refused(care, medication):
-    yesterday = (CAIRO_TODAY - timedelta(days=2)).isoformat()
-    past = {**SCHEDULE, "start_date": yesterday, "end_date": yesterday}
+    yesterday = (cairo_today() - timedelta(days=2)).isoformat()
+    past = schedule(start_date=yesterday, end_date=yesterday)
     for method, url, body in (
-        ("POST", "/medications", {**NEW, "schedule": past, "safety_check_id": ANY_CHECK}),
+        ("POST", "/medications", new(schedule=past, safety_check_id=ANY_CHECK)),
         ("PATCH", f"/medications/{medication['id']}", {"schedule": past}),
     ):
         response = care.call(care.doctor, method, url, json=body)
@@ -179,19 +189,21 @@ def test_end_date_in_the_past_is_refused(care, medication):
         assert response.json()["error"]["code"] == "end_date_in_past"
 
 
+# Each case builds its body when the test runs, so the start date is never yesterday's.
 @pytest.mark.parametrize(
-    "body",
+    "make_body",
     [
-        {**NEW, "entered_name": ""},
-        {**NEW, "dosage": "x" * 201},
-        {**NEW, "schedule": {**SCHEDULE, "times": []}},
-        {**NEW, "schedule": {**SCHEDULE, "days_of_week": [9]}},
-        {**NEW, "mapping_status": "mapped"},  # not something the client sets
-        {**NEW, "active_ingredients": ["x"]},  # ingredients come from the catalog (M5)
+        lambda: new(entered_name=""),
+        lambda: new(dosage="x" * 201),
+        lambda: new(schedule=schedule(times=[])),
+        lambda: new(schedule=schedule(days_of_week=[9])),
+        lambda: new(mapping_status="mapped"),  # not something the client sets
+        lambda: new(active_ingredients=["x"]),  # ingredients come from the catalog (M5)
     ],
+    ids=["no-name", "long-dosage", "no-times", "bad-weekday", "mapping-status", "ingredients"],
 )
-def test_invalid_medication_is_refused(care, body):
-    body = {**body, "safety_check_id": ANY_CHECK}
+def test_invalid_medication_is_refused(care, make_body):
+    body = {**make_body(), "safety_check_id": ANY_CHECK}
     assert care.call(care.doctor, "POST", "/medications", json=body).status_code == 422
 
 

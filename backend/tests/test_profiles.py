@@ -118,9 +118,6 @@ def test_null_clears_optional_fields(client, create_user):
         pytest.param({"preferred_language": "fr"}, id="unsupported-language"),
         pytest.param({"gender": "other"}, id="gender-not-in-list"),
         pytest.param({"date_of_birth": "1899-12-31"}, id="birth-before-1900"),
-        pytest.param(
-            {"date_of_birth": (date.today() + timedelta(days=1)).isoformat()}, id="birth-future"
-        ),
         pytest.param({"emergency_contact": {"name": "No Phone"}}, id="contact-without-phone"),
         pytest.param(
             {"emergency_contact": {"name": "Bad Phone", "phone": "call me"}}, id="contact-bad-phone"
@@ -134,6 +131,19 @@ def test_invalid_patient_updates_are_rejected(client, create_user, update):
     session = create_user()
 
     response = client.patch(PATIENT_PATCH, json=update, headers=auth_header(session.access_token))
+
+    assert response.status_code == 422
+
+
+def test_birth_date_in_the_future_is_rejected(client, create_user):
+    # "Tomorrow" is computed here, when the test runs. In a pytest.param it was computed
+    # when the tests were collected, and a run that crossed midnight then sent today.
+    session = create_user()
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+
+    response = client.patch(
+        PATIENT_PATCH, json={"date_of_birth": tomorrow}, headers=auth_header(session.access_token)
+    )
 
     assert response.status_code == 422
 
