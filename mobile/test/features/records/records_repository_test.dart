@@ -245,7 +245,10 @@ void main() {
       errorMessage(AppLocalizationsEn(), error!),
       'Enter a value between 20 and 250.',
     );
-    expect(errorMessage(AppLocalizationsAr(), error), 'أدخل قيمة بين 20 و250.');
+    expect(
+      errorMessage(AppLocalizationsAr(), error),
+      'الرقم لازم يكون بين 20 و250.',
+    );
     expect(
       errorMessage(AppLocalizationsEn(), const ApiError('file_too_large')),
       'The file is larger than 10 MB. Choose a smaller file.',
