@@ -6,6 +6,7 @@ import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
+import '../profile/patient_gender.dart';
 import 'food_models.dart';
 import 'food_repository.dart';
 
@@ -51,7 +52,7 @@ class FoodCheckinCard extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    l10n.foodCheckinTitle,
+                    l10n.foodCheckinTitle(patientGender(ref)),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -86,14 +87,15 @@ class FoodCheckinCard extends ConsumerWidget {
 }
 
 /// The calm line, for one chip or (alcohol) without naming anything.
-class CalmLine extends StatelessWidget {
+class CalmLine extends ConsumerWidget {
   const CalmLine({super.key, this.food});
 
   final String? food;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final gender = patientGender(ref);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Row(
@@ -104,8 +106,8 @@ class CalmLine extends StatelessWidget {
           Expanded(
             child: Text(
               food == null
-                  ? l10n.foodCalmLineGeneral
-                  : l10n.foodCalmLine(food!),
+                  ? l10n.foodCalmLineGeneral(gender)
+                  : l10n.foodCalmLine(food!, gender),
               style: const TextStyle(fontSize: 18),
             ),
           ),
@@ -197,7 +199,7 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
     final today = ref.watch(foodTodayProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.foodCheckinTitle),
+        title: Text(l10n.foodCheckinTitle(patientGender(ref))),
         actions: [
           IconButton(
             key: const Key('food-settings-open'),
@@ -234,7 +236,10 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(l10n.foodCheckinHint, style: const TextStyle(fontSize: 18)),
+        Text(
+          l10n.foodCheckinHint(patientGender(ref)),
+          style: const TextStyle(fontSize: 18),
+        ),
         const SizedBox(height: 16),
         for (final chip in chips) ...[
           _ChoiceTile(
@@ -461,7 +466,10 @@ class _AlcoholQuestionState extends ConsumerState<AlcoholQuestion> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
         const SizedBox(height: 8),
-        Text(l10n.foodAlcoholQuestion, style: const TextStyle(fontSize: 18)),
+        Text(
+          l10n.foodAlcoholQuestion(patientGender(ref)),
+          style: const TextStyle(fontSize: 18),
+        ),
         Text(l10n.foodAlcoholOptional),
         option('yes', l10n.foodAlcoholYes),
         option('no', l10n.foodAlcoholNo),

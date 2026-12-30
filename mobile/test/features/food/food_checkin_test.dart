@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_backend.dart';
+import '../../support/medications_fixtures.dart' show patientProfileJson;
 
 /// Food check-in (M11, ADR-037): the patient sees only "Saved, thank you" and,
 /// for a Major only, one calm line; the doctor sees a plain diary and,
@@ -329,13 +330,39 @@ void main() {
     );
   });
 
+  testWidgets('Arabic for a woman: «كلتي» and «اسألي دكتورك»', (tester) async {
+    await _openCheckin(
+      tester,
+      _patientBackend(notice: ['grapefruit'])..on(
+        'GET',
+        '/profiles/me',
+        (_) => FakeResponse(200, {...patientProfileJson(), 'gender': 'female'}),
+      ),
+      language: 'ar',
+    );
+    expect(find.text('كلتي إيه النهارده؟'), findsOneWidget);
+    await _tapChip(tester, 'food-chip-grapefruit');
+    await _save(tester);
+    expect(
+      find.text(
+        'جريب فروت أو عصيره: الأكل ده ممكن يأثر على دوا من أدويتك. اسألي دكتورك.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   test('no patient-side food string, in either language, names a level, '
       '"interaction", "safe", or tells the patient to avoid or stop', () {
-    for (final code in ['en', 'ar']) {
+    // Both gendered forms of every gendered line are checked.
+    for (final (code, gender) in [
+      ('en', 'male'),
+      ('ar', 'male'),
+      ('ar', 'female'),
+    ]) {
       final l = lookupAppLocalizations(Locale(code));
-      final strings = [
-        l.foodCheckinTitle,
-        l.foodCheckinHint,
+      final strings = <String>[
+        l.foodCheckinTitle(gender),
+        l.foodCheckinHint(gender),
         l.foodCheckinOpen,
         l.foodCheckinChange,
         l.foodTodayAnswered('x'),
@@ -343,13 +370,13 @@ void main() {
         l.foodOtherHint,
         l.foodSave,
         l.foodSaved,
-        l.foodCalmLine('x'),
-        l.foodCalmLineGeneral,
+        l.foodCalmLine('x', gender),
+        l.foodCalmLineGeneral(gender),
         l.foodDone,
         l.foodChooseSomething,
         l.foodSettingsTitle,
         l.foodOneMoreQuestion,
-        l.foodAlcoholQuestion,
+        l.foodAlcoholQuestion(gender),
         l.foodAlcoholOptional,
         l.foodAlcoholYes,
         l.foodAlcoholNo,
@@ -357,7 +384,7 @@ void main() {
         l.foodAnswerSaved,
       ];
       for (final s in strings) {
-        expect(s, isNot(matches(_forbidden)), reason: '$code: $s');
+        expect(s, isNot(matches(_forbidden)), reason: '$code $gender: $s');
       }
     }
     // The chip labels and examples the app shows come from the server's file;
