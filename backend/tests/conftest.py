@@ -7,9 +7,10 @@ savepoint inside the outer transaction, so nothing a test writes is ever kept.
 """
 
 import itertools
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -177,6 +178,15 @@ def create_user(db_session):
         return auth_service.register(db_session, data)
 
     return _create
+
+
+def cairo_today() -> date:
+    """The patient's today (Cairo), not the machine's: CI runs in UTC.
+
+    Call it inside a test, never in a module-level constant or a `pytest.param`: those
+    run when pytest collects the tests, so after midnight they would hold yesterday's
+    date (a whole run takes about 20 minutes)."""
+    return datetime.now(ZoneInfo("Africa/Cairo")).date()
 
 
 def auth_header(access_token: str) -> dict[str, str]:

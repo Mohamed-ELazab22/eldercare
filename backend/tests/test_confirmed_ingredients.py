@@ -9,7 +9,6 @@ Cardiolol is in no file and neither has a full partner list, so it is not covere
 """
 
 from datetime import timedelta
-from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select
@@ -19,11 +18,13 @@ from app.core import clock
 from app.modules.medications.models import DoctorMedication, DoctorMedicationIngredient
 from app.modules.safety.importing_pages import import_ddinter_pages
 from app.modules.safety.models import Ingredient, SafetyCheck
-from tests.conftest import audit_events, auth_header
+from tests.conftest import audit_events, auth_header, cairo_today
 from tests.test_ddinter_pages_import import write_cache
 
-TODAY = clock.now().astimezone(ZoneInfo("Africa/Cairo")).date().isoformat()
-SCHEDULE = {"kind": "fixed_times", "times": ["08:00"], "start_date": TODAY}
+
+def schedule() -> dict:
+    """08:00 from the patient's today, built when the test runs (see cairo_today)."""
+    return {"kind": "fixed_times", "times": ["08:00"], "start_date": cairo_today().isoformat()}
 
 
 @pytest.fixture
@@ -63,7 +64,7 @@ def proceed(care, who, check) -> str:
 
 
 def save(care, who, check_id, name, ingredient_ids=None):
-    body = {"entered_name": name, "dosage": "1 tablet", "schedule": SCHEDULE}
+    body = {"entered_name": name, "dosage": "1 tablet", "schedule": schedule()}
     if ingredient_ids is not None:
         body["ingredient_ids"] = ingredient_ids
     return care.call(who, "POST", "/medications", json={**body, "safety_check_id": check_id})
@@ -162,7 +163,7 @@ def test_confirmed_ingredients_get_the_full_check(care, cat):
         {
             "catalog_product_id": str(cat.product["EG-903"].id),  # Cardiomab
             "dosage": "1 tablet",
-            "schedule": SCHEDULE,
+            "schedule": schedule(),
         },
     )
     assert existing.status_code == 201, existing.text

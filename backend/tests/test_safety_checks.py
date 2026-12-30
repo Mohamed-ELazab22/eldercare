@@ -7,7 +7,6 @@ side is covered, Alphazol + Amberin is covered by Alphazol's full list (no inter
 
 from datetime import timedelta
 from types import SimpleNamespace
-from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -15,10 +14,14 @@ from app.adapters import llm as llm_module
 from app.adapters.llm import PROMPT_VERSION, FakeLlm, NoLlm, get_warning_llm
 from app.core import clock
 from app.modules.safety.models import SafetyCheck
-from tests.conftest import audit_events, auth_header, denials
+from tests.conftest import audit_events, auth_header, cairo_today, denials
 
-TODAY = clock.now().astimezone(ZoneInfo("Africa/Cairo")).date().isoformat()
-SCHEDULE = {"kind": "fixed_times", "times": ["08:00"], "start_date": TODAY}
+
+def schedule() -> dict:
+    """08:00 from the patient's today, built when the test runs (see cairo_today)."""
+    return {"kind": "fixed_times", "times": ["08:00"], "start_date": cairo_today().isoformat()}
+
+
 CHECKS = "/safety-checks"
 
 
@@ -36,7 +39,7 @@ def generic_id(cat, name: str) -> str:
 
 
 def medication(product: str | None = None, name: str | None = None) -> dict:
-    body = {"dosage": "1 tablet", "schedule": SCHEDULE}
+    body = {"dosage": "1 tablet", "schedule": schedule()}
     if product:
         body["catalog_product_id"] = product
     if name:
@@ -65,7 +68,7 @@ def save(care, who, check_id, body):
 
 
 def reminder(care, shared: bool, product: str | None = None, name="Herbal tea"):
-    body = {"medication_name": name, "schedule": SCHEDULE, "shared_with_doctors": shared}
+    body = {"medication_name": name, "schedule": schedule(), "shared_with_doctors": shared}
     if product:
         body["catalog_product_id"] = product
     response = care.call(care.patient, "POST", "/api/v1/personal-reminders", json=body)
