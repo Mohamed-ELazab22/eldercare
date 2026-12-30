@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "seed": 14,
+  "patients": 600,
+  "weeks": 26,
+  "start_date": "2026-01-03",
+  "medicines": {"counts": [1, 2, 3, 4, 5, 6], "weights": [0.20, 0.25, 0.20, 0.15, 0.12, 0.08]},
+  "doses_per_medicine": {"counts": [1, 2, 3], "weights": [0.50, 0.35, 0.15]},
+  "dose_hours": {"1": [[8], [21]], "2": [[8, 20]], "3": [[8, 14, 21]]},
+  "dose_jitter_minutes": 30,
+  "adherence": {
+    "base_logit_mean": 2.8,
+    "base_logit_sd": 1.0,
+    "complexity_per_extra_daily_dose_mean": 0.12,
+    "complexity_per_extra_daily_dose_sd": 0.05,
+    "weekend_logit_all": -0.22,
+    "day_noise_sd": 0.4,
+    "week_noise_sd": 0.35
+  },
+  "archetypes": {
+    "steady": {"weight": 0.45},
+    "slow_decline": {"weight": 0.20, "weekly_logit_slope": [-0.12, -0.03]},
+    "weekend_dip": {"weight": 0.12, "weekend_logit": [-1.5, -0.6]},
+    "evening_skipper": {"weight": 0.12, "evening_logit": [-2.0, -0.8]},
+    "recovering": {"weight": 0.06, "start_logit_offset": [-2.0, -1.0], "weekly_logit_slope": [0.05, 0.15]},
+    "irregular": {"weight": 0.05, "extra_week_noise_sd": 1.2}
+  },
+  "stopping": {"weekly_hazard": 0.013, "stop_answering_share": 0.5, "stopped_logit": -3.0, "stopped_answer_logit": -2.2},
+  "hidden_events": {
+    "bad_week": {"weekly_probability": 0.08, "logit": [-1.5, -0.5]},
+    "illness": {"weekly_probability": 0.03, "weeks": [1, 3], "logit": [-2.5, -1.0], "answer_logit": -1.0},
+    "family_event": {"weekly_probability": 0.05, "weekend_logit": [-2.5, -1.0], "other_days_logit": -0.5}
+  },
+  "answering": {
+    "base_logit_mean": 2.0,
+    "base_logit_sd": 0.8,
+    "link_to_adherence": 0.3,
+    "week_noise_sd": 0.5
+  },
+  "delay": {"log_hours_mean": -0.7, "log_hours_sd_between_patients": 0.5, "log_hours_sd_within": 0.8, "decline_extra": 0.15, "max_hours": 24}
+}

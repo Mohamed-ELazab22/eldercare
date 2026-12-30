@@ -1,16 +1,18 @@
 # ml
 
-Machine-learning work for the voice instructions feature. Nothing here runs in the backend or in CI;
-the backend loads its speech model by name (`ASR_MODEL`, optional `ASR_ADAPTER`).
+Machine-learning work. Nothing here runs in the backend. The backend loads its speech model by name
+(`ASR_MODEL`, optional `ASR_ADAPTER`) and the adherence model from the `model.json` that
+`adherence_risk/train.py` writes. CI runs only the checks in `adherence_risk/`.
 
 | Folder | What it holds | Status |
 |---|---|---|
 | `asr_eval/` | `evaluate.py` compares `openai/whisper-small` with ready-made Egyptian Arabic models (WER and CER on the Casablanca-Egypt test split and a held-out part of MGB-3); `results.json` holds the scores | Run on 2026-12-23; chose the model the backend uses |
+| `adherence_risk/` | Synthetic dose histories, the doctor's adherence follow-up model (logistic regression), its evaluation against the baseline (ADR-040) | See `adherence_risk/README.md` |
 | `whisper_lora/` | `train.py` fine-tunes `whisper-small` with LoRA on MGB-3 and scores it on the same test sets | **Not run yet** (first backlog item) |
 
 ## How to run
 
-Both scripts run as Kaggle notebook scripts with a GPU and internet access. The datasets are
+The two Whisper scripts run as Kaggle notebook scripts with a GPU and internet access. The datasets are
 downloaded there and are never committed; only small result files come back. See the README in
 each folder.
 

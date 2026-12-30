@@ -63,6 +63,24 @@ jobs:
       - name: Tests
         run: pytest -q
 
+  ml:
+    name: ML (adherence model checks)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/adherence_risk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml/adherence_risk/requirements.txt
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q
+
   mobile:
     name: Mobile (flutter analyze, flutter test)
     runs-on: ubuntu-latest
