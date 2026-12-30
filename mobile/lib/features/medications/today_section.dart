@@ -11,11 +11,9 @@ import 'answer_controller.dart';
 import 'medication_widgets.dart';
 import 'medications_models.dart';
 import 'notification_focus.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
-
 import 'reminder_sync.dart';
 import 'today_provider.dart';
 
