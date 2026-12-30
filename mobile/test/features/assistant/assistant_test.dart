@@ -231,7 +231,7 @@ void main() {
     final speech = await openHome(tester, data, language: 'ar');
 
     expect(said(speech), [
-      'ده وقت دواك.',
+      'جه ميعاد دواك.',
       'فيه جرعة فات ميعادها. اسأل دكتورك قبل ما تاخدها.',
     ]);
     expect(speech.spoken.map((s) => s.language), everyElement('ar'));
@@ -247,7 +247,7 @@ void main() {
       settings: const AssistantSettings(sayNames: true),
     );
 
-    expect(said(speech), ['ده وقت دوا أملوديبين.']);
+    expect(said(speech), ['جه ميعاد دوا أملوديبين.']);
   });
 
   testWidgets('the voice switched off: the bubble shows it, nothing is said', (
