@@ -99,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('حالة النظام'), findsOneWidget);
-    expect(find.text('الخادم وقاعدة البيانات يعملان'), findsOneWidget);
+    expect(find.text('السيرفر وقاعدة البيانات شغالين'), findsOneWidget);
     final direction = Directionality.of(
       tester.element(find.text('حالة النظام')),
     );
