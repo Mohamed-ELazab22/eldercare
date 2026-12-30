@@ -16,7 +16,7 @@ import '../../support/medications_fixtures.dart';
 final _now = DateTime.utc(2026, 12, 18, 9);
 
 class AssistantBackend {
-  AssistantBackend({String language = 'en'}) {
+  AssistantBackend({String language = 'en', String? gender = 'female'}) {
     backend
       ..on(
         'GET',
@@ -24,6 +24,7 @@ class AssistantBackend {
         (_) => FakeResponse(200, {
           ...patientProfileJson(),
           'preferred_language': language,
+          'gender': gender,
         }),
       )
       ..on(
@@ -230,11 +231,24 @@ void main() {
       ]);
     final speech = await openHome(tester, data, language: 'ar');
 
+    // The test patient is a woman: «اسألي … تاخديها».
     expect(said(speech), [
       'جه ميعاد دواك.',
-      'فيه جرعة فات ميعادها. اسأل دكتورك قبل ما تاخدها.',
+      'فيه جرعة فات ميعادها. اسألي دكتورك قبل ما تاخديها.',
     ]);
     expect(speech.spoken.map((s) => s.language), everyElement('ar'));
+  });
+
+  testWidgets('Arabic: masculine when the profile has no gender', (
+    tester,
+  ) async {
+    final data = AssistantBackend(language: 'ar', gender: null)
+      ..occurrences.add(
+        occurrenceJson(at: _now.subtract(const Duration(hours: 3))),
+      );
+    final speech = await openHome(tester, data, language: 'ar');
+
+    expect(said(speech), ['فيه جرعة فات ميعادها. اسأل دكتورك قبل ما تاخدها.']);
   });
 
   testWidgets('Arabic with names: the Arabic product name', (tester) async {

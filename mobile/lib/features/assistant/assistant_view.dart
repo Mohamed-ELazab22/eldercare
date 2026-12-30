@@ -1,20 +1,22 @@
-import 'dart:async';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import '../../core/auth/session.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../medications/medications_models.dart';
 import '../medications/today_provider.dart';
 import '../notifications/notifications_repository.dart';
+import '../profile/patient_gender.dart';
+import '../profile/profile_repository.dart';
 import '../rehab/rehab_models.dart';
 import '../rehab/rehab_repository.dart';
 import 'assistant_controller.dart';
 import 'assistant_settings.dart';
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How long before an exercise the assistant mentions it (M12 decision 3).
 const exerciseHeadsUp = Duration(minutes: 15);
@@ -163,14 +165,16 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
       if (overdue.isNotEmpty) {
         final many = overdue.length > 1;
         final list = _names(overdue.map(_doseName));
+        // «اسأل / اسألي دكتورك»: the profile's gender, masculine when empty.
+        final gender = genderOf(ref.read(myProfileProvider).value);
         _announce('overdue:${overdue.map((o) => o.key).join(',')}', switch ((
           names,
           many,
         )) {
-          (false, false) => l10n.assistantOverdue,
-          (false, true) => l10n.assistantOverdueMany,
-          (true, false) => l10n.assistantOverdueNamed(list),
-          (true, true) => l10n.assistantOverdueNamedMany(list),
+          (false, false) => l10n.assistantOverdue(gender),
+          (false, true) => l10n.assistantOverdueMany(gender),
+          (true, false) => l10n.assistantOverdueNamed(list, gender),
+          (true, true) => l10n.assistantOverdueNamedMany(list, gender),
         });
       }
     }

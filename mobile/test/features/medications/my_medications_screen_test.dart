@@ -196,13 +196,13 @@ void main() {
   testWidgets('Arabic: right to left, Arabic section titles', (tester) async {
     await openMyMedications(tester, medicationsBackend(), language: 'ar');
 
-    expect(find.text('أدوية وصفها طبيبك'), findsOneWidget);
+    expect(find.text('أدوية كتبهالك دكتورك'), findsOneWidget);
     expect(
       directionOf(tester, find.byKey(const Key('prescribed-section'))),
       TextDirection.rtl,
     );
     await scrollTo(tester, find.byKey(const Key('reminders-section')));
-    expect(find.text('تذكيراتي (ليست وصفات طبية)'), findsOneWidget);
+    expect(find.text('تذكيراتي (مش روشتة)'), findsOneWidget);
   });
 
   for (final language in ['en', 'ar']) {

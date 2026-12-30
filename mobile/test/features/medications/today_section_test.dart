@@ -397,22 +397,19 @@ void main() {
       expect(find.byKey(Key('overdue-note-$recentKey')), findsNothing);
     });
 
-    testWidgets('Arabic: فات موعدها and the Arabic note', (tester) async {
+    testWidgets('Arabic: فات ميعادها and the Arabic note', (tester) async {
       await openHome(tester, withLate(), language: 'ar');
-      expect(find.text('فات موعدها'), findsOneWidget);
-      expect(
-        inTile(lateKey, textContaining('اسأل طبيبك قبل أن تأخذها')),
-        findsOneWidget,
-      );
+      expect(find.text('فات ميعادها'), findsOneWidget);
+      expect(inTile(lateKey, textContaining('دكتورك قبل ما')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
 
   testWidgets('Arabic group headings', (tester) async {
     await openHome(tester, TodayBackend(), language: 'ar');
-    expect(find.text('الآن'), findsOneWidget);
-    expect(find.text('القادمة'), findsOneWidget);
-    expect(find.text('تمّت'), findsOneWidget);
+    expect(find.text('دلوقتي'), findsOneWidget);
+    expect(find.text('الجاية'), findsOneWidget);
+    expect(find.text('خلصت'), findsOneWidget);
   });
 
   testWidgets('an empty group has no heading', (tester) async {
@@ -649,7 +646,7 @@ void main() {
       );
       reminders.tapNotification(_morningKey);
       await tester.pumpAndSettle();
-      expect(inCard(find.text('الدواء المطلوب الآن')), findsOneWidget);
+      expect(inCard(find.text('الدوا المطلوب دلوقتي')), findsOneWidget);
     });
   });
 
@@ -753,11 +750,11 @@ void main() {
   testWidgets('Arabic: right to left and Arabic buttons', (tester) async {
     await openHome(tester, TodayBackend(), language: 'ar');
 
-    expect(find.text('أدوية اليوم'), findsOneWidget);
+    expect(find.text('أدوية النهارده'), findsOneWidget);
     final taken = find.byKey(Key('taken-$_morningKey'));
     expect(directionOf(tester, taken), TextDirection.rtl);
     expect(
-      find.descendant(of: taken, matching: find.text('أخذته')),
+      find.descendant(of: taken, matching: find.text('خدته')),
       findsOneWidget,
     );
   });
