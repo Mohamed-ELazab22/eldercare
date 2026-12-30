@@ -6,6 +6,9 @@ Three parts for one patient, each shown only to whom it may be shown:
   of answered doses (Not Recorded is not answered, BR-010);
 - exercise pain over time (`rehabilitation` scope): every Done answer with a pain rating
   in the same 8 weeks;
+- daily mind exercises (`medical_records` scope, doctor only, M13, ADR-039): days played
+  and share correct per week, the same 8 weeks; never to the patient themself or the
+  physiotherapist;
 - events, newest first: medication added, changed or stopped (`medications`), referral
   sent, accepted, completed, cancelled or rejected and progress reports
   (`rehabilitation`).
@@ -40,6 +43,7 @@ from app.modules.dashboard.schemas import (
 from app.modules.dashboard.service import taken_percent
 from app.modules.medications.models import DoctorMedication
 from app.modules.medications.occurrence_listing import list_occurrences
+from app.modules.mind.service import weekly_trend
 from app.modules.profiles.models import ProviderProfile
 from app.modules.rehab.common import audit_read
 from app.modules.rehab.models import (
@@ -216,6 +220,7 @@ def patient_progress(
     is_patient = relationship is None
     medications = is_patient or has_active_consent(db, relationship.id, Scope.MEDICATIONS)
     rehabilitation = is_patient or has_active_consent(db, relationship.id, Scope.REHABILITATION)
+    medical_records = is_patient or has_active_consent(db, relationship.id, Scope.MEDICAL_RECORDS)
     timezone = patient_timezone(db, patient_id)
     zone = ZoneInfo(timezone)
     now = clock.now()
@@ -230,6 +235,9 @@ def patient_progress(
         referrals = list(db.scalars(select(Referral).where(Referral.patient_id == patient_id)))
         pain, rehab_events = _rehab_parts(db, referrals, zone, now)
         events += rehab_events
+    mind = None
+    if medical_records and not is_patient:
+        mind = weekly_trend(db, patient_id, _first_day(zone, now)[1], WEEKS)
     if not is_patient:
         audit.record(
             db,
@@ -243,9 +251,14 @@ def patient_progress(
     return PatientProgress(
         patient_id=patient_id,
         timezone=timezone,
-        shared=SharedParts(medications=medications, rehabilitation=rehabilitation),
+        shared=SharedParts(
+            medications=medications,
+            rehabilitation=rehabilitation,
+            medical_records=medical_records,
+        ),
         adherence=adherence,
         pain=pain,
+        mind=mind,
         events=_newest_first(events),
     )
 

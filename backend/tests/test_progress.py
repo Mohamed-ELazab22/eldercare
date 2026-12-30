@@ -70,7 +70,7 @@ def test_doctor_with_both_scopes_sees_every_part(env, db_session):
     response = progress(env, env.doctor)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["shared"] == {"medications": True, "rehabilitation": True}
+    assert body["shared"] == {"medications": True, "rehabilitation": True, "medical_records": True}
 
     weeks = body["adherence"]
     assert len(weeks) == 8
@@ -123,7 +123,7 @@ def test_stopping_a_medication_is_an_event(env):
 
 def test_doctor_without_rehabilitation_sees_no_rehabilitation_part(env):
     body = progress(env, env.no_scope_doctor).json()
-    assert body["shared"] == {"medications": True, "rehabilitation": False}
+    assert body["shared"] == {"medications": True, "rehabilitation": False, "medical_records": True}
     assert body["pain"] is None
     assert body["adherence"] is not None
     assert all(e["kind"].startswith("medication_") for e in body["events"])
@@ -136,7 +136,7 @@ def test_doctor_without_medications_sees_no_adherence(env, client, db_session):
         headers={"Authorization": f"Bearer {env.patient.access_token}"},
     )
     body = progress(env, env.doctor).json()
-    assert body["shared"] == {"medications": False, "rehabilitation": True}
+    assert body["shared"] == {"medications": False, "rehabilitation": True, "medical_records": True}
     assert body["adherence"] is None
     assert not any(e["kind"].startswith("medication_") for e in body["events"])
     assert body["pain"]
@@ -154,7 +154,8 @@ def test_doctor_with_no_scopes_gets_an_empty_screen_not_an_error(env, client):
 
 def test_patient_sees_their_own_progress(env):
     body = progress(env, env.patient).json()
-    assert body["shared"] == {"medications": True, "rehabilitation": True}
+    assert body["shared"] == {"medications": True, "rehabilitation": True, "medical_records": True}
+    assert body["mind"] is None  # the mind-exercise trend is never shown to the patient
 
 
 def test_unrelated_doctor_and_physiotherapist_are_refused(env, create_doctor, audit_session):
@@ -176,8 +177,13 @@ def test_physiotherapist_sees_only_the_rehabilitation_parts_of_their_referral(en
     response = progress(env, env.physio, f"{R}/{env.rid}/progress")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["shared"] == {"medications": False, "rehabilitation": True}
+    assert body["shared"] == {
+        "medications": False,
+        "rehabilitation": True,
+        "medical_records": False,
+    }
     assert body["adherence"] is None  # never medication adherence (ADR-031)
+    assert body["mind"] is None  # never the mind-exercise trend (ADR-039)
     assert len(body["pain"]) == 2
     kinds = {e["kind"] for e in body["events"]}
     assert kinds == {"referral_sent", "referral_accepted", "report_added"}
