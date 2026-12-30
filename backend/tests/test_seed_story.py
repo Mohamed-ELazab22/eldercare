@@ -78,3 +78,25 @@ def test_adds_earlier_mind_game_days_once_and_leaves_today_open(demo):
     assert len(days) == len(seed_story.MIND_DAYS)
     assert all(r.correct is None for r in rows if r.game in ("pairs", "calendar"))
     assert seed_story.seed_mind(demo) is False
+
+
+def test_follow_up_demo_shows_higher_and_not_enough_data_once(demo):
+    """Step 8 (M14): doctor2's follow-up section shows patient4 as Higher with reasons and
+    patient5 as Not enough data, computed by the real service from the seeded answers."""
+    from app.modules.adherence_risk.service import follow_up
+    from app.seed_follow_up import PATIENT4_EMAIL, PATIENT5_EMAIL, seed_follow_up
+    from app.seed_records import _user
+    from app.seed_rehab import DOCTOR2_EMAIL
+
+    added = seed_follow_up(demo)
+    assert added["care links (medications only)"] == 2
+    assert seed_follow_up(demo) == {}  # second run adds nothing
+
+    listed = {p.patient_id: p for p in follow_up(demo, _user(demo, DOCTOR2_EMAIL)).patients}
+    higher = listed[_user(demo, PATIENT4_EMAIL).id]
+    assert higher.status == "higher"
+    assert [r.code for r in higher.reasons][:1] == ["taken_28d"]
+    assert 1 <= len(higher.reasons) <= 3
+    quiet = listed[_user(demo, PATIENT5_EMAIL).id]
+    assert quiet.status == "not_enough_data"
+    assert quiet.answered == 2

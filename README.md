@@ -165,7 +165,7 @@ Check <http://127.0.0.1:8000/api/v1/health> (`"status":"ok"`) and the API docs a
 <http://127.0.0.1:8000/docs>. For the medication catalog (DDInter download and import), the full
 demo story and the developer commands, see [backend/README.md](backend/README.md).
 
-Demo users (password = `SEED_DEMO_PASSWORD`): `patient1`–`patient3`, `doctor1`–`doctor2`,
+Demo users (password = `SEED_DEMO_PASSWORD`): `patient1`–`patient5`, `doctor1`–`doctor2`,
 `physio1`–`physio2`, each `@eldercare.example`.
 
 **4. Mobile app.**

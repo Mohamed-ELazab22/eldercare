@@ -5,7 +5,7 @@ Run from backend/ with the virtual environment active, after the catalog imports
     python -m app.seed_story
 
 The story (all synthetic):
-1. seed_demo: the demo users (patient1-3, doctor1-2, physio1-2), password from
+1. seed_demo: the demo users (patient1-5, doctor1-2, physio1-2), password from
    SEED_DEMO_PASSWORD;
 2. seed_medications: patient1's and patient2's medicines, reminders and 10 days of answers
    (doctor1 sees them after linking and getting `medications`);
@@ -20,7 +20,10 @@ The story (all synthetic):
    answered, so it can be shown live too;
 7. here: six earlier weeks of patient1's daily mind games (M13, ADR-039), one of them
    with only two days played (no share-correct point), and today left for the live
-   demo. doctor1 sees the trend after linking and getting `medical_records`.
+   demo. doctor1 sees the trend after linking and getting `medical_records`;
+8. seed_follow_up: patient4 and patient5 linked with doctor2 (`medications` only) and
+   about five weeks of answers, so doctor2's "May need a follow-up this week" section
+   shows patient4 as Higher and patient5 as Not enough data (M14, ADR-040).
 
 Each step adds nothing if its data is already there, so running the command twice is
 safe. It refuses when ENVIRONMENT is production. To start again from the users:
@@ -49,6 +52,7 @@ from app.modules.medications.common import patient_today
 from app.modules.mind.models import GAME_ITEMS, Game, MindExerciseResult
 from app.modules.notifications import service as notifications
 from app.seed_demo import _password_or_exit, seed
+from app.seed_follow_up import seed_follow_up
 from app.seed_medications import seed_medications
 from app.seed_records import PATIENT_EMAIL, SeedError, _user, seed_records
 from app.seed_rehab import DOCTOR2_EMAIL, seed_rehab
@@ -192,6 +196,7 @@ def main() -> None:
             _report("5. instruction", seed_instruction(db))
             _report("6. food check-in", seed_food(db))
             _report("7. mind games", seed_mind(db))
+            _report("8. follow-up demo", seed_follow_up(db))
         except SeedError as error:
             sys.exit(str(error))
     print("Password: the value of SEED_DEMO_PASSWORD in .env")
