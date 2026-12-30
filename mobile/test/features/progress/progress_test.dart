@@ -28,14 +28,35 @@ List<Map<String, dynamic>> _weeks() => [
   _week('2026-12-17', '2026-12-23', 1, 0, 4),
 ];
 
+String _ymd(DateTime d) => d.toIso8601String().substring(0, 10);
+
+/// Eight weeks of mind exercise days: 0, 2, 5, 3, 7, 1, 4, 6 days played.
+List<Map<String, dynamic>> mindWeeksJson() => [
+  for (final (i, days) in [0, 2, 5, 3, 7, 1, 4, 6].indexed)
+    {
+      'week_start': _ymd(DateTime.utc(2026, 11, 4 + 7 * i)),
+      'week_end': _ymd(DateTime.utc(2026, 11, 10 + 7 * i)),
+      'days_played': days,
+      'correct_percent': days >= 3 ? 70 + days : null,
+    },
+];
+
 Map<String, dynamic> progressJson({
   bool medications = true,
   bool rehabilitation = true,
+  bool medicalRecords = true,
 }) => {
   'patient_id': 'p1',
   'timezone': 'Africa/Cairo',
-  'shared': {'medications': medications, 'rehabilitation': rehabilitation},
+  'shared': {
+    'medications': medications,
+    'rehabilitation': rehabilitation,
+    'medical_records': medicalRecords,
+  },
   'adherence': medications ? _weeks() : null,
+  // M13: daily mind exercises (doctor, medical_records): weeks with 0-7 days,
+  // a share only from 3 days on.
+  'mind': medicalRecords ? mindWeeksJson() : null,
   'pain': rehabilitation
       ? [
           {
@@ -173,7 +194,10 @@ void main() {
       ..on(
         'GET',
         '/referrals/ref1/progress',
-        (_) => FakeResponse(200, progressJson(medications: false)),
+        (_) => FakeResponse(
+          200,
+          progressJson(medications: false, medicalRecords: false),
+        ),
       );
     await _open(
       tester,
@@ -182,12 +206,67 @@ void main() {
       source: const ReferralSource('ref1'),
     );
     expect(find.byKey(const Key('progress-adherence')), findsNothing);
+    // M13: never the mind exercise trend (ADR-039).
+    expect(find.byKey(const Key('progress-mind')), findsNothing);
     expect(
       find.text('The patient has not shared this with you.'),
       findsNothing,
     );
     expect(find.byKey(const Key('pain-chart')), findsOneWidget);
     expect(backend.calls('/referrals/ref1/progress'), hasLength(1));
+  });
+
+  // --- M13: daily mind exercises (ADR-039) ---------------------------------
+
+  testWidgets('doctor with medical_records: the mind trend, always under the '
+      'fixed note; a week under 3 days shows its days but no share', (
+    tester,
+  ) async {
+    final backend = _backend()
+      ..on(
+        'GET',
+        '/patients/p1/progress',
+        (_) => FakeResponse(200, progressJson()),
+      );
+    await _open(tester, backend);
+    await scrollTo(tester, find.byKey(const Key('progress-mind')));
+    expect(
+      find.text(
+        'Engagement data from simple in-app games. This is not a dementia '
+        'test and not a diagnosis.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('mind-chart')), findsOneWidget);
+    await scrollTo(tester, find.byKey(const Key('mind-numbers')));
+    await tester.tap(find.byKey(const Key('mind-numbers')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6 of 7 days, 76% correct'), findsOneWidget);
+    // One day played: the days, and no share-correct value at all.
+    final oneDay = find.textContaining('1 of 7 days');
+    expect(oneDay, findsOneWidget);
+    expect((tester.widget<Text>(oneDay)).data, isNot(contains('%')));
+  });
+
+  testWidgets('doctor without medical_records: not shared, no numbers', (
+    tester,
+  ) async {
+    final backend = _backend()
+      ..on(
+        'GET',
+        '/patients/p1/progress',
+        (_) => FakeResponse(200, progressJson(medicalRecords: false)),
+      );
+    await _open(tester, backend);
+    await scrollTo(tester, find.byKey(const Key('progress-mind')));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('progress-mind')),
+        matching: find.text('The patient has not shared this with you.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('mind-chart')), findsNothing);
   });
 
   testWidgets('nothing answered and no pain yet', (tester) async {

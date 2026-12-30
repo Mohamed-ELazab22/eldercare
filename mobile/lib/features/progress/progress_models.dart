@@ -32,6 +32,34 @@ class WeekAdherence {
   final int? takenPercent;
 }
 
+/// Daily mind exercises in one week (M13, ADR-039): engagement data for the
+/// doctor, not a test.
+class WeekMind {
+  const WeekMind({
+    required this.weekStart,
+    required this.weekEnd,
+    required this.daysPlayed,
+    required this.correctPercent,
+  });
+
+  factory WeekMind.fromJson(Map<String, dynamic> json) => WeekMind(
+    weekStart: DateTime.parse(json['week_start'] as String),
+    weekEnd: DateTime.parse(json['week_end'] as String),
+    daysPlayed: json['days_played'] as int,
+    correctPercent: json['correct_percent'] as int?,
+  );
+
+  final DateTime weekStart;
+  final DateTime weekEnd;
+
+  /// Local days with at least one game (0-7).
+  final int daysPlayed;
+
+  /// Null when fewer than 3 days were played, so one day never looks like a
+  /// decline.
+  final int? correctPercent;
+}
+
 class PainPoint {
   const PainPoint({
     required this.scheduledAt,
@@ -83,6 +111,8 @@ class PatientProgress {
     required this.adherence,
     required this.pain,
     required this.events,
+    this.medicalRecordsShared = false,
+    this.mind,
   });
 
   factory PatientProgress.fromJson(Map<String, dynamic> json) {
@@ -90,6 +120,13 @@ class PatientProgress {
     return PatientProgress(
       medicationsShared: shared['medications'] as bool,
       rehabilitationShared: shared['rehabilitation'] as bool,
+      medicalRecordsShared: shared['medical_records'] as bool? ?? false,
+      mind: switch (json['mind']) {
+        final List<dynamic> weeks => [
+          for (final w in weeks) WeekMind.fromJson(w as Map<String, dynamic>),
+        ],
+        _ => null,
+      },
       adherence: switch (json['adherence']) {
         final List<dynamic> weeks => [
           for (final w in weeks)
@@ -112,6 +149,10 @@ class PatientProgress {
 
   final bool medicationsShared;
   final bool rehabilitationShared;
+  final bool medicalRecordsShared;
+
+  /// Doctors with `medical_records` only; null otherwise.
+  final List<WeekMind>? mind;
 
   /// Null when not shared with the viewer.
   final List<WeekAdherence>? adherence;
