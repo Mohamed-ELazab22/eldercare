@@ -17,7 +17,10 @@ The story (all synthetic):
    "My instructions" and notification bell have something to show;
 6. here: five earlier days of patient1's food check-in (M11), with one day left Not
    Recorded and today left for the live demo; the one-time alcohol question is not
-   answered, so it can be shown live too.
+   answered, so it can be shown live too;
+7. here: six earlier weeks of patient1's daily mind games (M13, ADR-039), one of them
+   with only two days played (no share-correct point), and today left for the live
+   demo. doctor1 sees the trend after linking and getting `medical_records`.
 
 Each step adds nothing if its data is already there, so running the command twice is
 safe. It refuses when ENVIRONMENT is production. To start again from the users:
@@ -43,6 +46,7 @@ from app.modules.instructions.models import (
     RecipientRole,
 )
 from app.modules.medications.common import patient_today
+from app.modules.mind.models import GAME_ITEMS, Game, MindExerciseResult
 from app.modules.notifications import service as notifications
 from app.seed_demo import _password_or_exit, seed
 from app.seed_medications import seed_medications
@@ -123,6 +127,45 @@ def seed_food(db: Session) -> bool:
     return True
 
 
+# Days back from today with a game session: five days a week for six weeks, except the
+# third week back, which has only two (so the doctor sees a week without a share point).
+MIND_DAYS = [
+    back
+    for back in range(1, 43)
+    if (back % 7 in (1, 2, 4, 5, 6) and not 15 <= back <= 21) or back in (16, 19)
+]
+MIND_SHOPPING = (3, 4, 2, 4, 3)  # right out of 4, in turn
+MIND_MONEY = (2, 3, 3, 2, 3)  # right out of 3, in turn
+
+
+def seed_mind(db: Session) -> bool:
+    """patient1's earlier game days. Returns False when patient1 already has one."""
+    patient = _user(db, PATIENT_EMAIL)
+    if db.scalar(select(MindExerciseResult.id).where(MindExerciseResult.patient_id == patient.id)):
+        return False
+    today = patient_today(db, patient.id)
+    for n, back in enumerate(MIND_DAYS):
+        day = today - timedelta(days=back)
+        counts = {
+            Game.SHOPPING_LIST: MIND_SHOPPING[n % len(MIND_SHOPPING)],
+            Game.MONEY: MIND_MONEY[n % len(MIND_MONEY)],
+            Game.PAIRS: None,
+            Game.CALENDAR: None,
+        }
+        db.add_all(
+            MindExerciseResult(
+                patient_id=patient.id,
+                local_date=day,
+                game=game,
+                items=GAME_ITEMS[game],
+                correct=correct,
+            )
+            for game, correct in counts.items()
+        )
+    db.commit()
+    return True
+
+
 def _report(step: str, added) -> None:
     if added:
         print(f"{step}: added")
@@ -148,6 +191,7 @@ def main() -> None:
             _report("4. rehabilitation", seed_rehab(db))
             _report("5. instruction", seed_instruction(db))
             _report("6. food check-in", seed_food(db))
+            _report("7. mind games", seed_mind(db))
         except SeedError as error:
             sys.exit(str(error))
     print("Password: the value of SEED_DEMO_PASSWORD in .env")
