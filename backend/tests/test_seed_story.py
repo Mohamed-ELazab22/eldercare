@@ -9,6 +9,8 @@ from app import seed_demo, seed_rehab, seed_story
 from app.core import clock
 from app.modules.food.models import FoodCheckin, FoodCheckinItem
 from app.modules.instructions.models import Instruction
+from app.modules.medications.common import patient_today
+from app.modules.mind.models import MindExerciseResult
 from app.modules.notifications.models import Notification
 from app.seed_records import PATIENT_EMAIL, SeedError
 from tests.test_seed_rehab import PASSWORD, _id
@@ -62,3 +64,17 @@ def test_refuses_in_production(monkeypatch):
             seed_story.main()
     finally:
         seed_story.get_settings.cache_clear()
+
+
+def test_adds_earlier_mind_game_days_once_and_leaves_today_open(demo):
+    assert seed_story.seed_mind(demo) is True
+    patient = seed_story._user(demo, seed_story.PATIENT_EMAIL)
+    rows = list(
+        demo.scalars(select(MindExerciseResult).where(MindExerciseResult.patient_id == patient.id))
+    )
+    today = patient_today(demo, patient.id)
+    days = {r.local_date for r in rows}
+    assert today not in days  # left for the live demo
+    assert len(days) == len(seed_story.MIND_DAYS)
+    assert all(r.correct is None for r in rows if r.game in ("pairs", "calendar"))
+    assert seed_story.seed_mind(demo) is False
