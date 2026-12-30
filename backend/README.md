@@ -63,7 +63,7 @@ All synthetic. Each command adds nothing that is already there and refuses `ENVI
 | `python -m app.seed_records` | 90 days of vital signs, history, a diagnosis, an allergy and a generated PDF for patient1 |
 | `python -m app.seed_medications` | patient1: Glucophage and Marevan from doctor1, a shared reminder (Vitamin D) and a private one; patient2: Concor; 10 days of answers. Needs the catalog imports |
 | `python -m app.seed_rehab` | doctor2 – patient1 link with the rehabilitation scope, a referral to physio1 (consented, accepted), a plan with 3 exercises, a week of answers (two painful) |
-| `python -m app.seed_story` | the whole demo story: the three above plus one approved instruction from doctor2 with its notification |
+| `python -m app.seed_story` | the whole demo story: the three above plus one approved instruction from doctor2 with its notification, food and mind-game days for patient1, and patient4 and patient5 linked with doctor2 for the follow-up section (M14) |
 
 Doctors see seeded data only after linking with the patient and getting the matching scope
 (`seed_rehab` is the one seed that creates a link).

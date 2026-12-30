@@ -18,12 +18,12 @@ def _demo_users(db):
     return db.scalars(select(User).where(DEMO_EMAILS)).all()
 
 
-def test_seed_creates_three_patients_two_doctors_two_physiotherapists(empty_demo):
+def test_seed_creates_five_patients_two_doctors_two_physiotherapists(empty_demo):
     result = seed_demo.seed(empty_demo, DEMO_PASSWORD)
 
-    assert list(result.values()) == ["created"] * 7
+    assert list(result.values()) == ["created"] * 9
     roles = sorted(u.role for u in _demo_users(empty_demo))
-    assert roles == ["doctor"] * 2 + ["patient"] * 3 + ["physiotherapist"] * 2
+    assert roles == ["doctor"] * 2 + ["patient"] * 5 + ["physiotherapist"] * 2
     for user in _demo_users(empty_demo):
         if user.role == "patient":
             assert empty_demo.get(PatientProfile, user.id).full_name
@@ -38,8 +38,8 @@ def test_seed_is_safe_to_run_again(empty_demo):
 
     second = seed_demo.seed(empty_demo, DEMO_PASSWORD)
 
-    assert list(second.values()) == ["already exists"] * 7
-    assert len(_demo_users(empty_demo)) == 7
+    assert list(second.values()) == ["already exists"] * 9
+    assert len(_demo_users(empty_demo)) == 9
 
 
 def test_seeded_users_can_log_in_and_doctors_find_physiotherapists(client, empty_demo):

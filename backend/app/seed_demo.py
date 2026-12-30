@@ -74,6 +74,19 @@ DEMO_USERS = (
         "فاطمة حسن علي",
         {"date_of_birth": date(1945, 12, 1), "gender": "female", "preferred_language": "en"},
     ),
+    # M14 demo of the doctor's follow-up section (seed_follow_up, step 8 of seed_story).
+    DemoUser(
+        "patient4",
+        Role.PATIENT,
+        "عادل فتحي يوسف",
+        {"date_of_birth": date(1950, 6, 18), "gender": "male"},
+    ),
+    DemoUser(
+        "patient5",
+        Role.PATIENT,
+        "نادية سمير حافظ",
+        {"date_of_birth": date(1949, 2, 7), "gender": "female"},
+    ),
     DemoUser(
         "doctor1",
         Role.DOCTOR,
