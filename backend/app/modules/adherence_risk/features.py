@@ -135,4 +135,4 @@ def score(features: dict[str, float], model: dict) -> Score:
         total += contribution
         contributions.append((name, contribution))
     reasons = sorted((c for c in contributions if c[1] > 0), key=lambda c: -c[1])
-    return Score(probability=1 / (1 + math.exp(-total)), reasons=reasons[:3])
+    return Score(probability=1 / (1 + math.exp(-total)), reasons=reasons)

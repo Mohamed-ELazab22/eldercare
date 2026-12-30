@@ -351,6 +351,14 @@ RESOURCE_MATRIX += [
     _row("POST", "/api/v1/me/mind-exercises", {"game": "pairs"}, 401, 201, 403, 403, 201, 403),
 ]
 
+# --- M14: adherence follow-up suggestion (ADR-040) ---------------------------------------
+# Doctors only; each doctor gets their own patients who share medications (an unrelated
+# doctor gets an empty list). Never the patient or the physiotherapist.
+
+RESOURCE_MATRIX += [
+    _row("GET", "/api/v1/dashboard/doctor/follow-up", None, 401, 403, 200, 200, 403, 403),
+]
+
 RESOURCE_CASES = [
     pytest.param(method, path, body, caller, expected[caller], id=f"{method} {path} as {caller}")
     for method, path, body, expected in RESOURCE_MATRIX

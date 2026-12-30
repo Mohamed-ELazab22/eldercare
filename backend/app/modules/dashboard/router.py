@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.access import CurrentUser, require_roles
 from app.core.database import get_db
 from app.core.roles import Role
+from app.modules.adherence_risk import service as follow_up_service
+from app.modules.adherence_risk.schemas import FollowUpList
 from app.modules.auth.models import User
 from app.modules.dashboard import progress, service
 from app.modules.dashboard.schemas import (
@@ -29,6 +31,13 @@ progress_router = APIRouter(tags=["progress"])
 def doctor_dashboard(user: Doctor, db: Db) -> DoctorDashboard:
     """Low adherence, then unanswered doses today, for patients sharing medications."""
     return service.doctor_dashboard(db, user)
+
+
+@dashboard_router.get("/doctor/follow-up", response_model=FollowUpList)
+def doctor_follow_up(user: Doctor, db: Db) -> FollowUpList:
+    """Patients who may need a follow-up this week (ADR-040): an early-warning aid trained
+    on synthetic data, for doctors only, within the medications scope."""
+    return follow_up_service.follow_up(db, user)
 
 
 @dashboard_router.get("/physiotherapist", response_model=PhysiotherapistDashboard)
