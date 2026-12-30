@@ -305,7 +305,7 @@ void main() {
     final notice = find.byKey(const Key('not-prescription-notice'));
     expect(directionOf(tester, notice), TextDirection.rtl);
     expect(
-      find.text('هذا تذكير شخصي، وليس وصفة طبية، ولم يراجعه أي طبيب.'),
+      find.text('ده تذكير شخصي، مش روشتة، ومفيش دكتور راجعه.'),
       findsOneWidget,
     );
   });

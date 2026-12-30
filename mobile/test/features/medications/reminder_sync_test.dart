@@ -166,7 +166,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(sync.reminders.texts.values.last.title, 'حان موعد دوائك');
+    expect(sync.reminders.texts.values.last.title, 'جه ميعاد دواك');
   });
 
   testWidgets('exact alarms refused: reminders are scheduled inexact', (

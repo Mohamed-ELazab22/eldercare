@@ -648,6 +648,9 @@
     "placeholders": {
       "time": {
         "type": "String"
+      },
+      "gender": {
+        "type": "String"
       }
     }
   },
@@ -1501,11 +1504,13 @@
   "assistantDoseDueNamed": "It's time for your {names}.",
   "@assistantDoseDueNamed": {"placeholders": {"names": {"type": "String"}}},
   "assistantOverdue": "A dose is past its time. Ask your doctor before taking it.",
+  "@assistantOverdue": {"placeholders": {"gender": {"type": "String"}}},
   "assistantOverdueMany": "Some doses are past their time. Ask your doctor before taking them.",
+  "@assistantOverdueMany": {"placeholders": {"gender": {"type": "String"}}},
   "assistantOverdueNamed": "Your dose of {names} is past its time. Ask your doctor before taking it.",
-  "@assistantOverdueNamed": {"placeholders": {"names": {"type": "String"}}},
+  "@assistantOverdueNamed": {"placeholders": {"names": {"type": "String"}, "gender": {"type": "String"}}},
   "assistantOverdueNamedMany": "Your doses of {names} are past their time. Ask your doctor before taking them.",
-  "@assistantOverdueNamedMany": {"placeholders": {"names": {"type": "String"}}},
+  "@assistantOverdueNamedMany": {"placeholders": {"names": {"type": "String"}, "gender": {"type": "String"}}},
   "assistantNewInstructions": "Your doctor has sent you new instructions.",
   "assistantExerciseSoon": "Your exercises are coming up soon.",
   "assistantExerciseSoonNamed": "Your exercises are coming up soon: {names}.",

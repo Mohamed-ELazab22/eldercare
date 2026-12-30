@@ -113,9 +113,9 @@ void main() {
         store: MemoryAssistantSettingsStore(),
         language: 'ar',
       );
-      expect(find.text('هل تريد خطًا أكبر؟'), findsOneWidget);
-      expect(find.text('نعم، خط أكبر'), findsOneWidget);
-      expect(find.text('ليس الآن'), findsOneWidget);
+      expect(find.text('نكبّر الخط؟'), findsOneWidget);
+      expect(find.text('أيوه، كبّره'), findsOneWidget);
+      expect(find.text('مش دلوقتي'), findsOneWidget);
     });
 
     for (final role in [UserRole.doctor, UserRole.physiotherapist]) {

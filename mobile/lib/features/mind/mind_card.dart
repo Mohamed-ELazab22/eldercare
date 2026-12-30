@@ -4,17 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../assistant/assistant_settings.dart';
-import '../profile/profile_models.dart';
-import '../profile/profile_repository.dart';
+import '../profile/patient_gender.dart';
 import 'mind_repository.dart';
 
-/// The patient's gender for the Egyptian Arabic forms (decision D4):
-/// 'female' or 'male'; masculine when the profile has none.
-String mindGender(WidgetRef ref) =>
-    switch (ref.watch(myProfileProvider).value) {
-      PatientProfile(gender: 'female') => 'female',
-      _ => 'male',
-    };
+/// The patient's gender for the Egyptian Arabic forms (decision D4).
+String mindGender(WidgetRef ref) => patientGender(ref);
 
 String _day(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-'
