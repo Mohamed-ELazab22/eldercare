@@ -1,0 +1,108 @@
+{
+  "trained_on": "2026-12-30",
+  "generator_version": 1,
+  "data": {
+    "patient_weeks": 13200,
+    "not_enough_data_weeks": 2578,
+    "scored_without_label": 796,
+    "labelled": 9826,
+    "label_1_share": 0.27661306737227764,
+    "patients": {
+      "train": 396,
+      "validation": 85,
+      "test": 86
+    },
+    "rows": {
+      "train": 6907,
+      "validation": 1483,
+      "test": 1436
+    },
+    "test_label_1": 337
+  },
+  "test": {
+    "k": 336,
+    "baseline_last_week": {
+      "flagged": 336,
+      "recall": 0.6023738872403561,
+      "precision": 0.6041666666666666,
+      "confusion": {
+        "true_positive": 203,
+        "false_positive": 133,
+        "false_negative": 134,
+        "true_negative": 966
+      },
+      "pr_auc": 0.670303426717671
+    },
+    "logistic_regression_at_k": {
+      "flagged": 336,
+      "recall": 0.6528189910979229,
+      "precision": 0.6547619047619048,
+      "confusion": {
+        "true_positive": 220,
+        "false_positive": 116,
+        "false_negative": 117,
+        "true_negative": 983
+      },
+      "pr_auc": 0.7595479837776541,
+      "brier": 0.1059104509853607
+    },
+    "tree_at_k_comparison_only": {
+      "flagged": 336,
+      "recall": 0.6409495548961425,
+      "precision": 0.6428571428571429,
+      "confusion": {
+        "true_positive": 216,
+        "false_positive": 120,
+        "false_negative": 121,
+        "true_negative": 979
+      },
+      "pr_auc": 0.7512054058096419,
+      "brier": 0.10731502114843883
+    },
+    "reference_28_days": {
+      "flagged": 285,
+      "recall": 0.6053412462908012,
+      "precision": 0.7157894736842105,
+      "confusion": {
+        "true_positive": 204,
+        "false_positive": 81,
+        "false_negative": 133,
+        "true_negative": 1018
+      }
+    },
+    "logistic_regression_at_shipped_threshold": {
+      "flagged": 330,
+      "recall": 0.6468842729970327,
+      "precision": 0.6606060606060606,
+      "confusion": {
+        "true_positive": 218,
+        "false_positive": 112,
+        "false_negative": 119,
+        "true_negative": 987
+      }
+    }
+  },
+  "pass_rule": {
+    "recall_difference": 0.05044510385756673,
+    "bootstrap_95": [
+      0.014131386017634811,
+      0.09183811362382789
+    ],
+    "bootstrap_resamples_used": 2000,
+    "passed": true
+  },
+  "coefficients": {
+    "taken_7d": -0.9400815290103899,
+    "taken_28d": -1.2570288340735907,
+    "trend": 0.33945908389656065,
+    "skipped_7d": 0.3047543722059427,
+    "answer_rate_7d": 0.02121348216641163,
+    "evening_skip_28d": 0.09636730854557474,
+    "weekend_skip_28d": -0.0614580721783075,
+    "delay_hours_7d": 0.07526153744438917,
+    "medicines_7d": -0.1532654321415439,
+    "doses_per_day_7d": 0.08048505598309481
+  },
+  "intercept": -1.1253736522046598,
+  "threshold": 0.32737327546413414
+}
