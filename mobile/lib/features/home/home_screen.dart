@@ -12,6 +12,7 @@ import '../assistant/assistant_view.dart';
 import '../assistant/elderly_home.dart';
 import '../auth/register_screen.dart' show roleName;
 import '../dashboard/dashboard_sections.dart';
+import '../dashboard/follow_up_section.dart';
 import '../food/food_checkin_screens.dart';
 import '../medications/reminder_setup.dart';
 import '../mind/mind_card.dart';
@@ -221,6 +222,8 @@ class HomeScreen extends ConsumerWidget {
                 ],
                 // M8: what needs the professional's attention (FR-067, FR-068).
                 if (role == UserRole.doctor) const DoctorDashboardSection(),
+                // M14: early-warning follow-up suggestion (ADR-040).
+                if (role == UserRole.doctor) const FollowUpSection(),
                 if (role == UserRole.physiotherapist)
                   const PhysiotherapistDashboardSection(),
                 if (role == UserRole.doctor) ...[

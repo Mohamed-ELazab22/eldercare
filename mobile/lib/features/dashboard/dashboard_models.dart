@@ -152,3 +152,73 @@ class PhysiotherapistDashboard {
   final List<QuietPlan> noAnswers;
   final int acceptedReferrals;
 }
+
+// Follow-up suggestion on the doctor home (M14; FR-090–FR-094; ADR-040).
+// An early-warning aid trained on synthetic data, never a clinical score.
+
+class FollowUpReason {
+  const FollowUpReason({required this.code, required this.value, this.other});
+
+  factory FollowUpReason.fromJson(Map<String, dynamic> json) => FollowUpReason(
+    code: json['code'] as String,
+    value: json['value'] as int,
+    other: json['other'] as int?,
+  );
+
+  /// Which fixed sentence to show (a feature name or "baseline_last_week").
+  final String code;
+  final int value;
+  final int? other;
+}
+
+class FollowUpPatient {
+  const FollowUpPatient({
+    required this.patientId,
+    required this.fullName,
+    required this.status,
+    required this.reasons,
+    this.answered,
+    this.total,
+  });
+
+  factory FollowUpPatient.fromJson(Map<String, dynamic> json) =>
+      FollowUpPatient(
+        patientId: json['patient_id'] as String,
+        fullName: json['full_name'] as String,
+        status: json['status'] as String,
+        reasons: [
+          for (final r in json['reasons'] as List<dynamic>)
+            FollowUpReason.fromJson(r as Map<String, dynamic>),
+        ],
+        answered: json['answered'] as int?,
+        total: json['total'] as int?,
+      );
+
+  final String patientId;
+  final String fullName;
+
+  /// "higher", "moderate" or "not_enough_data".
+  final String status;
+  final List<FollowUpReason> reasons;
+
+  /// For "not_enough_data": doses answered, and all counted, in the last 7 days.
+  final int? answered;
+  final int? total;
+}
+
+class FollowUpList {
+  const FollowUpList({required this.patients, required this.mode});
+
+  factory FollowUpList.fromJson(Map<String, dynamic> json) => FollowUpList(
+    patients: [
+      for (final p in json['patients'] as List<dynamic>)
+        FollowUpPatient.fromJson(p as Map<String, dynamic>),
+    ],
+    mode: json['mode'] as String,
+  );
+
+  final List<FollowUpPatient> patients;
+
+  /// "model", or "baseline" when the model did not beat the simple rule.
+  final String mode;
+}
