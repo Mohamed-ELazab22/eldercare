@@ -78,9 +78,19 @@ class ProgressEvent(BaseModel):
     referral_id: uuid.UUID | None = None
 
 
+class WeekMind(BaseModel):
+    """Daily mind exercises in one week (M13, ADR-039): engagement data, not a test."""
+
+    week_start: date
+    week_end: date
+    days_played: int  # local days with at least one game (0-7)
+    correct_percent: int | None  # counted games only; None under 3 days played
+
+
 class SharedParts(BaseModel):
     medications: bool
     rehabilitation: bool
+    medical_records: bool = False
 
 
 class PatientProgress(BaseModel):
@@ -89,4 +99,7 @@ class PatientProgress(BaseModel):
     shared: SharedParts
     adherence: list[WeekAdherence] | None  # None: not shared with the caller
     pain: list[PainPoint] | None
+    # Doctor only, with `medical_records` (ADR-039). None for the patient themself: the
+    # share-correct line can go down, and the patient is never shown that.
+    mind: list[WeekMind] | None = None
     events: list[ProgressEvent]  # newest first

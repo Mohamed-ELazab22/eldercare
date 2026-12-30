@@ -26,6 +26,7 @@ from app.modules.instructions.router import (
 )
 from app.modules.medications.router import adherence_router, me_router, reminders_router
 from app.modules.medications.router import router as medications_router
+from app.modules.mind.router import mind_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.patients.router import router as patients_router
 from app.modules.profiles.router import router as profiles_router
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     api.include_router(exercise_adherence_router)
     api.include_router(me_exercises_router)
     api.include_router(food_router)
+    api.include_router(mind_router)
     app.include_router(api)
     return app
 

@@ -4,9 +4,10 @@ M4 decision 9; M5; M6).
 Deletes ALL invitations, care relationships, consents, medical records, documents (rows
 and their stored files), medications, personal reminders, schedule versions, adherence
 answers, safety checks, referrals, rehabilitation plans, exercises, exercise answers,
-progress reports, food check-ins and answers (M11) and audit log entries, so the demo
-can start again from the seeded users. Users and profiles are kept, and so is the
-imported catalog (DDInter data and the brand list): re-importing it is a separate step.
+progress reports, food check-ins and answers (M11), mind exercise results (M13) and
+audit log entries, so the demo can start again from the seeded users. Users and
+profiles are kept, and so is the imported catalog (DDInter data and the brand list):
+re-importing it is a separate step.
 
 Run from backend/ with the virtual environment active:
 
@@ -42,6 +43,8 @@ from app.modules.records.models import MedicalDocument
 CONFIRM_FLAG = "--confirm-delete-demo-activity"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
 TABLES = (
+    # M13
+    "mind_exercise_results",
     # M11
     "food_checkin_items",
     "food_checkins",

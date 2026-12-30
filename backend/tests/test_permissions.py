@@ -342,6 +342,15 @@ RESOURCE_MATRIX += [
     _row("GET", f"{P}/food-log", None, 401, 403, 200, 403, 403, 403),
 ]
 
+# --- M13: daily mind exercises (ADR-039) ------------------------------------------------
+# The patient's own results only. The doctor's trend is a part of /progress
+# (medical_records scope), tested in test_mind_exercises.py and test_progress.py.
+
+RESOURCE_MATRIX += [
+    _row("GET", "/api/v1/me/mind-exercises", None, *OWN_DATA),
+    _row("POST", "/api/v1/me/mind-exercises", {"game": "pairs"}, 401, 201, 403, 403, 201, 403),
+]
+
 RESOURCE_CASES = [
     pytest.param(method, path, body, caller, expected[caller], id=f"{method} {path} as {caller}")
     for method, path, body, expected in RESOURCE_MATRIX
