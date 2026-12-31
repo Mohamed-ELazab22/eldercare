@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../care/care_widgets.dart' show confirmAction;
@@ -134,10 +135,10 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
     final theme = Theme.of(context).textTheme;
     final recording = _phase == _RecordPhase.recording;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.voiceTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.voiceTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             Text(
               widget.recipient == InstructionRecipient.patient
@@ -147,7 +148,7 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
             ),
             const SizedBox(height: 8),
             Text(l10n.voiceNoNameHint, style: theme.bodyLarge),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             Center(
               child: SizedBox.square(
                 dimension: 96,
@@ -189,7 +190,7 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
               ErrorMessage(errorMessage(l10n, _error!)),
             ],
             if (_phase == _RecordPhase.recorded) ...[
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
               SubmitButton(
                 key: const Key('voice-send'),
                 label: l10n.voiceSend,
@@ -494,9 +495,9 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       key: const Key('voice-missing-terms'),
-      padding: const EdgeInsets.all(12),
+      padding: AppSpace.card,
       decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.15),
+        color: AppColors.warningBg,
         border: Border.all(color: AppColors.warning, width: 2),
         borderRadius: BorderRadius.circular(8),
       ),
@@ -531,9 +532,9 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
     return [
       Container(
         key: const Key('ai-draft-banner'),
-        padding: const EdgeInsets.all(12),
+        padding: AppSpace.card,
         decoration: BoxDecoration(
-          color: AppColors.warning.withValues(alpha: 0.15),
+          color: AppColors.warningBg,
           border: Border.all(color: AppColors.warning),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -595,10 +596,10 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
     final l10n = AppLocalizations.of(context);
     final v = _voice;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.voiceTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.voiceTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             if (v == null && _loadError != null)
               ErrorView(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../care/care_widgets.dart' show confirmAction, formatDateTime;
@@ -111,7 +112,7 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen> {
     final provider = vitalsProvider(_query);
     final value = ref.watch(provider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sectionVitals)),
+      appBar: AppBar(title: AppBarTitle(l10n.sectionVitals)),
       floatingActionButton: widget.viewer.canAddVital
           ? AddRecordButton(label: l10n.addReading, onPressed: _openForm)
           : null,
@@ -119,7 +120,7 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen> {
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(provider.future),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            padding: AppSpace.screenAboveFab,
             children: [
               Wrap(
                 spacing: 8,
@@ -151,7 +152,7 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen> {
               ...value.when(
                 loading: () => [
                   const Padding(
-                    padding: EdgeInsets.all(32),
+                    padding: EdgeInsets.all(AppSpace.xxl),
                     child: LoadingView(),
                   ),
                 ],
@@ -597,12 +598,12 @@ class _VitalFormState extends ConsumerState<VitalForm>
     final l10n = AppLocalizations.of(context);
     final adding = widget.entry == null;
     return Scaffold(
-      appBar: AppBar(title: Text(adding ? l10n.addReading : l10n.edit)),
+      appBar: AppBar(title: AppBarTitle(adding ? l10n.addReading : l10n.edit)),
       body: SafeArea(
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               if (adding) ...[
                 Text(

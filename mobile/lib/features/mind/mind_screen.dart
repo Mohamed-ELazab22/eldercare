@@ -6,6 +6,8 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../assistant/read_aloud.dart';
 import 'mind_card.dart' show mindGender;
@@ -87,13 +89,13 @@ class _MindScreenState extends ConsumerState<MindScreen> {
     };
     final steps = _steps;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.mindTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.mindTitle)),
       body: SafeArea(
         child: steps == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(
                 key: ValueKey(_index),
-                padding: const EdgeInsets.all(24),
+                padding: AppSpace.screen,
                 children: [_body(context, steps[_index])],
               ),
       ),
@@ -256,7 +258,7 @@ class _Page extends StatelessWidget {
         ],
       ),
       if (content != null) ...[const SizedBox(height: 24), content!],
-      if (button != null) ...[const SizedBox(height: 32), button!],
+      if (button != null) ...[const SizedBox(height: 24), button!],
     ],
   );
 }

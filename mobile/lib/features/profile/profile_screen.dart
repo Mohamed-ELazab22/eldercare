@@ -7,6 +7,7 @@ import '../../core/text/names.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
@@ -27,12 +28,12 @@ class ProfileScreen extends ConsumerWidget {
       // M16: shown only when this screen is one of the role's tabs.
       bottomNavigationBar: const AppNavBar(),
       appBar: AppBar(
-        title: Text(l10n.profileTitle),
+        title: AppBarTitle(l10n.profileTitle),
         actions: const [LanguageSwitchButton()],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           children: [
             // Only this part depends on the server; the account buttons below
             // always work (for example, logging out while offline).
@@ -76,7 +77,7 @@ class ProfileScreen extends ConsumerWidget {
               icon: const Icon(Icons.logout),
               label: Text(l10n.logout),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             OutlinedButton.icon(
               key: const Key('deactivate'),
               style: OutlinedButton.styleFrom(foregroundColor: AppColors.alert),
@@ -253,7 +254,7 @@ class _Detail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: Text(label, style: Theme.of(context).textTheme.labelLarge),
+      title: Text(label, style: Theme.of(context).textTheme.bodySmall),
       subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge),
     );
   }

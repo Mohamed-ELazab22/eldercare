@@ -180,7 +180,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.notificationsTitle),
+        title: AppBarTitle(l10n.notificationsTitle),
         actions: [
           if (hasUnread)
             TextButton(

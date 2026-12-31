@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/widgets/common.dart';
 import '../../core/text/bidi.dart';
@@ -39,7 +40,7 @@ class ReferralList extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return switch (referrals) {
       AsyncValue(:final value?) => ListView(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpace.screen,
         children: [
           ...header,
           if (value.isEmpty)
@@ -50,7 +51,7 @@ class ReferralList extends ConsumerWidget {
           for (final r in value)
             Card(
               key: Key('referral-${r.id}'),
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
               child: ListTile(
                 minTileHeight: 72,
                 title: Text(_title(l10n, r)),
@@ -117,7 +118,7 @@ class MyRehabScreen extends ConsumerWidget {
         ?.where((r) => r.status == ReferralStatus.accepted && r.hasPlan)
         .toList();
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.myRehabilitation)),
+      appBar: AppBar(title: AppBarTitle(l10n.myRehabilitation)),
       bottomNavigationBar: const AppNavBar(),
       body: SafeArea(
         child: RefreshIndicator(
@@ -149,7 +150,7 @@ class PhysioReferralsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.myReferralsTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.myReferralsTitle)),
       bottomNavigationBar: const AppNavBar(),
       body: SafeArea(
         child: RefreshIndicator(
@@ -181,7 +182,7 @@ class PhysioPatientsScreen extends ConsumerWidget {
               all.where((r) => r.status == ReferralStatus.accepted).toList(),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navPatients)),
+      appBar: AppBar(title: AppBarTitle(l10n.navPatients)),
       bottomNavigationBar: const AppNavBar(),
       body: SafeArea(
         child: RefreshIndicator(
@@ -217,7 +218,7 @@ class PatientRehabScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = patientReferralsProvider(patientId);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.rehabTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.rehabTitle)),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('new-referral'),
         onPressed: () async {
@@ -335,12 +336,12 @@ class _NewReferralScreenState extends ConsumerState<NewReferralScreen> {
         ? ref.watch(documentsProvider(widget.patientId))
         : null;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.newReferral)),
+      appBar: AppBar(title: AppBarTitle(l10n.newReferral)),
       body: SafeArea(
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               Text(
                 l10n.choosePhysiotherapist,

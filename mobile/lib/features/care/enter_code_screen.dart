@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/register_screen.dart' show roleName;
@@ -109,10 +110,10 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
     final l10n = AppLocalizations.of(context);
     final buttonHeight = _isPatient ? 56.0 : 48.0;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.enterCode)),
+      appBar: AppBar(title: AppBarTitle(l10n.enterCode)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             Form(
               key: _formKey,

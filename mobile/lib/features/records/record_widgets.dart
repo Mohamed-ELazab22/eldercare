@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'records_models.dart';
@@ -73,7 +74,7 @@ class RecorderLabel extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 18, color: AppColors.primary),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
         ),
@@ -114,7 +115,7 @@ class RecordList<T> extends StatelessWidget {
       data: (items) => RefreshIndicator(
         onRefresh: onReload,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: AppSpace.screenAboveFab,
           children: [
             ?header,
             if (items.isEmpty)
@@ -156,7 +157,7 @@ class RecordCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Card(
       key: Key('record-${entry.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Column(
@@ -366,7 +367,7 @@ class NotSharedNotice extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(Icons.lock_outline, size: 18, color: AppColors.text),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Flexible(child: Text(AppLocalizations.of(context).notSharedByPatient)),
       ],
     );

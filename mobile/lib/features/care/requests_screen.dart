@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_nav_bar.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'care_repository.dart';
 import 'invite_screen.dart' show OpenInvitationsList;
@@ -25,13 +27,13 @@ class DoctorRequestsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navRequests)),
+      appBar: AppBar(title: AppBarTitle(l10n.navRequests)),
       bottomNavigationBar: const AppNavBar(),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(myInvitationsProvider.future),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               Text(l10n.requestsIntro),
               const SizedBox(height: 16),

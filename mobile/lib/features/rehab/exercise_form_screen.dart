@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medications_models.dart';
@@ -118,7 +119,7 @@ class _ExerciseFormScreenState extends ConsumerState<ExerciseFormScreen> {
     final digits = [FilteringTextInputFormatter.digitsOnly];
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           widget.exercise == null ? l10n.addExercise : l10n.editExercise,
         ),
       ),
@@ -126,7 +127,7 @@ class _ExerciseFormScreenState extends ConsumerState<ExerciseFormScreen> {
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               TextFormField(
                 key: const Key('exercise-name'),

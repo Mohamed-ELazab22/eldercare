@@ -161,7 +161,7 @@ class _SafetyCheckScreenState extends ConsumerState<SafetyCheckScreen> {
     return PopScope(
       canPop: !_busy, // not while a decision is being saved
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.safetyCheckTitle)),
+        appBar: AppBar(title: AppBarTitle(l10n.safetyCheckTitle)),
         body: SafeArea(
           child: check != null
               ? _result(l10n, check)

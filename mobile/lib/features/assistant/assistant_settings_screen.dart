@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/session.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import 'assistant_settings.dart';
@@ -22,7 +23,7 @@ class AssistantSettingsScreen extends ConsumerWidget {
     final voiceOn = settings.voiceFor(role);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.assistantSettingsTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.assistantSettingsTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 16),

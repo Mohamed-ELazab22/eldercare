@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../care/care_widgets.dart' show formatDateTime;
@@ -38,7 +39,7 @@ class PatientProgressScreen extends ConsumerWidget {
     final isPhysio = source is ReferralSource;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           patientName == null
               ? l10n.progressTitle
               : '${l10n.progressTitle} · ${isolatedPart(patientName!)}',
@@ -49,7 +50,7 @@ class PatientProgressScreen extends ConsumerWidget {
           AsyncValue(:final value?) => RefreshIndicator(
             onRefresh: () => ref.refresh(progressProvider(source).future),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: AppSpace.screen,
               children: [
                 // The physiotherapist never sees medication adherence, so the
                 // section is left out instead of shown as "not shared".
@@ -122,7 +123,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 16),
+    margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(

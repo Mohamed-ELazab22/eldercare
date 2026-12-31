@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/session.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
@@ -42,14 +43,14 @@ class _RoleChoiceScreenState extends State<RoleChoiceScreen> {
       appBar: AppBar(actions: const [LanguageSwitchButton()]),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+          padding: const EdgeInsets.fromLTRB(AppSpace.xl, AppSpace.s, AppSpace.xl, AppSpace.xxl + AppSpace.s),
           children: [
             Center(
               // The long press on the name opens the server status screen:
               // a developer tool, kept off the patients' way (PR #37).
               child: BrandHeader(onLongPress: () => context.push('/status')),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             Text(
               l10n.welcomeTitle,
               style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold),

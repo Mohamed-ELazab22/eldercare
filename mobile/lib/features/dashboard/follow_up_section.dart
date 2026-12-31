@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'dashboard_models.dart';
@@ -63,7 +64,7 @@ class _List extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       key: const Key('follow-up'),
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -133,9 +134,9 @@ class _LevelChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
-          color: filled ? color.withValues(alpha: 0.15) : null,
+          color: filled ? AppColors.warningBg : null,
           border: Border.all(color: color),
           borderRadius: BorderRadius.circular(12),
         ),

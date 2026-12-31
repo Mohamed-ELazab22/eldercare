@@ -95,14 +95,18 @@ Future<void> pushRoute(WidgetTester tester, String path) async {
 
 /// Scrolls the screen's list until [finder] is built and on screen. (A
 /// ListView builds only what is near the screen, so ensureVisible alone cannot
-/// reach items further down.)
-Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+/// reach items further down.) A negative [delta] scrolls back up.
+Future<void> scrollTo(
+  WidgetTester tester,
+  Finder finder, {
+  double delta = 150,
+}) async {
   final list = find
       .descendant(
         of: find.byType(ListView).last,
         matching: find.byType(Scrollable),
       )
       .first;
-  await tester.scrollUntilVisible(finder, 150, scrollable: list);
+  await tester.scrollUntilVisible(finder, delta, scrollable: list);
   await tester.pumpAndSettle();
 }

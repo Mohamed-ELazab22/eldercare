@@ -6,6 +6,8 @@ import '../../l10n/app_localizations.dart';
 import 'record_widgets.dart';
 import 'records_models.dart';
 import 'records_repository.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/common.dart';
 
 /// Opens [form] as a full screen; reloads [provider] if something was saved.
 Future<void> _openForm(
@@ -49,7 +51,7 @@ class HistoryScreen extends ConsumerWidget {
       provider,
     );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sectionHistory)),
+      appBar: AppBar(title: AppBarTitle(l10n.sectionHistory)),
       floatingActionButton: viewer.canAddHistory
           ? AddRecordButton(label: l10n.addHistory, onPressed: open)
           : null,
@@ -115,13 +117,13 @@ class _HistoryFormState extends ConsumerState<HistoryForm>
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.entry == null ? l10n.addHistory : l10n.edit),
+        title: AppBarTitle(widget.entry == null ? l10n.addHistory : l10n.edit),
       ),
       body: SafeArea(
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               Text(
                 l10n.fieldHistoryType,
@@ -190,7 +192,7 @@ class DiagnosesScreen extends ConsumerWidget {
       provider,
     );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sectionDiagnoses)),
+      appBar: AppBar(title: AppBarTitle(l10n.sectionDiagnoses)),
       floatingActionButton: viewer.canAddDiagnosis
           ? AddRecordButton(label: l10n.addDiagnosis, onPressed: open)
           : null,
@@ -261,13 +263,13 @@ class _DiagnosisFormState extends ConsumerState<DiagnosisForm>
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.entry == null ? l10n.addDiagnosis : l10n.edit),
+        title: AppBarTitle(widget.entry == null ? l10n.addDiagnosis : l10n.edit),
       ),
       body: SafeArea(
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               TextFormField(
                 key: const Key('diagnosis-title'),
@@ -333,7 +335,7 @@ class AllergiesScreen extends ConsumerWidget {
       provider,
     );
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sectionAllergies)),
+      appBar: AppBar(title: AppBarTitle(l10n.sectionAllergies)),
       floatingActionButton: viewer.canAddAllergy
           ? AddRecordButton(label: l10n.addAllergy, onPressed: open)
           : null,
@@ -397,13 +399,13 @@ class _AllergyFormState extends ConsumerState<AllergyForm>
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.entry == null ? l10n.addAllergy : l10n.edit),
+        title: AppBarTitle(widget.entry == null ? l10n.addAllergy : l10n.edit),
       ),
       body: SafeArea(
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               TextFormField(
                 key: const Key('allergen'),

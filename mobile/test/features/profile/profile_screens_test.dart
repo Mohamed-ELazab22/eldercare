@@ -225,6 +225,7 @@ void main() {
         'contact-phone',
         'contact-relationship',
       ]) {
+        await scrollTo(tester, find.byKey(Key(key)));
         await tester.enterText(find.byKey(Key(key)), '');
       }
       await tapVisible(tester, 'save-profile');

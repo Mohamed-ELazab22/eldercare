@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/time_zones.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -124,9 +125,9 @@ class _AdherenceViewState extends ConsumerState<AdherenceView> {
         for (final source in summary.bySource)
           Card(
             key: Key('source-${source.sourceId}'),
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: AppSpace.card,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -184,7 +185,7 @@ class _Count extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, color: AppColors.primary),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   formatCount(context, value),
                   style: Theme.of(context).textTheme.headlineSmall,
@@ -301,10 +302,10 @@ class MyAdherenceScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (auth is! SignedIn) return const SizedBox.shrink();
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).adherenceTitle)),
+      appBar: AppBar(title: AppBarTitle(AppLocalizations.of(context).adherenceTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [AdherenceView(patientId: auth.user.id)],
         ),
       ),

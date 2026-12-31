@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'health_repository.dart';
@@ -16,12 +17,12 @@ class HealthScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: AppBarTitle(l10n.appTitle),
         actions: const [LanguageSwitchButton()],
       ),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(24),

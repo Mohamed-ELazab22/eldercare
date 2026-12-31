@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/widgets/common.dart';
@@ -43,7 +44,7 @@ class MyMedicationsScreen extends ConsumerWidget {
       // M16: shown only when this screen is one of the role's tabs.
       bottomNavigationBar: const AppNavBar(),
       appBar: AppBar(
-        title: Text(l10n.myMedicationsTitle),
+        title: AppBarTitle(l10n.myMedicationsTitle),
         actions: [
           IconButton(
             key: const Key('reminder-help'),
@@ -70,7 +71,7 @@ class MyMedicationsScreen extends ConsumerWidget {
             ref.invalidate(myRemindersProvider);
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               MedicationSectionHeader(
                 key: const Key('prescribed-section'),

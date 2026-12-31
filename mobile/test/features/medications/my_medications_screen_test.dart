@@ -160,7 +160,11 @@ void main() {
     expect(find.text('Vitamin D'), findsOneWidget);
 
     fail = false;
-    await scrollTo(tester, find.byKey(const Key('medications-error')));
+    await scrollTo(
+      tester,
+      find.byKey(const Key('medications-error')),
+      delta: -150,
+    );
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('medications-error')),

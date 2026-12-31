@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../profile/patient_gender.dart';
@@ -40,7 +41,7 @@ class FoodCheckinCard extends ConsumerWidget {
               .join(lang == 'ar' ? '، ' : ', ');
     return Card(
       key: const Key('food-checkin-card'),
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -201,7 +202,7 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
     final today = ref.watch(foodTodayProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.foodCheckinTitle(patientGender(ref))),
+        title: AppBarTitle(l10n.foodCheckinTitle(patientGender(ref))),
         actions: [
           IconButton(
             key: const Key('food-settings-open'),
@@ -236,7 +237,7 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
     final lang = Localizations.localeOf(context).languageCode;
     _prefill(today);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpace.screen,
       children: [
         Text(
           l10n.foodCheckinHint(patientGender(ref)),
@@ -376,7 +377,7 @@ class _SavedView extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final names = {for (final c in chips) c.key: c.label(lang)};
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpace.screen,
       children: [
         Text(
           l10n.foodSaved,
@@ -501,11 +502,11 @@ class FoodSettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(foodSettingsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.foodSettingsTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.foodSettingsTitle)),
       body: SafeArea(
         child: switch (settings) {
           AsyncValue(:final value?) => ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [AlcoholQuestion(current: value.alcohol)],
           ),
           AsyncValue(:final error?) => ErrorView(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/l10n/locale_provider.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/validators.dart';
@@ -21,7 +22,7 @@ class EditProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.editProfile)),
+      appBar: AppBar(title: AppBarTitle(l10n.editProfile)),
       body: SafeArea(
         child: profile.when(
           loading: () => const LoadingView(),
@@ -178,7 +179,7 @@ class _PatientFormState extends ConsumerState<_PatientForm>
     return Form(
       key: form,
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: AppSpace.screen,
         children: [
           TextFormField(
             key: const Key('full-name'),
@@ -338,7 +339,7 @@ class _ProviderFormState extends ConsumerState<_ProviderForm>
     return Form(
       key: form,
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: AppSpace.screen,
         children: [
           TextFormField(
             key: const Key('full-name'),

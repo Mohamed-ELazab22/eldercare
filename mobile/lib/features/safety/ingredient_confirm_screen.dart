@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medication_widgets.dart' show IconLine, SectionError;
@@ -172,10 +173,10 @@ class _IngredientConfirmScreenState
     final l10n = AppLocalizations.of(context);
     final editing = _editing || (!_asking && _suggested.isEmpty);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notInCatalogTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.notInCatalogTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             Text(
               l10n.notInCatalogIntro(isolatedPart(widget.name)),
@@ -212,7 +213,7 @@ class _IngredientConfirmScreenState
   Widget _aiSection(AppLocalizations l10n) {
     return Container(
       key: const Key('ai-ingredients'),
-      padding: const EdgeInsets.all(12),
+      padding: AppSpace.card,
       decoration: BoxDecoration(
         color: AppColors.soft,
         borderRadius: BorderRadius.circular(12),

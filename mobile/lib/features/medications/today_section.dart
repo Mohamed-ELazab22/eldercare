@@ -2,6 +2,7 @@ import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/clock.dart';
 import '../../core/time/time_zones.dart';
 import '../../core/widgets/common.dart';
@@ -198,7 +199,7 @@ class _AskedNowCardState extends ConsumerState<AskedNowCard> {
 
     return Container(
       key: const Key('asked-now'),
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       decoration: BoxDecoration(
         color: AppColors.soft,
@@ -350,7 +351,7 @@ class OccurrenceTile extends ConsumerWidget {
       ],
     );
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       shape: border != null
           ? RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),

@@ -1,6 +1,7 @@
 import '../../core/auth/session.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/clock.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -298,7 +299,7 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: AppSpace.card,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

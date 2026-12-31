@@ -160,3 +160,20 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+
+/// An app bar title. At large text a long title shrinks to fit on its line
+/// instead of being cut off with "…" (the app bar keeps titles to one line).
+class AppBarTitle extends StatelessWidget {
+  const AppBarTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(text, maxLines: 1),
+    );
+  }
+}

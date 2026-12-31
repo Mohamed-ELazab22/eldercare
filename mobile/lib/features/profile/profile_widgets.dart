@@ -14,7 +14,7 @@ class DemoBadge extends StatelessWidget {
       key: const Key('demo-badge'),
       avatar: const Icon(Icons.science_outlined, color: AppColors.warning),
       label: Text(AppLocalizations.of(context).demoBadge),
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.warningBg,
       side: const BorderSide(color: AppColors.warning),
     );
   }

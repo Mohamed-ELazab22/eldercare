@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../assistant/assistant_settings.dart';
 import '../profile/patient_gender.dart';
 import 'mind_repository.dart';
+import '../../core/theme/app_spacing.dart';
 
 /// The patient's gender for the Egyptian Arabic forms (decision D4).
 String mindGender(WidgetRef ref) => patientGender(ref);
@@ -35,7 +36,7 @@ class MindCard extends ConsumerWidget {
     final gender = mindGender(ref);
     return Card(
       key: const Key('mind-card'),
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

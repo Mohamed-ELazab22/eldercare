@@ -3,8 +3,10 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/clock.dart';
 import '../../core/time/time_zones.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'medication_widgets.dart';
 import 'reminder_sync.dart';
@@ -102,8 +104,8 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: AppColors.background,
-      margin: const EdgeInsets.only(bottom: 12),
+      color: AppColors.warningBg,
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -133,10 +135,10 @@ class ExactAlarmScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final allowed = ref.watch(reminderSyncProvider).exactAllowed;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.exactAlarmTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.exactAlarmTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           children: [
             const Icon(Icons.alarm, size: 64, color: AppColors.primary),
             const SizedBox(height: 16),
@@ -208,10 +210,10 @@ class ReminderHelpScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final body = Theme.of(context).textTheme.bodyLarge;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.reminderHelpTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.reminderHelpTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           children: [
             Text(l10n.reminderHelpBattery, style: body),
             const SizedBox(height: 8),

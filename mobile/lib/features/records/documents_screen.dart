@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../care/care_widgets.dart' show confirmAction;
@@ -122,7 +123,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final l10n = AppLocalizations.of(context);
     final provider = documentsProvider(widget.patientId);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sectionDocuments)),
+      appBar: AppBar(title: AppBarTitle(l10n.sectionDocuments)),
       floatingActionButton: widget.viewer.canUploadDocument
           ? AddRecordButton(label: l10n.uploadDocument, onPressed: _upload)
           : null,
@@ -185,7 +186,7 @@ class _DocumentCard extends StatelessWidget {
     };
     return Card(
       key: Key('record-${document.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
         child: Column(
@@ -337,12 +338,12 @@ class _UploadDocumentScreenState extends ConsumerState<UploadDocumentScreen> {
     final l10n = AppLocalizations.of(context);
     final sending = _progress != null;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.uploadDocument)),
+      appBar: AppBar(title: AppBarTitle(l10n.uploadDocument)),
       body: SafeArea(
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               Row(
                 children: [
