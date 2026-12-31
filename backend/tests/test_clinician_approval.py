@@ -10,7 +10,8 @@ import uuid
 from contextlib import nullcontext
 
 import pytest
-from sqlalchemy import func
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app import approve_clinician
 from app.core.config import Settings, get_settings
@@ -23,18 +24,23 @@ REGISTER = "/api/v1/auth/register"
 DASHBOARD = "/api/v1/dashboard/doctor"
 
 
+def _body(role: str, email: str, **overrides) -> dict:
+    body = {
+        "email": email,
+        "password": "a-good-password",
+        "full_name": "New Clinician",
+        "role": role,
+        "health_data_consent": True,
+        "consent_version": CONSENT_VERSION,
+    }
+    if role != "patient":
+        body["syndicate_number"] = "12345"
+    body.update(overrides)
+    return body
+
+
 def _sign_up(client, role: str, email: str) -> dict:
-    response = client.post(
-        REGISTER,
-        json={
-            "email": email,
-            "password": "a-good-password",
-            "full_name": "New Clinician",
-            "role": role,
-            "health_data_consent": True,
-            "consent_version": CONSENT_VERSION,
-        },
-    )
+    response = client.post(REGISTER, json=_body(role, email))
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -202,7 +208,7 @@ def test_list_shows_only_active_pending_clinicians(create_user, db_session):
     create_user(role="doctor", email="approved.doctor@example.test")
     create_user(role="patient", email="listed.patient@example.test")
 
-    emails = [email for email, _, _ in approve_clinician.pending_clinicians(db_session)]
+    emails = [row.email for row in approve_clinician.pending_clinicians(db_session)]
 
     assert "listed.doctor@example.test" in emails
     assert "approved.doctor@example.test" not in emails
@@ -213,14 +219,97 @@ def test_command_line(create_user, db_session, monkeypatch, capsys):
     monkeypatch.setattr(
         approve_clinician, "get_session_factory", lambda: lambda: nullcontext(db_session)
     )
-    create_user(role="doctor", email="cli.doctor@example.test", full_name="Dr. Cli", approved=False)
+    doctor = create_user(
+        role="doctor", email="cli.doctor@example.test", full_name="د. سامي", approved=False
+    )
+    db_session.get(ProviderProfile, doctor.user.id).syndicate_number = "4455667"
     create_user(role="patient", email="cli.patient@example.test")
 
     approve_clinician.main(["--list"])
-    assert "cli.doctor@example.test" in capsys.readouterr().out
+    [line] = [x for x in capsys.readouterr().out.splitlines() if "cli.doctor" in x]
+    assert "د. سامي" in line and "syndicate no. 4455667" in line
 
     approve_clinician.main(["cli.doctor@example.test"])
-    assert capsys.readouterr().out.strip() == "cli.doctor@example.test: approved"
+    out = capsys.readouterr().out.strip()
+    assert out.startswith("approved: cli.doctor@example.test")
+    assert "د. سامي" in out and out.endswith("syndicate no. 4455667")
+
+    approve_clinician.main(["cli.doctor@example.test"])
+    assert capsys.readouterr().out.startswith("already approved: cli.doctor@example.test")
 
     with pytest.raises(SystemExit, match="patient account"):
         approve_clinician.main(["cli.patient@example.test"])
+
+
+def test_clinician_without_a_number_is_listed_as_none_given(create_user, db_session):
+    """Accounts made before the number was asked have none; the list still shows them."""
+    older = create_user(role="doctor", email="older.doctor@example.test", approved=False)
+    db_session.get(ProviderProfile, older.user.id).syndicate_number = None
+    db_session.flush()
+
+    [row] = [
+        row
+        for row in approve_clinician.pending_clinicians(db_session)
+        if row.email == "older.doctor@example.test"
+    ]
+
+    assert approve_clinician.describe(row).endswith("syndicate no. (none given)")
+
+
+# --- syndicate number at sign-up -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ["doctor", "physiotherapist"])
+def test_clinician_sign_up_stores_the_syndicate_number(client, db_session, role):
+    auth = _sign_up(client, role, f"number.{role}@example.test")
+
+    profile = db_session.get(ProviderProfile, uuid.UUID(auth["user"]["id"]))
+    assert profile.syndicate_number == "12345"
+
+
+def test_arabic_digits_are_stored_as_western_digits(client, db_session):
+    response = client.post(
+        REGISTER, json=_body("doctor", "arabic.digits@example.test", syndicate_number=" ١٢٣٤٥ ")
+    )
+
+    assert response.status_code == 201
+    profile = db_session.get(ProviderProfile, uuid.UUID(response.json()["user"]["id"]))
+    assert profile.syndicate_number == "12345"
+
+
+@pytest.mark.parametrize("role", ["doctor", "physiotherapist"])
+def test_clinician_sign_up_without_a_number_is_refused(client, db_session, role):
+    body = _body(role, f"nonumber.{role}@example.test")
+    del body["syndicate_number"]
+
+    response = client.post(REGISTER, json=body)
+
+    assert response.status_code == 422
+    assert "syndicate" in response.text
+    assert (
+        db_session.scalar(select(func.count()).select_from(User).where(User.email == body["email"]))
+        == 0
+    )
+
+
+@pytest.mark.parametrize(
+    "number", ["", "   ", "12a45", "12-345", "+12345", "1.5", "1" * 21, None, 12345]
+)
+def test_syndicate_number_must_be_digits_only(client, number):
+    body = _body("doctor", "bad.number@example.test", syndicate_number=number)
+
+    assert client.post(REGISTER, json=body).status_code == 422
+
+
+def test_patient_sign_up_refuses_a_syndicate_number(client):
+    body = _body("patient", "patient.number@example.test", syndicate_number="12345")
+
+    assert client.post(REGISTER, json=body).status_code == 422
+
+
+def test_database_refuses_a_number_that_is_not_digits(create_user, db_session):
+    doctor = create_user(role="doctor")
+    db_session.get(ProviderProfile, doctor.user.id).syndicate_number = "12a45"
+
+    with pytest.raises(IntegrityError, match="syndicate_number_digits"):
+        db_session.flush()

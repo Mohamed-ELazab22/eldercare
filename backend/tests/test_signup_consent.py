@@ -102,7 +102,7 @@ def test_sign_up_rejects_impossible_birth_dates(client, date_of_birth):
 @pytest.mark.parametrize("role", ["doctor", "physiotherapist"])
 @pytest.mark.parametrize("field", [{"gender": "male"}, {"date_of_birth": "1970-01-01"}])
 def test_professional_sign_up_refuses_patient_details(client, role, field):
-    response = client.post(REGISTER, json=_body(role=role, **field))
+    response = client.post(REGISTER, json=_body(role=role, syndicate_number="12345", **field))
 
     assert response.status_code == 422
 

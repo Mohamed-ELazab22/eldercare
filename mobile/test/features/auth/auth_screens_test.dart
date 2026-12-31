@@ -273,6 +273,7 @@ void main() {
 
       await fill(tester, 'full-name', '  نهى طارق  ');
       await fill(tester, 'email', 'NEW@example.test ');
+      await fill(tester, 'syndicate-number', '4455667');
       await fill(tester, 'password', 'pw-12345678');
       await tapVisible(tester, 'consent');
       await tapVisible(tester, 'register-button');
@@ -284,8 +285,74 @@ void main() {
         'role': 'physiotherapist',
         'health_data_consent': true,
         'consent_version': '2026-12-31',
+        'syndicate_number': '4455667',
       });
       expect(find.text('Physiotherapist'), findsOneWidget);
+    });
+
+    group('syndicate registration number (ADR-042)', () {
+      Future<void> fillDoctor(WidgetTester tester, String number) async {
+        await openRegister(tester, role: UserRole.doctor);
+        await fill(tester, 'full-name', 'Dr. New');
+        await fill(tester, 'email', 'new.doctor@example.test');
+        await fill(tester, 'syndicate-number', number);
+        await fill(tester, 'password', 'pw-12345678');
+        await tapVisible(tester, 'consent');
+      }
+
+      testWidgets('a doctor cannot sign up without it', (tester) async {
+        await fillDoctor(tester, '');
+        await tapVisible(tester, 'register-button');
+
+        expect(find.text('This field is required'), findsOneWidget);
+        expect(backend.calls('/auth/register'), isEmpty);
+      });
+
+      testWidgets('only digits can be typed, at most 20', (tester) async {
+        await fillDoctor(tester, '12a-3 4${'5' * 30}');
+
+        final field = tester.widget<EditableText>(
+          find.descendant(
+            of: find.byKey(const Key('syndicate-number')),
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(field.controller.text, '1234${'5' * 16}');
+      });
+
+      testWidgets('Arabic digits are accepted and sent as typed', (
+        tester,
+      ) async {
+        backend.on(
+          'POST',
+          '/auth/register',
+          (_) => FakeResponse(201, tokensJson('a', 'r', role: UserRole.doctor)),
+        );
+        await fillDoctor(tester, '١٢٣٤٥');
+        await tapVisible(tester, 'register-button');
+
+        final body = backend.calls('/auth/register').single.data as Map;
+        expect(body['syndicate_number'], '١٢٣٤٥');
+      });
+
+      testWidgets('a patient is not asked for it', (tester) async {
+        await openRegister(tester);
+        expect(find.byKey(const Key('syndicate-number')), findsNothing);
+      });
+
+      testWidgets('Arabic labels', (tester) async {
+        await pumpApp(tester, backend: backend);
+        await switchLanguage(tester);
+        await tapVisible(tester, 'role-doctor');
+        await tapVisible(tester, 'role-continue');
+        await tapVisible(tester, 'to-register');
+
+        expect(find.text('رقم القيد بالنقابة'), findsOneWidget);
+        expect(
+          find.text('أرقام فقط. يُستخدم عند مراجعة حسابك للموافقة عليه.'),
+          findsOneWidget,
+        );
+      });
     });
 
     testWidgets('a patient may give gender; tapping it again clears it', (

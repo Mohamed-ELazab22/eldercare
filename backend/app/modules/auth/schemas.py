@@ -46,6 +46,20 @@ AnyPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
 RefreshTokenValue = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 
+# Arabic-Indic (٠-٩) and Persian (۰-۹) digits, as an Arabic keyboard may type them.
+_TO_ASCII_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_DIGITS_RE = re.compile(r"^[0-9]{1,20}$")
+
+
+def _normalize_syndicate_number(value: str) -> str:
+    value = value.strip().translate(_TO_ASCII_DIGITS)
+    if not _DIGITS_RE.match(value):
+        raise ValueError("The syndicate number must be digits only (up to 20).")
+    return value
+
+
+SyndicateNumber = Annotated[str, AfterValidator(_normalize_syndicate_number)]
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -64,11 +78,18 @@ class RegisterRequest(StrictModel):
     # Patients only, both optional (the same fields as on the profile).
     gender: Literal["male", "female"] | None = None
     date_of_birth: date | None = None
+    # Doctors and physiotherapists only, and required for them (ADR-042). Stored on the
+    # clinician profile and shown to the operator who approves the account.
+    syndicate_number: SyndicateNumber | None = None
 
     @model_validator(mode="after")
     def _patient_fields_only_for_patients(self) -> Self:
         if self.role != "patient" and (self.gender is not None or self.date_of_birth is not None):
             raise ValueError("Gender and date of birth are asked only for patient accounts.")
+        if self.role == "patient" and self.syndicate_number is not None:
+            raise ValueError("The syndicate number is asked only for clinician accounts.")
+        if self.role != "patient" and self.syndicate_number is None:
+            raise ValueError("Enter your syndicate registration number.")
         if self.date_of_birth is not None:
             # The profile's own rule (imported here: profiles.schemas imports this module).
             from app.modules.profiles.schemas import _check_birth_date

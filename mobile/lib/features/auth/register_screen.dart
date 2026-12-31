@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart'
+    show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -16,7 +18,9 @@ import 'password_field.dart';
 import 'validators.dart';
 
 /// FR-001, with the M16 layout: email, password, full name, and the role
-/// chosen on the first screen. A patient may add gender and date of birth.
+/// chosen on the first screen. A patient may add gender and date of birth; a
+/// doctor or physiotherapist must give the syndicate registration number,
+/// which the operator sees when approving the account (ADR-042).
 /// The health-data consent box must be ticked (ADR-041). The patient form is
 /// in Egyptian Arabic; the doctor and physiotherapist form is formal.
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -33,6 +37,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _fullName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _syndicateNumber = TextEditingController();
   String? _gender;
   DateTime? _birth;
   bool _consent = false;
@@ -53,6 +58,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _fullName.dispose();
     _email.dispose();
     _password.dispose();
+    _syndicateNumber.dispose();
     super.dispose();
   }
 
@@ -88,6 +94,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             role: _role,
             gender: patient ? _gender : null,
             dateOfBirth: patient ? _birth : null,
+            syndicateNumber: patient ? null : _syndicateNumber.text.trim(),
           );
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(l10n, e));
@@ -142,6 +149,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     textInputAction: TextInputAction.next,
                     validator: (v) => validateEmail(l10n, v),
                   ),
+                  if (_role.isProvider) ...[
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('syndicate-number'),
+                      controller: _syndicateNumber,
+                      decoration: InputDecoration(
+                        labelText: l10n.syndicateNumberLabel,
+                        helperText: l10n.syndicateNumberHelp,
+                        helperMaxLines: 3,
+                      ),
+                      keyboardType: TextInputType.number,
+                      // A number reads left to right, also in Arabic.
+                      textDirection: TextDirection.ltr,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp('[0-9٠-٩۰-۹]'),
+                        ),
+                        LengthLimitingTextInputFormatter(20),
+                      ],
+                      textInputAction: TextInputAction.next,
+                      validator: (v) => validateSyndicateNumber(l10n, v),
+                    ),
+                  ],
                   if (_role == UserRole.patient) ...[
                     const SizedBox(height: 20),
                     Text(l10n.signUpBirthLabel, style: titleStyle),

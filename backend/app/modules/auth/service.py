@@ -97,7 +97,12 @@ def register(db: Session, data: RegisterRequest) -> AuthResponse:
         auto = get_settings().auto_approve_clinicians
         status = VerificationStatus.APPROVED if auto else VerificationStatus.PENDING
         db.add(
-            ProviderProfile(user_id=user.id, full_name=data.full_name, verification_status=status)
+            ProviderProfile(
+                user_id=user.id,
+                full_name=data.full_name,
+                verification_status=status,
+                syndicate_number=data.syndicate_number,
+            )
         )
         if auto:
             audit.record(
