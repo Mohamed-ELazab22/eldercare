@@ -16,6 +16,7 @@ class AssistantSettings {
     this.largerTextAsked = false,
     this.mindGames = true,
     this.mindSkippedDay,
+    this.noorIntroduced = false,
   });
 
   /// Larger text, higher contrast, bigger buttons, simpler patient Home.
@@ -42,6 +43,10 @@ class AssistantSettings {
   /// so the card stays away until tomorrow.
   final String? mindSkippedDay;
 
+  /// Whether Noor already said «أنا نور، بفكّرك بمواعيدك، والدكتور هو اللي بيقرر»
+  /// on this phone (M16, D1): she says it once, before her first sentence.
+  final bool noorIntroduced;
+
   bool voiceFor(UserRole role) => voiceOn ?? role == UserRole.patient;
 
   AssistantSettings copyWith({
@@ -51,6 +56,7 @@ class AssistantSettings {
     bool? largerTextAsked,
     bool? mindGames,
     String? mindSkippedDay,
+    bool? noorIntroduced,
   }) => AssistantSettings(
     elderlyMode: elderlyMode ?? this.elderlyMode,
     voiceOn: voiceOn ?? this.voiceOn,
@@ -58,6 +64,7 @@ class AssistantSettings {
     largerTextAsked: largerTextAsked ?? this.largerTextAsked,
     mindGames: mindGames ?? this.mindGames,
     mindSkippedDay: mindSkippedDay ?? this.mindSkippedDay,
+    noorIntroduced: noorIntroduced ?? this.noorIntroduced,
   );
 
   Map<String, dynamic> toJson() => {
@@ -67,6 +74,7 @@ class AssistantSettings {
     'larger_text_asked': largerTextAsked,
     'mind_games': mindGames,
     if (mindSkippedDay != null) 'mind_skipped_day': mindSkippedDay,
+    'noor_introduced': noorIntroduced,
   };
 
   /// Anything missing or of the wrong type falls back to the default.
@@ -82,6 +90,7 @@ class AssistantSettings {
       mindSkippedDay: json['mind_skipped_day'] is String
           ? json['mind_skipped_day'] as String
           : null,
+      noorIntroduced: flag('noor_introduced'),
     );
   }
 
@@ -93,7 +102,8 @@ class AssistantSettings {
       other.sayNames == sayNames &&
       other.largerTextAsked == largerTextAsked &&
       other.mindGames == mindGames &&
-      other.mindSkippedDay == mindSkippedDay;
+      other.mindSkippedDay == mindSkippedDay &&
+      other.noorIntroduced == noorIntroduced;
 
   @override
   String toString() => toJson().toString();
@@ -106,6 +116,7 @@ class AssistantSettings {
     largerTextAsked,
     mindGames,
     mindSkippedDay,
+    noorIntroduced,
   );
 }
 

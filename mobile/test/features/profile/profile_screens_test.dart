@@ -96,7 +96,7 @@ void main() {
         storage: MemoryTokenStorage(session('a', 'r')),
       );
 
-      expect(find.text('Hello, Sara Ali'), findsOneWidget);
+      expect(find.textContaining(', Mrs. Sara'), findsOneWidget);
       expect(find.byKey(const Key('demo-badge')), findsNothing);
 
       await openProfile(tester);
@@ -115,7 +115,7 @@ void main() {
         storage: MemoryTokenStorage(session('a', 'r')),
       );
 
-      expect(find.text('أهلاً يا Sara Ali'), findsOneWidget);
+      expect(find.textContaining('يا أ/ Sara'), findsOneWidget);
       expect(
         directionOf(tester, find.byKey(const Key('greeting'))),
         TextDirection.rtl,
@@ -444,7 +444,7 @@ void main() {
     await pumpApp(tester, backend: backend);
     await login('doc@example.test');
     await tester.pumpAndSettle();
-    expect(find.text('Hello, Ahmed Kamal'), findsOneWidget);
+    expect(find.textContaining(', Dr. Ahmed'), findsOneWidget);
 
     await openProfile(tester);
     await tapVisible(tester, 'logout');
@@ -455,7 +455,7 @@ void main() {
     expect(find.byKey(const Key('demo-badge')), findsNothing);
 
     await tester.pumpAndSettle();
-    expect(find.text('أهلاً يا Sara Ali'), findsOneWidget);
+    expect(find.textContaining('يا أ/ Sara'), findsOneWidget);
   });
 
   group('large text (1.5x) has no overflow', () {

@@ -121,7 +121,7 @@ void main() {
   ) async {
     await openSettings(tester);
 
-    expect(find.text('Assistant and display'), findsWidgets);
+    expect(find.text('Noor and display'), findsWidgets);
     expect(switchValue(tester, 'elderly-mode'), isFalse);
     expect(switchValue(tester, 'assistant-voice'), isTrue);
     expect(switchValue(tester, 'say-names'), isFalse);
@@ -199,7 +199,7 @@ void main() {
     await openSettings(tester);
     await setLanguage(tester, 'ar');
 
-    expect(find.text('المساعد وطريقة العرض'), findsWidgets);
+    expect(find.text('نور وطريقة العرض'), findsWidgets);
     expect(find.text('وضع كبار السن'), findsOneWidget);
     expect(
       directionOf(tester, find.byKey(const Key('elderly-mode'))),

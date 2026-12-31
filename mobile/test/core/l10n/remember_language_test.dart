@@ -130,7 +130,7 @@ void main() {
         languageStore: store,
       );
 
-      expect(find.text('Hello, Sara Ali'), findsOneWidget);
+      expect(find.textContaining(', Mrs. Sara'), findsOneWidget);
       expect(store.code, 'en');
     });
 

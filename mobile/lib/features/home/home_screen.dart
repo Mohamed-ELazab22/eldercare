@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/time/clock.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import '../auth/register_screen.dart' show roleName;
 import '../dashboard/dashboard_sections.dart';
 import '../dashboard/follow_up_section.dart';
 import '../food/food_checkin_screens.dart';
+import 'greeting.dart';
 import '../medications/reminder_setup.dart';
 import '../mind/mind_card.dart';
 import '../medications/today_section.dart';
@@ -179,7 +181,7 @@ class HomeScreen extends ConsumerWidget {
                 if (role == UserRole.patient) const AssistantView(),
                 if (profile != null) ...[
                   Text(
-                    l10n.helloName(profile.fullName),
+                    homeGreeting(l10n, profile, ref.watch(clockProvider)()),
                     key: const Key('greeting'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
