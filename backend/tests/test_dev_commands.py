@@ -157,7 +157,10 @@ def test_audit_tail_prints_role_email_action_and_metadata(db_session, create_use
 
     lines = audit_tail.latest_lines(db_session, 5)
 
-    [line] = [line for line in lines if "tail-test@example.test" in line]
+    # The sign-up also wrote its consent event (M16); this test is about the denial.
+    [line] = [
+        line for line in lines if "tail-test@example.test" in line and "access.denied" in line
+    ]
     assert "denied" in line
     assert "access.denied" in line
     assert "patient tail-test@example.test" in line
