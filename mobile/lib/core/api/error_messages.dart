@@ -14,6 +14,8 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'validation_error' || 'invalid_specialty' => l10n.errorValidation,
     'forbidden' => l10n.errorForbidden,
     'profile_incomplete' => l10n.errorProfileIncomplete,
+    // ADR-042: a new doctor or physiotherapist before an operator approves them.
+    'clinician_pending' => l10n.errorClinicianPending,
     'invitation_not_found' => l10n.errorInvitationNotFound,
     'invitation_expired' => l10n.errorInvitationExpired,
     'invitation_not_pending' => l10n.errorInvitationNotOpen,

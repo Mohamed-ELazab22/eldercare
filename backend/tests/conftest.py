@@ -170,9 +170,17 @@ def reset_rate_limits():
 @pytest.fixture
 def create_user(db_session):
     """Create a user through the service (not HTTP, so rate limits do not interfere).
-    Returns the AuthResponse: .user, .access_token, .refresh_token."""
+    Returns the AuthResponse: .user, .access_token, .refresh_token.
 
-    def _create(role: str = "patient", email: str | None = None, full_name: str = "Test User"):
+    A doctor or physiotherapist is approved (ADR-042) unless approved=False, so tests
+    that are not about approval behave as before; the approval tests ask for pending."""
+
+    def _create(
+        role: str = "patient",
+        email: str | None = None,
+        full_name: str = "Test User",
+        approved: bool = True,
+    ):
         email = email or f"user{next(_email_numbers)}@example.test"
         data = RegisterRequest(
             email=email,
@@ -182,7 +190,18 @@ def create_user(db_session):
             health_data_consent=True,
             consent_version=CONSENT_VERSION,
         )
-        return auth_service.register(db_session, data)
+        session = auth_service.register(db_session, data)
+        if role != "patient":
+            # Set either way, so AUTO_APPROVE_CLINICIANS in a developer's .env cannot
+            # change what a test sees.
+            from app.modules.profiles.models import ProviderProfile, VerificationStatus
+
+            profile = db_session.get(ProviderProfile, session.user.id)
+            profile.verification_status = (
+                VerificationStatus.APPROVED if approved else VerificationStatus.PENDING
+            )
+            db_session.flush()
+        return session
 
     return _create
 

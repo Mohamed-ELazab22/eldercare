@@ -22,7 +22,7 @@ from app.core.security import (
 )
 from app.modules.auth.models import CONSENT_VERSION, RefreshToken, User
 from app.modules.auth.schemas import AuthResponse, RegisterRequest, UserOut
-from app.modules.profiles.models import PatientProfile, ProviderProfile
+from app.modules.profiles.models import PatientProfile, ProviderProfile, VerificationStatus
 
 _INVALID_CREDENTIALS = ApiError(401, "invalid_credentials", "Email or password is incorrect.")
 _INVALID_REFRESH = ApiError(401, "invalid_refresh_token", "Please log in again.")
@@ -92,7 +92,22 @@ def register(db: Session, data: RegisterRequest) -> AuthResponse:
             )
         )
     else:
-        db.add(ProviderProfile(user_id=user.id, full_name=data.full_name))
+        # ADR-042: pending (no patient access) until an operator approves the account,
+        # unless the demo setting approves new clinicians at once.
+        auto = get_settings().auto_approve_clinicians
+        status = VerificationStatus.APPROVED if auto else VerificationStatus.PENDING
+        db.add(
+            ProviderProfile(user_id=user.id, full_name=data.full_name, verification_status=status)
+        )
+        if auto:
+            audit.record(
+                db,
+                actor_id=None,
+                action="clinician.approved",
+                resource_type="user",
+                resource_id=user.id,
+                details={"via": "auto_approve_setting"},
+            )
     _audit_consent(db, user)
 
     response, _ = _issue_tokens(db, user)

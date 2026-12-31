@@ -98,6 +98,7 @@ class ProviderProfile extends Profile {
     required this.demoInstitution,
     required this.isDemoAccount,
     required this.profileCompleted,
+    this.pendingApproval = false,
   });
 
   /// A code such as 'geriatrics' (see [specialtiesFor]).
@@ -110,6 +111,10 @@ class ProviderProfile extends Profile {
   /// FR-006: false until name, specialty and institution are filled in.
   final bool profileCompleted;
 
+  /// ADR-042: true until an operator approves the account. A pending account
+  /// has no patient access; approval does not verify qualifications.
+  final bool pendingApproval;
+
   factory ProviderProfile.fromJson(Map<String, dynamic> json) =>
       ProviderProfile(
         userId: json['user_id'] as String,
@@ -120,6 +125,7 @@ class ProviderProfile extends Profile {
         demoInstitution: json['demo_institution'] as String?,
         isDemoAccount: json['is_demo_account'] as bool,
         profileCompleted: json['profile_completed'] as bool,
+        pendingApproval: json['verification_status'] == 'pending',
       );
 }
 

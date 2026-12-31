@@ -56,6 +56,10 @@ def real_database(monkeypatch, audit_session):
             )
             response = auth_service.register(session, data)
             user_ids.append(response.user.id)
+            if role != "patient":
+                # Approved, as in the main create_user fixture (ADR-042).
+                session.get(ProviderProfile, response.user.id).verification_status = "approved"
+                session.commit()
             if complete_profile:
                 profile = session.get(ProviderProfile, response.user.id)
                 profile.specialty = "cardiology"

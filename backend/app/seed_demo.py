@@ -26,7 +26,7 @@ from app.core.database import get_session_factory
 from app.core.roles import Role
 from app.core.security import hash_password
 from app.modules.auth.models import User
-from app.modules.profiles.models import PatientProfile, ProviderProfile
+from app.modules.profiles.models import PatientProfile, ProviderProfile, VerificationStatus
 
 DEMO_EMAIL_DOMAIN = "eldercare.example"  # ".example" is reserved: these addresses never exist
 DEMO_INSTITUTION_HOSPITAL = "مستشفى تجريبي - القاهرة"  # "Demo Hospital - Cairo"
@@ -125,7 +125,11 @@ def _sync_profile(db: Session, user: User, demo: DemoUser) -> bool:
     if profile is None:
         return False
     changed = False
-    for name, value in {"full_name": demo.full_name, **demo.profile}.items():
+    fields = {"full_name": demo.full_name, **demo.profile}
+    if model is ProviderProfile:
+        # Demo clinicians are always approved, so the demo works (ADR-042).
+        fields["verification_status"] = VerificationStatus.APPROVED
+    for name, value in fields.items():
         if getattr(profile, name) != value:
             setattr(profile, name, value)
             changed = True
@@ -162,6 +166,7 @@ def seed(db: Session, password: str) -> dict[str, str]:
                     user_id=user.id,
                     full_name=demo.full_name,
                     profile_completed=True,
+                    verification_status=VerificationStatus.APPROVED,
                     **demo.profile,
                 )
             )

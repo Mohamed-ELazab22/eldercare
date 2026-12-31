@@ -181,3 +181,28 @@ def test_physiotherapist_never_uses_patient_wide_endpoints(world, audit_session)
         assert env.call(env.physio, "GET", base + path).status_code == 403, path
     generic_download = f"/api/v1/documents/{ids['doc_id']}/download"
     assert env.call(env.physio, "GET", generic_download).status_code == 403
+
+
+# --- clinicians pending approval (ADR-042, FR-007a) ------------------------------------------
+
+
+@pytest.mark.parametrize("caller", ["doctor", "physio"])
+@pytest.mark.parametrize(
+    ("method", "path", "body"), [r[:3] for r in ACCEPTED], ids=[f"{r[0]} {r[1]}" for r in ACCEPTED]
+)
+def test_pending_clinician_is_refused_on_every_rehab_endpoint(
+    world, db_session, audit_session, method, path, body, caller
+):
+    """The referring doctor and the referral's physiotherapist, with an accepted referral,
+    lose all access as soon as their account is pending (one audited 403 each)."""
+    from app.modules.profiles.models import ProviderProfile
+
+    env, ids, bodies = world
+    who = getattr(env, caller)
+    db_session.get(ProviderProfile, who.user.id).verification_status = "pending"
+    db_session.flush()
+
+    _, response = _send(env, caller, method, path.format(**ids), body, bodies)
+
+    assert response.status_code == 403, response.text
+    assert len(denials(audit_session, who.user.id)) == 1

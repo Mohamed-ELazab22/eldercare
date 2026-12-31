@@ -36,7 +36,7 @@ from app.core.errors import ApiError
 from app.core.roles import Role
 from app.core.scopes import Scope
 from app.modules.auth.models import AccountState, User
-from app.modules.profiles.models import ProviderProfile
+from app.modules.profiles.models import ProviderProfile, VerificationStatus
 from app.modules.records.documents import file_for_download
 from app.modules.records.models import MedicalDocument
 from app.modules.rehab.common import (
@@ -146,7 +146,7 @@ def _shown(db: Session, user: User, referral: Referral, view: ReferralView) -> A
 
 
 def _ensure_physiotherapist(db: Session, physiotherapist_id: uuid.UUID) -> None:
-    """An active physiotherapist with a completed profile (FR-006)."""
+    """An active, approved physiotherapist with a completed profile (FR-006, ADR-042)."""
     found = db.scalar(
         select(User.id)
         .join(ProviderProfile, ProviderProfile.user_id == User.id)
@@ -155,6 +155,7 @@ def _ensure_physiotherapist(db: Session, physiotherapist_id: uuid.UUID) -> None:
             User.role == Role.PHYSIOTHERAPIST,
             User.account_state == AccountState.ACTIVE,
             ProviderProfile.profile_completed.is_(True),
+            ProviderProfile.verification_status == VerificationStatus.APPROVED,
         )
     )
     if found is None:

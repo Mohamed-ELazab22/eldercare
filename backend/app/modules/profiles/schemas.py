@@ -112,6 +112,9 @@ class ProviderProfileOut(BaseModel):
     is_demo_account: bool
     # FR-006: false until name, specialty, and demo institution are filled in.
     profile_completed: bool
+    # ADR-042: "pending" until an operator approves the account; a pending account has no
+    # patient access. Approval does not verify qualifications.
+    verification_status: Literal["pending", "approved"]
 
 
 class PhysiotherapistOut(BaseModel):

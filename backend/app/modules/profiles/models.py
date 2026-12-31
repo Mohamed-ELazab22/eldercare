@@ -3,6 +3,7 @@ patients get a patient_profiles row; doctors and physiotherapists a provider_pro
 
 import uuid
 from datetime import date, datetime
+from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -14,6 +15,20 @@ DEFAULT_TIMEZONE = "Africa/Cairo"
 DEFAULT_LANGUAGE = "ar"
 
 _specialty_list = ", ".join(f"'{code}'" for code in ALL_SPECIALTIES)
+
+
+class VerificationStatus(StrEnum):
+    """Whether a doctor or physiotherapist account may work with patients (ADR-042).
+
+    PENDING: signed up publicly and not approved yet; refused every patient-related
+        operation by core/access.py.
+    APPROVED: approved by an operator (python -m app.approve_clinician), at sign-up when
+        AUTO_APPROVE_CLINICIANS is on, or an account that existed before ADR-042.
+    Approval does not verify qualifications (FR-007): accounts stay demo accounts.
+    """
+
+    PENDING = "pending"
+    APPROVED = "approved"
 
 
 class PatientProfile(Base):
@@ -62,6 +77,9 @@ class ProviderProfile(Base):
             " AND specialty IS NOT NULL AND demo_institution IS NOT NULL)",
             name="profile_completed_matches_fields",
         ),
+        CheckConstraint(
+            "verification_status IN ('pending', 'approved')", name="verification_status"
+        ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -71,6 +89,10 @@ class ProviderProfile(Base):
     # Always true in the MVP: professionals are demonstration accounts (FR-007).
     is_demo_account: Mapped[bool] = mapped_column(default=True, server_default="true")
     profile_completed: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # ADR-042: a public sign-up starts pending (no patient access) until approved.
+    verification_status: Mapped[str] = mapped_column(
+        String(20), default=VerificationStatus.PENDING, server_default=VerificationStatus.PENDING
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

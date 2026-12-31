@@ -8,7 +8,7 @@ from app.core.errors import ApiError
 from app.core.roles import Role
 from app.modules.auth.models import AccountState, User
 from app.modules.medications.timezone_change import rezone_schedules
-from app.modules.profiles.models import PatientProfile, ProviderProfile
+from app.modules.profiles.models import PatientProfile, ProviderProfile, VerificationStatus
 from app.modules.profiles.schemas import (
     EmergencyContact,
     PatientProfileOut,
@@ -52,6 +52,7 @@ def _provider_out(user: User, profile: ProviderProfile) -> ProviderProfileOut:
         demo_institution=profile.demo_institution,
         is_demo_account=profile.is_demo_account,
         profile_completed=profile.profile_completed,
+        verification_status=profile.verification_status,
     )
 
 
@@ -131,11 +132,13 @@ def _escape_like(text: str) -> str:
 def list_physiotherapists(
     db: Session, q: str | None, specialty: str | None, limit: int, offset: int
 ) -> PhysiotherapistDirectory:
-    """FR-010: active physiotherapists with completed profiles, searchable by name."""
+    """FR-010: active, approved physiotherapists with completed profiles, searchable by
+    name. A pending physiotherapist is never listed (ADR-042)."""
     conditions = [
         User.role == Role.PHYSIOTHERAPIST,
         User.account_state == AccountState.ACTIVE,
         ProviderProfile.profile_completed.is_(True),
+        ProviderProfile.verification_status == VerificationStatus.APPROVED,
     ]
     if q:
         conditions.append(ProviderProfile.full_name.ilike(f"%{_escape_like(q)}%", escape="\\"))
