@@ -5,6 +5,7 @@ import 'package:eldercare/core/time/clock.dart';
 import 'package:eldercare/features/assistant/assistant_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Key;
 
 import '../../support/app_harness.dart';
 import '../../support/elderly_fixtures.dart';
@@ -56,7 +57,84 @@ const screens = {
   ],
 };
 
+/// Signed out (M16 onboarding): the role choice, sign-in, and the sign-up
+/// form of each role (the patient one has gender and date of birth).
+const signedOutScreens = [
+  '/welcome',
+  '/login',
+  '/login?role=doctor',
+  '/register?role=patient',
+  '/register?role=doctor',
+  '/register?role=physiotherapist',
+];
+
 void main() {
+  for (final scale in [1.5, 2.0]) {
+    for (final language in ['en', 'ar']) {
+      for (final elderly in [false, true]) {
+        testWidgets('signed out, ${scale}x, $language, '
+            'elderly ${elderly ? 'on' : 'off'}', (tester) async {
+          await pumpApp(
+            tester,
+            backend: FakeBackend(),
+            assistantStore: MemoryAssistantSettingsStore(
+              AssistantSettings(elderlyMode: elderly, largerTextAsked: true),
+            ),
+            languageStore: MemoryLanguageStore(language),
+            textScale: scale,
+          );
+          final router = ProviderScope.containerOf(
+            tester.element(find.byType(ElderCareApp)),
+          ).read(routerProvider);
+          for (final path in signedOutScreens) {
+            router.go(path);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: path);
+            // The consent error and every field error shown at once.
+            final submit = find.byKey(const Key('register-button'));
+            if (submit.evaluate().isNotEmpty) {
+              await tester.ensureVisible(submit);
+              await tester.pumpAndSettle();
+              await tester.tap(submit);
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull, reason: '$path errors');
+            }
+          }
+        });
+
+        for (final role in UserRole.values) {
+          testWidgets('consent screen, ${role.apiName}, ${scale}x, $language, '
+              'elderly ${elderly ? 'on' : 'off'}', (tester) async {
+            final json = tokensJson('a', 'r', role: role);
+            await pumpApp(
+              tester,
+              backend: FakeBackend(),
+              storage: MemoryTokenStorage(
+                Session.fromJson({
+                  ...json,
+                  'user': {
+                    ...json['user'] as Map<String, dynamic>,
+                    'consent_needed': true,
+                  },
+                }),
+              ),
+              assistantStore: MemoryAssistantSettingsStore(
+                AssistantSettings(elderlyMode: elderly, largerTextAsked: true),
+              ),
+              languageStore: MemoryLanguageStore(language),
+              textScale: scale,
+            );
+            final agree = find.byKey(const Key('consent-agree'));
+            await scrollTo(tester, agree);
+            await tester.tap(agree);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+  }
+
   for (final MapEntry(key: role, value: paths) in screens.entries) {
     for (final scale in [1.5, 2.0]) {
       for (final language in ['en', 'ar']) {

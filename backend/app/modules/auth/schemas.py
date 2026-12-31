@@ -3,9 +3,29 @@ for example a "role" sent where it is not allowed is rejected (422) instead of i
 
 import re
 import uuid
-from typing import Annotated, Literal
+from datetime import date
+from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    StrictBool,
+    StringConstraints,
+    model_validator,
+)
+
+from app.modules.auth.models import CONSENT_VERSION
+
+
+def _must_be_ticked(value: bool) -> bool:
+    if value is not True:
+        raise ValueError("The consent box must be ticked.")
+    return value
+
+
+# Only a real ticked box counts: a strict boolean, so 1 or "true" is not taken as agreement.
+TickedBox = Annotated[StrictBool, AfterValidator(_must_be_ticked)]
 
 # A practical check, not full RFC 5322: one "@", no spaces, a dot in the domain.
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -37,6 +57,31 @@ class RegisterRequest(StrictModel):
     full_name: FullName
     # Only these three; there is no admin role (FR-008).
     role: Literal["patient", "doctor", "physiotherapist"]
+    # M16 (ADR-041): sign-up needs the ticked consent box and the version of the text
+    # that was shown; an older text is refused, so nobody agrees to a text we no longer use.
+    health_data_consent: TickedBox
+    consent_version: Literal[CONSENT_VERSION]  # type: ignore[valid-type]
+    # Patients only, both optional (the same fields as on the profile).
+    gender: Literal["male", "female"] | None = None
+    date_of_birth: date | None = None
+
+    @model_validator(mode="after")
+    def _patient_fields_only_for_patients(self) -> Self:
+        if self.role != "patient" and (self.gender is not None or self.date_of_birth is not None):
+            raise ValueError("Gender and date of birth are asked only for patient accounts.")
+        if self.date_of_birth is not None:
+            # The profile's own rule (imported here: profiles.schemas imports this module).
+            from app.modules.profiles.schemas import _check_birth_date
+
+            _check_birth_date(self.date_of_birth)
+        return self
+
+
+class ConsentRequest(StrictModel):
+    """An existing account agreeing to the current consent text (asked once at sign-in)."""
+
+    health_data_consent: TickedBox
+    consent_version: Literal[CONSENT_VERSION]  # type: ignore[valid-type]
 
 
 class LoginRequest(StrictModel):
@@ -57,6 +102,8 @@ class UserOut(BaseModel):
     id: uuid.UUID
     email: str
     role: str
+    # M16: true until the account has agreed to the current consent text.
+    consent_needed: bool = False
 
 
 class AuthResponse(BaseModel):

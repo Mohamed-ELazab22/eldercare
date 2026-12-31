@@ -17,22 +17,33 @@ enum UserRole {
 
 /// The signed-in user, as returned by the backend with every token response.
 class AppUser {
-  const AppUser({required this.id, required this.email, required this.role});
+  const AppUser({
+    required this.id,
+    required this.email,
+    required this.role,
+    this.consentNeeded = false,
+  });
 
   final String id;
   final String email;
   final UserRole role;
 
+  /// M16 (ADR-041): the account has not agreed to the current health-data
+  /// consent text yet (made before M16). The app asks once, after sign-in.
+  final bool consentNeeded;
+
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
     id: json['id'] as String,
     email: json['email'] as String,
     role: UserRole.fromApi(json['role'] as String),
+    consentNeeded: json['consent_needed'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'email': email,
     'role': role.apiName,
+    'consent_needed': consentNeeded,
   };
 }
 

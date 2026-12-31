@@ -12,9 +12,11 @@ from app.modules.auth import service
 from app.modules.auth.schemas import (
     AuthResponse,
     ChangePasswordRequest,
+    ConsentRequest,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
+    UserOut,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -55,3 +57,9 @@ def change_password(
 ) -> AuthResponse:
     """Change the password. All other sessions end; use the returned tokens from now on."""
     return service.change_password(db, user, body.current_password, body.new_password)
+
+
+@router.post("/consent")
+def accept_consent(body: ConsentRequest, user: CurrentUser, db: Db) -> UserOut:
+    """Agree to the current health-data consent text (accounts made before it, M16)."""
+    return service.accept_consent(db, user)

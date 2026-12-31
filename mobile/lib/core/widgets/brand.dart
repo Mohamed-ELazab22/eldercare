@@ -56,7 +56,13 @@ class BrandHeader extends StatelessWidget {
         Flexible(
           child: onLongPress == null
               ? name
-              : GestureDetector(onLongPress: onLongPress, child: name),
+              // Hidden from screen readers too, so it is not announced.
+              : GestureDetector(
+                  key: const Key('app-title'),
+                  excludeFromSemantics: true,
+                  onLongPress: onLongPress,
+                  child: name,
+                ),
         ),
       ],
     );

@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.core.access import require_access
 from app.core.errors import ApiError
 from app.core.scopes import ALL_SCOPES
-from app.modules.auth.models import RefreshToken, User
+from app.modules.auth.models import CONSENT_VERSION, RefreshToken, User
 from app.modules.care.models import ConnectionInvitation, ConsentRecord
 from app.modules.profiles.models import PatientProfile
 from tests.conftest import PASSWORD, audit_events, auth_header
@@ -77,6 +77,8 @@ def test_email_of_deactivated_account_cannot_be_registered_again(client, create_
             "password": "a-good-password",
             "full_name": "Someone Else",
             "role": "patient",
+            "health_data_consent": True,
+            "consent_version": CONSENT_VERSION,
         },
     )
 
