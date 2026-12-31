@@ -1,0 +1,12 @@
+# Native splash (M16): the logo on the app background while Flutter starts;
+# then the in-app start screen (BrandMark) takes over.
+# Regenerate with: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F7F1E8"
+  image: assets/brand/logo.png
+  android_12:
+    color: "#F7F1E8"
+    image: assets/brand/splash_android12.png
+  android: true
+  ios: false
+  web: false

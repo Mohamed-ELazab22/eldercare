@@ -95,6 +95,15 @@ No licence is granted here for the project's own code.
 - **Files:** `mobile/assets/brand/logo.png`, `logo.svg` (the ElderCare mark) and `noor.png`
   (the assistant, Noor), from the project's own design file (M16).
 - **Source:** provided by the project team; not third-party material.
+- **Derived files:** `icon.png`, `icon_foreground.png` and `splash_android12.png` (the logo padded
+  to a square by `mobile/tool/make_brand_images.py`), and the Android launcher icons and splash
+  images under `mobile/android/app/src/main/res/` made from them by the two tools below.
+
+### Developer tools for the icon and splash (not shipped in the app)
+
+- **`flutter_launcher_icons`** and **`flutter_native_splash`** (pub.dev, MIT licence): dev
+  dependencies that write the Android icon and splash resources once; they are not part of the
+  built app.
 
 ## Test data
 

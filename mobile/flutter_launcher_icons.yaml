@@ -1,0 +1,10 @@
+# Launcher icon (M16). Images come from tool/make_brand_images.py.
+# Regenerate with: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  # Android only: the app is tested and shipped on Android (iOS untested).
+  ios: false
+  image_path: "assets/brand/icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/brand/icon_foreground.png"
+  min_sdk_android: 21
