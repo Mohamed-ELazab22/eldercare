@@ -8,8 +8,8 @@ the two catalog imports (python -m app.import_ddinter, then python -m app.import
 
 Adds (all invented, linked to catalog products so the safety check can use them):
 - patient1: Glucophage (08:00 and 20:00) and Marevan (14:00) prescribed by doctor1; a
-  personal reminder "Vitamin D" shared with doctors and linked to the generic entry
-  (21:00), and a private one, "Calcium", not linked (13:00);
+  personal reminder «فيتامين د» (vitamin D) shared with doctors and linked to the generic entry
+  (21:00), and a private one, «كالسيوم» (calcium), not linked (13:00);
 - patient2: Concor (08:00) prescribed by doctor1;
 - answers for the last 10 days: mostly Taken, some Skipped, and some doses left without
   an answer, so the summary shows Not Recorded separately.
@@ -77,17 +77,18 @@ NOT_IMPORTED = (
     "python -m app.import_catalog first (see the README)."
 )
 
-# Doses are illustrative only.
+# Doses are illustrative only. The demo patients use the app in Arabic, so the doctor
+# types the dosage and the reminders in Arabic, as a real doctor or patient would.
 # (patient, catalog entry, dosage, times) for doctor1's prescriptions
 MEDICATIONS = [
-    (PATIENT_EMAIL, "glucophage", "1000 mg, 1 tablet after meals", ["08:00", "20:00"]),
-    (PATIENT_EMAIL, "marevan", "5 mg, 1 tablet", ["14:00"]),
-    (PATIENT2_EMAIL, "concor", "5 mg, 1 tablet", ["08:00"]),
+    (PATIENT_EMAIL, "glucophage", "1000 مجم، قرص واحد بعد الأكل", ["08:00", "20:00"]),
+    (PATIENT_EMAIL, "marevan", "5 مجم، قرص واحد", ["14:00"]),
+    (PATIENT2_EMAIL, "concor", "5 مجم، قرص واحد", ["08:00"]),
 ]
 # (patient, name, note, times, shared, linked to the generic entry) for own reminders
 REMINDERS = [
-    (PATIENT_EMAIL, "Vitamin D", "1 capsule", ["21:00"], True, True),
-    (PATIENT_EMAIL, "Calcium", "1 tablet", ["13:00"], False, False),
+    (PATIENT_EMAIL, "فيتامين د", "كبسولة واحدة", ["21:00"], True, True),
+    (PATIENT_EMAIL, "كالسيوم", "قرص واحد", ["13:00"], False, False),
 ]
 
 

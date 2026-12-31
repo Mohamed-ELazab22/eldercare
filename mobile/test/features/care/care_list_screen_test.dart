@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,7 +84,7 @@ void main() {
       await openList(tester, care, UserRole.patient);
 
       expect(find.text('My care team'), findsOneWidget);
-      expect(find.text('Dr. Mona Adel'), findsOneWidget);
+      expect(find.text(isolatedPart('Dr. Mona Adel')), findsOneWidget);
       expect(find.text('Geriatrics'), findsOneWidget);
       expect(find.byKey(const Key('demo-badge')), findsOneWidget);
       expect(switchFor(tester, 'r1', 'medical_records').value, isTrue);
@@ -155,7 +156,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'End your connection with Dr. Mona Adel? The doctor will '
+          'End your connection with ${isolatedPart('Dr. Mona Adel')}? The doctor will '
           'immediately lose access to all your information.',
         ),
         findsOneWidget,
@@ -235,7 +236,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'End your connection with Sara Ali? You will immediately lose '
+          'End your connection with ${isolatedPart('Sara Ali')}? You will immediately lose '
           "access to this patient's information.",
         ),
         findsOneWidget,

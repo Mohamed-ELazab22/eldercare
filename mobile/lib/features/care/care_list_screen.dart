@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/text/bidi.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/text/names.dart';
 import '../../core/api/error_messages.dart';
@@ -47,7 +48,9 @@ class CareListScreen extends ConsumerWidget {
       // M16: shown only when this screen is one of the role's tabs.
       bottomNavigationBar: const AppNavBar(),
       appBar: AppBar(
-        title: AppBarTitle(_isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle),
+        title: AppBarTitle(
+          _isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle,
+        ),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -178,8 +181,8 @@ class _RelationshipCardState extends ConsumerState<_RelationshipCard> {
     final confirmed = await confirmAction(
       context,
       message: widget.viewerIsPatient
-          ? l10n.endRelationshipConfirmPatient(name)
-          : l10n.endRelationshipConfirmDoctor(name),
+          ? l10n.endRelationshipConfirmPatient(isolatedPart(name))
+          : l10n.endRelationshipConfirmDoctor(isolatedPart(name)),
       confirmLabel: l10n.endRelationship,
       confirmKey: 'confirm-end-relationship',
     );

@@ -705,8 +705,8 @@
   "foodTodayAnswered": "النهارده: {foods}",
   "foodNothingFromList": "ولا حاجة من القايمة",
   "foodOtherAsk": "{gender, select, female{كلتي حاجة تانية؟ (اختياري)} other{كلت حاجة تانية؟ (اختياري)}}",
-  "foodNoneHint": "{gender, select, female{لو ماكلتيش حاجة من دول، دوسي حفظ وبس.} other{لو ماكلتش حاجة من دول، دوس حفظ وبس.}}",
-  "foodSave": "حفظ",
+  "foodNoneHint": "{gender, select, female{لو ماكلتيش حاجة من دول، دوسي «سجّلي» وبس.} other{لو ماكلتش حاجة من دول، دوس «سجّل» وبس.}}",
+  "foodSave": "{gender, select, female{سجّلي} other{سجّل}}",
   "foodSaved": "اتسجل، شكراً.",
   "foodCalmLine": "{gender, select, female{{food}: الأكل ده ممكن يأثر على دوا من أدويتك. اسألي دكتورك.} other{{food}: الأكل ده ممكن يأثر على دوا من أدويتك. اسأل دكتورك.}}",
   "foodCalmLineGeneral": "{gender, select, female{ده ممكن يأثر على دوا من أدويتك. اسألي دكتورك.} other{ده ممكن يأثر على دوا من أدويتك. اسأل دكتورك.}}",
@@ -865,5 +865,6 @@
   "requestsIntro": "للارتباط بمريض، أدخل الكود الذي أعطاك إياه، أو أنشئ كودًا له.",
   "physioPatientsEmpty": "لا يوجد مرضى حاليون بعد. تظهر هنا الإحالات المقبولة.",
   "profileDisplaySection": "العرض والصوت",
-  "profileAccountSection": "الحساب"
+  "profileAccountSection": "الحساب",
+  "dosageFormName": "{form, select, tablet{قرص} filmCoatedTablet{قرص مغلّف} coatedTablet{قرص مغلّف} capsule{كبسولة} prolongedReleaseTablet{قرص ممتد المفعول} extendedReleaseTablet{قرص ممتد المفعول} gastroResistantTablet{قرص مقاوم لحمض المعدة} syrup{شراب} pen{قلم حقن} prefilledSyringe{حقنة جاهزة} other{{raw}}}"
 }

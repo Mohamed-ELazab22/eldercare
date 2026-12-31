@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
@@ -68,7 +69,7 @@ class RecorderLabel extends StatelessWidget {
             UserRole.patient => (Icons.person_outline, l10n.recordedByPatient),
             _ => (
               Icons.medical_services_outlined,
-              l10n.recordedByDoctor(recorder.fullName),
+              l10n.recordedByDoctor(isolatedPart(recorder.fullName)),
             ),
           };
     return Row(

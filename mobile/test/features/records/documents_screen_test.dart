@@ -125,7 +125,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Added by you'), findsOneWidget);
-    expect(find.text('Added by Dr. Omar (doctor)'), findsOneWidget);
+    expect(
+      find.text('Added by ${isolatedPart('Dr. Omar')} (doctor)'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('delete-doc-1')), findsOneWidget);
     expect(find.byKey(const Key('delete-doc-2')), findsNothing);
     expect(

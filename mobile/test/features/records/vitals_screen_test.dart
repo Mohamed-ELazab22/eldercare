@@ -1,3 +1,4 @@
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:eldercare/features/records/vitals_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:eldercare/l10n/app_localizations_en.dart';
@@ -165,7 +166,10 @@ void main() {
     await scrollTo(tester, find.text('142/91 mmHg'));
     expect(find.text('142/91 mmHg'), findsOneWidget);
     expect(find.text('Added by you'), findsOneWidget);
-    expect(find.text('Added by Dr. Omar (doctor)'), findsOneWidget);
+    expect(
+      find.text('Added by ${isolatedPart('Dr. Omar')} (doctor)'),
+      findsOneWidget,
+    );
     // Own reading: edit and delete. The doctor's reading: neither.
     expect(find.byKey(const Key('edit-v1')), findsOneWidget);
     expect(find.byKey(const Key('delete-v1')), findsOneWidget);

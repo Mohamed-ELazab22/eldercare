@@ -80,7 +80,11 @@ class DoctorDashboardSection extends ConsumerWidget {
           if (d.lowAdherence.isEmpty && d.unansweredToday.isEmpty)
             EmptyState(
               key: const Key('dash-all-clear'),
-              icon: Icons.check_circle_outline,
+              // No patients yet is not "done": a people icon; the check
+              // is for "all clear" only.
+              icon: d.patients == 0
+                  ? Icons.groups_outlined
+                  : Icons.check_circle_outline,
               message: d.patients == 0
                   ? l10n.doctorHomeEmpty
                   : l10n.dashDoctorAllClear,
@@ -170,7 +174,9 @@ class PhysiotherapistDashboardSection extends ConsumerWidget {
             if (d.highPain.isEmpty && d.noAnswers.isEmpty)
               EmptyState(
                 key: const Key('dash-all-clear'),
-                icon: Icons.check_circle_outline,
+                icon: d.acceptedReferrals == 0
+                    ? Icons.groups_outlined
+                    : Icons.check_circle_outline,
                 message: d.acceptedReferrals == 0
                     ? l10n.physiotherapistHomeEmpty
                     : l10n.dashPhysioAllClear,

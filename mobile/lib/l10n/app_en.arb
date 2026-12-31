@@ -1395,7 +1395,8 @@
   "@foodOtherAsk": {"placeholders": {"gender": {"type": "String"}}},
   "foodNoneHint": "If you had none of these, just tap Save.",
   "@foodNoneHint": {"placeholders": {"gender": {"type": "String"}}},
-  "foodSave": "Save",
+  "foodSave": "{gender, select, female{Save} other{Save}}",
+  "@foodSave": {"description": "The food check-in save button. Arabic avoids «حفظ», whose letters join into a line that looks like an underline in Cairo.", "placeholders": {"gender": {"type": "String"}}},
   "foodSaved": "Saved, thank you.",
   "foodCalmLine": "{food}: this food may affect one of your medicines. Ask your doctor.",
   "@foodCalmLine": {"placeholders": {"food": {"type": "String"}, "gender": {"type": "String"}}},
@@ -1658,5 +1659,7 @@
   "requestsIntro": "To link with a patient, enter the code they gave you, or create a code for them.",
   "physioPatientsEmpty": "No active patients yet. Accepted referrals appear here.",
   "profileDisplaySection": "Display and voice",
-  "profileAccountSection": "Account"
+  "profileAccountSection": "Account",
+  "dosageFormName": "{form, select, tablet{tablet} filmCoatedTablet{film-coated tablet} coatedTablet{coated tablet} capsule{capsule} prolongedReleaseTablet{prolonged-release tablet} extendedReleaseTablet{extended-release tablet} gastroResistantTablet{gastro-resistant tablet} syrup{syrup} pen{pen} prefilledSyringe{prefilled syringe} other{{raw}}}",
+  "@dosageFormName": {"description": "A catalog product's dosage form. form is the form as a key (tablet, filmCoatedTablet, ...); raw is the catalog's own text, shown for any other form.", "placeholders": {"form": {"type": "String"}, "raw": {"type": "String"}}}
 }

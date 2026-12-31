@@ -71,7 +71,8 @@ DEMO_USERS = (
     DemoUser(
         "patient3",
         Role.PATIENT,
-        "فاطمة حسن علي",
+        # She uses the app in English, so her name is written in English too.
+        "Fatma Hassan Ali",
         {"date_of_birth": date(1945, 12, 1), "gender": "female", "preferred_language": "en"},
     ),
     # M14 demo of the doctor's follow-up section (seed_follow_up, step 8 of seed_story).

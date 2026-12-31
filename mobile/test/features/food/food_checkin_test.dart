@@ -431,7 +431,7 @@ void main() {
         l.foodNothingFromList,
         l.foodOtherAsk(gender),
         l.foodNoneHint(gender),
-        l.foodSave,
+        l.foodSave(gender),
         l.foodSaved,
         l.foodCalmLine('x', gender),
         l.foodCalmLineGeneral(gender),

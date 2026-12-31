@@ -277,7 +277,7 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
         const SizedBox(height: 16),
         SubmitButton(
           key: const Key('food-save'),
-          label: l10n.foodSave,
+          label: l10n.foodSave(patientGender(ref)),
           busy: _busy,
           height: 56,
           onPressed: () => _save(chips),

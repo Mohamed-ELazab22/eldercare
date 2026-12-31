@@ -172,16 +172,21 @@ void main() {
         await tester.pumpAndSettle();
 
         final chip = find.byKey(const Key('role-chip'));
-        expect(chip, findsOneWidget);
-        final expected = {
-          UserRole.patient: 'Patient',
-          UserRole.doctor: 'Doctor',
-          UserRole.physiotherapist: 'Physiotherapist',
-        }[role]!;
-        expect(
-          find.descendant(of: chip, matching: find.text(expected)),
-          findsOneWidget,
-        );
+        if (role == UserRole.patient) {
+          // A patient's Home has no role chip (it repeated the bar).
+          expect(chip, findsNothing);
+          expect(find.byKey(const Key('nav-/patient')), findsOneWidget);
+        } else {
+          expect(chip, findsOneWidget);
+          final expected = {
+            UserRole.doctor: 'Doctor',
+            UserRole.physiotherapist: 'Physiotherapist',
+          }[role]!;
+          expect(
+            find.descendant(of: chip, matching: find.text(expected)),
+            findsOneWidget,
+          );
+        }
         expect(find.text('Home'), findsOneWidget);
       });
     }
@@ -463,9 +468,9 @@ void main() {
     backend.on('POST', '/auth/logout', (_) => const FakeResponse(204));
     await pumpApp(tester, backend: backend, storage: storage);
 
-    expect(find.byKey(const Key('role-chip')), findsOneWidget);
+    expect(find.byKey(const Key('nav-/patient')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('open-profile')));
+    await tester.tap(find.byKey(const Key('nav-/profile')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
