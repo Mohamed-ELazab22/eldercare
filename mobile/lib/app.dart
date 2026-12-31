@@ -62,7 +62,15 @@ class ElderCareApp extends ConsumerWidget {
                 ? TextScaler.linear(effectiveTextScale(phone, elderly: true))
                 : media.textScaler,
           ),
-          child: child ?? const SizedBox.shrink(),
+          // M16: Cairo for Arabic, Inter for English. The language is known
+          // only here, after the app has resolved it.
+          child: Theme(
+            data: buildAppTheme(
+              elderly: elderly,
+              languageCode: Localizations.localeOf(context).languageCode,
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
       routerConfig: ref.watch(routerProvider),

@@ -101,7 +101,7 @@ class CalmLine extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, color: AppColors.forestGreen),
+          const Icon(Icons.info_outline, color: AppColors.primary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -301,11 +301,11 @@ class _ChoiceTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Material(
-      color: selected ? AppColors.softSage : AppColors.white,
+      color: selected ? AppColors.soft : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: selected ? AppColors.forestGreen : AppColors.softSage,
+          color: selected ? AppColors.primary : AppColors.soft,
           width: 2,
         ),
       ),
@@ -322,7 +322,7 @@ class _ChoiceTile extends StatelessWidget {
                 children: [
                   Icon(
                     selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    color: AppColors.forestGreen,
+                    color: AppColors.primary,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -450,7 +450,7 @@ class _AlcoholQuestionState extends ConsumerState<AlcoholQuestion> {
         child: OutlinedButton(
           key: Key('food-alcohol-$value'),
           style: current == value
-              ? OutlinedButton.styleFrom(backgroundColor: AppColors.softSage)
+              ? OutlinedButton.styleFrom(backgroundColor: AppColors.soft)
               : null,
           onPressed: _busy ? null : () => _answer(value),
           child: Text(label, style: const TextStyle(fontSize: 18)),

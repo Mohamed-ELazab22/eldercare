@@ -99,17 +99,17 @@ class _StatusBanner extends StatelessWidget {
     final (icon, color, title) = switch (check.status) {
       CheckStatus.findings => (
         Icons.warning_amber_outlined,
-        check.reasonRequired ? AppColors.statusError : AppColors.statusWarning,
+        check.reasonRequired ? AppColors.alert : AppColors.warning,
         l10n.checkStatusFindings,
       ),
       CheckStatus.incomplete => (
         Icons.rule,
-        AppColors.statusWarning,
+        AppColors.warning,
         l10n.checkStatusIncomplete,
       ),
       CheckStatus.noFindings => (
         Icons.info_outline,
-        AppColors.darkText,
+        AppColors.text,
         l10n.checkStatusNoFindings,
       ),
     };
@@ -119,7 +119,7 @@ class _StatusBanner extends StatelessWidget {
         key: const Key('check-status'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color, width: 2),
         ),
@@ -192,27 +192,27 @@ class _FindingCard extends StatelessWidget {
       // An allergy is not a DDInter level: it is handled like Major.
       Severity.major when finding.isAllergy => (
         Icons.dangerous_outlined,
-        AppColors.statusError,
+        AppColors.alert,
         l10n.allergyHandledAsMajor,
       ),
       Severity.major => (
         Icons.dangerous_outlined,
-        AppColors.statusError,
+        AppColors.alert,
         l10n.severityMajor,
       ),
       Severity.moderate => (
         Icons.warning_amber_outlined,
-        AppColors.statusWarning,
+        AppColors.warning,
         l10n.severityModerate,
       ),
       Severity.minor => (
         Icons.info_outline,
-        AppColors.darkText,
+        AppColors.text,
         l10n.severityMinor,
       ),
       Severity.unknown => (
         Icons.help_outline,
-        AppColors.statusWarning,
+        AppColors.warning,
         l10n.severityUnknown,
       ),
       null => null,
@@ -321,7 +321,7 @@ class _GapCard extends StatelessWidget {
           children: [
             IconLine(
               icon: Icons.rule,
-              color: AppColors.statusWarning,
+              color: AppColors.warning,
               bold: true,
               text: l10n.gapHeadline,
             ),
@@ -358,9 +358,9 @@ class _AiWarningCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.softSage,
+        color: AppColors.soft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.forestGreen),
+        border: Border.all(color: AppColors.primary),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

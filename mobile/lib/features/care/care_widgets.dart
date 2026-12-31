@@ -70,7 +70,7 @@ class ScopeChips extends StatelessWidget {
       children: [
         for (final scope in scopes)
           Chip(
-            avatar: const Icon(Icons.check, color: AppColors.forestGreen),
+            avatar: const Icon(Icons.check, color: AppColors.primary),
             label: Text(scopeLabel(l10n, scope)),
           ),
       ],
@@ -88,7 +88,7 @@ class CodeCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Card(
       key: const Key('code-card'),
-      color: AppColors.softSage,
+      color: AppColors.soft,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -150,7 +150,7 @@ Future<bool> confirmAction(
         ),
         TextButton(
           key: Key(confirmKey),
-          style: TextButton.styleFrom(foregroundColor: AppColors.statusError),
+          style: TextButton.styleFrom(foregroundColor: AppColors.alert),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(confirmLabel),
         ),

@@ -13,7 +13,7 @@ class LanguageSwitchButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return TextButton(
       key: const Key('language-switch'),
-      style: TextButton.styleFrom(foregroundColor: AppColors.white),
+      style: TextButton.styleFrom(foregroundColor: AppColors.primary),
       onPressed: () {
         final current = Localizations.localeOf(context).languageCode;
         ref
@@ -36,12 +36,12 @@ class ErrorMessage extends StatelessWidget {
       liveRegion: true,
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: AppColors.statusError),
+          const Icon(Icons.error_outline, color: AppColors.alert),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: AppColors.statusError),
+              style: const TextStyle(color: AppColors.alert),
             ),
           ),
         ],
@@ -118,7 +118,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: AppColors.statusError),
+            const Icon(Icons.cloud_off, size: 48, color: AppColors.alert),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
@@ -147,7 +147,7 @@ class EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(icon, size: 48, color: AppColors.forestGreen),
+            Icon(icon, size: 48, color: AppColors.primary),
             const SizedBox(height: 12),
             Text(
               message,

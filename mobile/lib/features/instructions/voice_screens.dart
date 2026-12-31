@@ -155,7 +155,7 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen> {
                   key: Key(recording ? 'voice-stop' : 'voice-start'),
                   style: FilledButton.styleFrom(
                     shape: const CircleBorder(),
-                    backgroundColor: recording ? AppColors.statusError : null,
+                    backgroundColor: recording ? AppColors.alert : null,
                   ),
                   onPressed: _sending ? null : (recording ? _stop : _start),
                   child: Icon(
@@ -496,8 +496,8 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
       key: const Key('voice-missing-terms'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.statusWarning.withValues(alpha: 0.15),
-        border: Border.all(color: AppColors.statusWarning, width: 2),
+        color: AppColors.warning.withValues(alpha: 0.15),
+        border: Border.all(color: AppColors.warning, width: 2),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -533,8 +533,8 @@ class _VoiceDraftScreenState extends ConsumerState<VoiceDraftScreen> {
         key: const Key('ai-draft-banner'),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.statusWarning.withValues(alpha: 0.15),
-          border: Border.all(color: AppColors.statusWarning),
+          color: AppColors.warning.withValues(alpha: 0.15),
+          border: Border.all(color: AppColors.warning),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(

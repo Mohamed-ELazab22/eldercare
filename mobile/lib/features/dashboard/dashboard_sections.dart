@@ -28,7 +28,7 @@ class _Group extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ListTile(
-            leading: Icon(icon, color: AppColors.statusWarning),
+            leading: Icon(icon, color: AppColors.warning),
             title: Text(title, style: Theme.of(context).textTheme.titleMedium),
           ),
           ...rows,

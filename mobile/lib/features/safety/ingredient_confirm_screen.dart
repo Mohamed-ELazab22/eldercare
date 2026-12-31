@@ -214,9 +214,9 @@ class _IngredientConfirmScreenState
       key: const Key('ai-ingredients'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.softSage,
+        color: AppColors.soft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.forestGreen),
+        border: Border.all(color: AppColors.primary),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -300,7 +300,7 @@ class _IngredientConfirmScreenState
             _chosen.contains(item)
                 ? Icons.check_box
                 : Icons.check_box_outline_blank,
-            color: AppColors.forestGreen,
+            color: AppColors.primary,
           ),
           title: Text(ltrPart(item.name)),
           onTap: () => _add(item),

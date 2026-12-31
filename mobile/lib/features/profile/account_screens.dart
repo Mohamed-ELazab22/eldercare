@@ -150,7 +150,7 @@ class _DeactivateAccountScreenState
           ),
           TextButton(
             key: const Key('deactivate-confirm'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.statusError),
+            style: TextButton.styleFrom(foregroundColor: AppColors.alert),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.deactivateButton),
           ),
@@ -210,7 +210,7 @@ class _DeactivateAccountScreenState
                 child: FilledButton.icon(
                   key: const Key('deactivate-submit'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.statusError,
+                    backgroundColor: AppColors.alert,
                   ),
                   onPressed: _working ? null : _submit,
                   icon: _working

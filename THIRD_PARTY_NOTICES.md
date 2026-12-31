@@ -81,6 +81,21 @@ No licence is granted here for the project's own code.
   is in `mobile/assets/fonts/cairo/OFL.txt`.
 - **In this repository:** yes, redistributed under the OFL with its licence file.
 
+### Inter font
+
+- **Files:** `mobile/assets/fonts/inter/Inter-Regular.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf`
+  (static files from the official release v4.1, `github.com/rsms/inter`, file `extras/ttf/` in
+  `Inter-4.1.zip`). Used for English text (M16).
+- **Licence:** SIL Open Font License, Version 1.1. The full licence text, with the copyright notice,
+  is in `mobile/assets/fonts/inter/OFL.txt` (the release's `LICENSE.txt`).
+- **In this repository:** yes, redistributed under the OFL with its licence file.
+
+### Brand images
+
+- **Files:** `mobile/assets/brand/logo.png`, `logo.svg` (the ElderCare mark) and `noor.png`
+  (the assistant, Noor), from the project's own design file (M16).
+- **Source:** provided by the project team; not third-party material.
+
 ## Test data
 
 All test data in `backend/tests/data/` and `backend/tests/fixtures/` is synthetic and written by the

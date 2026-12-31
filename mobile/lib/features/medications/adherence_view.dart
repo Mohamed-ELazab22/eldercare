@@ -174,7 +174,7 @@ class _Count extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: EdgeInsets.zero,
-      color: AppColors.softSage,
+      color: AppColors.soft,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -183,7 +183,7 @@ class _Count extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: AppColors.forestGreen),
+                Icon(icon, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Text(
                   formatCount(context, value),
@@ -229,7 +229,7 @@ class _SourceName extends StatelessWidget {
           children: [
             Icon(
               prescribed ? prescribedIcon : reminderIcon,
-              color: AppColors.forestGreen,
+              color: AppColors.primary,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -243,7 +243,7 @@ class _SourceName extends StatelessWidget {
         if (!prescribed)
           IconLine(
             icon: forDoctor ? Icons.report_outlined : reminderIcon,
-            color: forDoctor ? AppColors.statusWarning : AppColors.darkText,
+            color: forDoctor ? AppColors.warning : AppColors.text,
             text: forDoctor
                 ? l10n.patientReportedUnverified
                 : l10n.labelYourReminder,
@@ -278,7 +278,7 @@ class _DoseRow extends StatelessWidget {
     };
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColors.forestGreen),
+      leading: Icon(icon, color: AppColors.primary),
       title: MedicineName(
         item.medicationName,
         arabicName: item.medicationNameAr,

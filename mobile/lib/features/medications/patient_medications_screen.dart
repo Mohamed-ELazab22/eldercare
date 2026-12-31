@@ -296,9 +296,7 @@ class _OwnMedicationButtons extends StatelessWidget {
           ),
           OutlinedButton.icon(
             key: Key('stop-medication-${medication.id}'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.statusError,
-            ),
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.alert),
             onPressed: onStop,
             icon: const Icon(Icons.block),
             label: Text(l10n.stopMedication),
@@ -731,7 +729,7 @@ class _MedicineField extends StatelessWidget {
             if (medicine is FreeTextChoice)
               IconLine(
                 icon: Icons.warning_amber_outlined,
-                color: AppColors.statusWarning,
+                color: AppColors.warning,
                 bold: true,
                 text: l10n.freeTextLabel,
               ),

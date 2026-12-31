@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/brand.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medication_widgets.dart' show IconLine;
 import '../safety/safety_result_widgets.dart' show DataSourcesLine;
@@ -18,6 +19,11 @@ class AboutScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: BrandHeader(),
+            ),
+            const SizedBox(height: 24),
             Text(l10n.aboutPrototype),
             const SizedBox(height: 24),
             Semantics(

@@ -133,7 +133,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         children: [
                           const Icon(
                             Icons.info_outline,
-                            color: AppColors.statusWarning,
+                            color: AppColors.warning,
                           ),
                           const SizedBox(width: 8),
                           Expanded(child: Text(l10n.demoAccountNote)),

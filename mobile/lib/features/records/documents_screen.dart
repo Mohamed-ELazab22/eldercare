@@ -198,7 +198,7 @@ class _DocumentCard extends StatelessWidget {
                   document.isImage
                       ? Icons.image_outlined
                       : Icons.picture_as_pdf_outlined,
-                  color: AppColors.forestGreen,
+                  color: AppColors.primary,
                   size: 32,
                 ),
                 const SizedBox(width: 12),
@@ -247,7 +247,7 @@ class _DocumentCard extends StatelessWidget {
                     child: TextButton.icon(
                       key: Key('delete-${document.id}'),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.statusError,
+                        foregroundColor: AppColors.alert,
                       ),
                       onPressed: onDelete,
                       icon: const Icon(Icons.delete_outline),

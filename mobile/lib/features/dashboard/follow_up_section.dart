@@ -70,10 +70,7 @@ class _List extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ListTile(
-              leading: const Icon(
-                Icons.event_note,
-                color: AppColors.statusWarning,
-              ),
+              leading: const Icon(Icons.event_note, color: AppColors.warning),
               title: Text(
                 l10n.followUpTitle,
                 style: theme.textTheme.titleMedium,
@@ -129,9 +126,9 @@ class _LevelChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final (label, color, filled) = switch (status) {
-      'higher' => (l10n.followUpHigher, AppColors.statusWarning, true),
-      'moderate' => (l10n.followUpModerate, AppColors.statusWarning, false),
-      _ => (l10n.followUpNotEnoughData, Colors.grey.shade700, false),
+      'higher' => (l10n.followUpHigher, AppColors.warning, true),
+      'moderate' => (l10n.followUpModerate, AppColors.warning, false),
+      _ => (l10n.followUpNotEnoughData, AppColors.muted, false),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),

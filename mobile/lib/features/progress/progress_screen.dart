@@ -192,8 +192,8 @@ class _AdherencePart extends StatelessWidget {
                       toY: (w.takenPercent ?? 0).toDouble(),
                       width: 14,
                       color: (w.takenPercent ?? 100) < 70
-                          ? AppColors.statusWarning
-                          : AppColors.forestGreen,
+                          ? AppColors.warning
+                          : AppColors.primary,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ],
@@ -324,9 +324,9 @@ class _MindPart extends StatelessWidget {
                         BarChartRodData(
                           toY: w.daysPlayed * 100 / 7,
                           width: 14,
-                          color: AppColors.softSage,
+                          color: AppColors.soft,
                           borderSide: const BorderSide(
-                            color: AppColors.forestGreen,
+                            color: AppColors.primary,
                           ),
                           borderRadius: BorderRadius.circular(3),
                         ),
@@ -356,7 +356,7 @@ class _MindPart extends StatelessWidget {
                                 w.correctPercent!.toDouble(),
                               ),
                     ],
-                    color: AppColors.forestGreen,
+                    color: AppColors.primary,
                     barWidth: 3,
                   ),
                 ],
@@ -374,7 +374,7 @@ class _MindPart extends StatelessWidget {
           key: const Key('progress-mind-note'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outline, color: AppColors.forestGreen),
+            const Icon(Icons.info_outline, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(child: Text(l10n.progressMindNote)),
           ],
@@ -506,7 +506,7 @@ class _PainPart extends StatelessWidget {
               horizontalLines: [
                 HorizontalLine(
                   y: 7,
-                  color: AppColors.statusError,
+                  color: AppColors.alert,
                   strokeWidth: 1.5,
                   dashArray: [6, 4],
                 ),
@@ -515,14 +515,12 @@ class _PainPart extends StatelessWidget {
             lineBarsData: [
               LineChartBarData(
                 spots: spots,
-                color: AppColors.forestGreen,
+                color: AppColors.primary,
                 barWidth: 3,
                 dotData: FlDotData(
                   getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
                     radius: 4,
-                    color: spot.y >= 7
-                        ? AppColors.statusError
-                        : AppColors.forestGreen,
+                    color: spot.y >= 7 ? AppColors.alert : AppColors.primary,
                   ),
                 ),
               ),
