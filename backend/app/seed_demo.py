@@ -7,7 +7,9 @@ Run from backend/ with the virtual environment active:
 - 3 patients, 2 doctors, 2 physiotherapists. All names and details are invented
   (synthetic data only); phone numbers use the non-existent prefix +20 000.
 - Every demo user gets the password from SEED_DEMO_PASSWORD in .env (never committed).
-- Safe to run again: users that already exist are left unchanged.
+- Safe to run again: an existing demo user keeps its account and password, and its
+  profile is brought back to the values below (name and the fields listed), so a
+  reset or a changed seed keeps the demo in sync. Nothing else is touched.
 - Refuses to run when ENVIRONMENT=production.
 """
 
@@ -115,12 +117,32 @@ DEMO_USERS = (
 )
 
 
+def _sync_profile(db: Session, user: User, demo: DemoUser) -> bool:
+    """Set the existing demo profile's name and seeded fields to the seed's values.
+    Only fields the seed lists are written; returns True if any changed."""
+    model = PatientProfile if demo.role == Role.PATIENT else ProviderProfile
+    profile = db.get(model, user.id)
+    if profile is None:
+        return False
+    changed = False
+    for name, value in {"full_name": demo.full_name, **demo.profile}.items():
+        if getattr(profile, name) != value:
+            setattr(profile, name, value)
+            changed = True
+    return changed
+
+
 def seed(db: Session, password: str) -> dict[str, str]:
-    """Create the missing demo users. Returns {email: "created" | "already exists"}."""
+    """Create the missing demo users and sync the profiles of existing ones. Returns
+    {email: "created" | "updated" | "already exists"} ("updated" when a profile field
+    differed from the seed)."""
     result: dict[str, str] = {}
     for demo in DEMO_USERS:
-        if db.scalar(select(User.id).where(User.email == demo.email)) is not None:
-            result[demo.email] = "already exists"
+        existing = db.scalar(select(User).where(User.email == demo.email))
+        if existing is not None:
+            result[demo.email] = (
+                "updated" if _sync_profile(db, existing, demo) else "already exists"
+            )
             continue
 
         user = User(

@@ -42,6 +42,31 @@ def test_seed_is_safe_to_run_again(empty_demo):
     assert len(_demo_users(empty_demo)) == 9
 
 
+def test_seed_brings_existing_demo_profiles_back_in_sync(empty_demo):
+    seed_demo.seed(empty_demo, DEMO_PASSWORD)
+    patient3 = empty_demo.scalar(
+        select(User).where(User.email == f"patient3@{seed_demo.DEMO_EMAIL_DOMAIN}")
+    )
+    doctor1 = empty_demo.scalar(
+        select(User).where(User.email == f"doctor1@{seed_demo.DEMO_EMAIL_DOMAIN}")
+    )
+    password_hash = patient3.password_hash
+    # As if seeded by an older version, or changed in the app.
+    empty_demo.get(PatientProfile, patient3.id).full_name = "فاطمة حسن علي"
+    empty_demo.get(ProviderProfile, doctor1.id).specialty = "cardiology"
+    empty_demo.commit()
+
+    result = seed_demo.seed(empty_demo, DEMO_PASSWORD)
+
+    assert result[patient3.email] == "updated"
+    assert result[doctor1.email] == "updated"
+    assert list(result.values()).count("already exists") == 7
+    assert empty_demo.get(PatientProfile, patient3.id).full_name == "Fatma Hassan Ali"
+    assert empty_demo.get(PatientProfile, patient3.id).preferred_language == "en"
+    assert empty_demo.get(ProviderProfile, doctor1.id).specialty == "geriatrics"
+    assert patient3.password_hash == password_hash  # the account itself is untouched
+
+
 def test_seeded_users_can_log_in_and_doctors_find_physiotherapists(client, empty_demo):
     seed_demo.seed(empty_demo, DEMO_PASSWORD)
 
