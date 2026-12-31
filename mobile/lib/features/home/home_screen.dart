@@ -42,6 +42,13 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider).value;
+    // ADR-042: a doctor or physiotherapist waiting for approval sees a calm
+    // notice instead of the dashboards and actions (the server refuses them).
+    // They also wait while the profile is still loading, so a pending account
+    // never asks for them.
+    final pending = profile is ProviderProfile && profile.pendingApproval;
+    final approvedClinician =
+        !pending && !ref.watch(myProfileProvider).isLoading;
     // M12: elderly mode gives the patient a simpler Home (ADR-038).
     final simple =
         role == UserRole.patient &&
@@ -196,6 +203,10 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                   ],
+                  if (pending) ...[
+                    const PendingApprovalNotice(),
+                    const SizedBox(height: 16),
+                  ],
                   if (profile is ProviderProfile &&
                       !profile.profileCompleted) ...[
                     const ProfileIncompleteNotice(),
@@ -218,12 +229,14 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ],
                   // M8: what needs the professional's attention (FR-067, FR-068).
-                  if (role == UserRole.doctor) const DoctorDashboardSection(),
+                  if (role == UserRole.doctor && approvedClinician)
+                    const DoctorDashboardSection(),
                   // M14: early-warning follow-up suggestion (ADR-040).
-                  if (role == UserRole.doctor) const FollowUpSection(),
-                  if (role == UserRole.physiotherapist)
+                  if (role == UserRole.doctor && approvedClinician)
+                    const FollowUpSection(),
+                  if (role == UserRole.physiotherapist && approvedClinician)
                     const PhysiotherapistDashboardSection(),
-                  if (role == UserRole.doctor) ...[
+                  if (role == UserRole.doctor && approvedClinician) ...[
                     // The dashboard card above ends with a 12 dp margin: 24 in all.
                     const SizedBox(height: AppSpace.m),
                     ConstrainedBox(
@@ -247,7 +260,8 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  if (role == UserRole.physiotherapist) ...[
+                  if (role == UserRole.physiotherapist &&
+                      approvedClinician) ...[
                     // The dashboard card above ends with a 12 dp margin: 24 in all.
                     const SizedBox(height: AppSpace.m),
                     ConstrainedBox(

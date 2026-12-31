@@ -28,7 +28,8 @@ router = APIRouter(tags=["profiles"])
 
 Db = Annotated[Session, Depends(get_db)]
 Patient = Annotated[User, Depends(require_roles(Role.PATIENT))]
-Provider = Annotated[User, Depends(require_roles(*PROVIDER_ROLES))]
+# A pending clinician may still complete their own profile (ADR-042).
+Provider = Annotated[User, Depends(require_roles(*PROVIDER_ROLES, allow_pending=True))]
 Doctor = Annotated[User, Depends(require_roles(Role.DOCTOR))]
 PhysiotherapistSpecialty = Literal[PHYSIOTHERAPIST_SPECIALTIES]  # one of the codes
 

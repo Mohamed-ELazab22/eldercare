@@ -215,3 +215,45 @@ def test_instruction_permission_matrix(world, audit_session, method, path, body,
     assert response.status_code == expected, response.text
     if who is not None:
         assert len(denials(audit_session, who.user.id)) == (1 if expected == 403 else 0)
+
+
+# --- clinicians pending approval (ADR-042, FR-007a) ----------------------------------------------
+
+
+PENDING_CASES = [
+    pytest.param(
+        method, path, body, caller, expected[CALLERS.index(caller)], id=f"{method} {path} {caller}"
+    )
+    for method, path, body, expected in MATRIX
+    for caller in ("doctor", "physio")
+]
+
+
+@pytest.mark.parametrize(("method", "path", "body", "caller", "approved_status"), PENDING_CASES)
+def test_pending_clinician_is_refused_on_instructions(
+    world, db_session, audit_session, method, path, body, caller, approved_status
+):
+    from app.modules.profiles.models import ProviderProfile
+    from tests.conftest import denials
+
+    env = world
+    who = getattr(env, caller)
+    db_session.get(ProviderProfile, who.user.id).verification_status = "pending"
+    db_session.flush()
+    bodies = {
+        "to_patient": TO_PATIENT,
+        "to_physio": to_physio(env.rid),
+        "revise": {"content": {"goals": "Updated goal"}},
+    }
+    url = path.format(base=env.base, rid=env.rid, ip=env.ip, iph=env.iph)
+
+    response = env.call(who, method, url, json=bodies.get(body))
+
+    assert response.status_code == 403, response.text
+    # Where the approved clinician would get in, the reason is the pending account. Where
+    # they are refused anyway, either refusal may come first (role check or pending).
+    allowed_codes = (
+        {"forbidden", "clinician_pending"} if approved_status == 403 else {"clinician_pending"}
+    )
+    assert response.json()["error"]["code"] in allowed_codes
+    assert len(denials(audit_session, who.user.id)) == 1

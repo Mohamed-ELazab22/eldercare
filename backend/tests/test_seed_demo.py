@@ -31,6 +31,7 @@ def test_seed_creates_five_patients_two_doctors_two_physiotherapists(empty_demo)
             profile = empty_demo.get(ProviderProfile, user.id)
             assert profile.profile_completed is True
             assert profile.is_demo_account is True
+            assert profile.verification_status == "approved"  # ADR-042: the demo works
 
 
 def test_seed_is_safe_to_run_again(empty_demo):
@@ -65,6 +66,21 @@ def test_seed_brings_existing_demo_profiles_back_in_sync(empty_demo):
     assert empty_demo.get(PatientProfile, patient3.id).preferred_language == "en"
     assert empty_demo.get(ProviderProfile, doctor1.id).specialty == "geriatrics"
     assert patient3.password_hash == password_hash  # the account itself is untouched
+
+
+def test_seed_approves_a_demo_clinician_that_is_pending(empty_demo):
+    """ADR-042: a reset keeps the demo clinicians approved, whatever happened before."""
+    seed_demo.seed(empty_demo, DEMO_PASSWORD)
+    physio1 = empty_demo.scalar(
+        select(User).where(User.email == f"physio1@{seed_demo.DEMO_EMAIL_DOMAIN}")
+    )
+    empty_demo.get(ProviderProfile, physio1.id).verification_status = "pending"
+    empty_demo.commit()
+
+    result = seed_demo.seed(empty_demo, DEMO_PASSWORD)
+
+    assert result[physio1.email] == "updated"
+    assert empty_demo.get(ProviderProfile, physio1.id).verification_status == "approved"
 
 
 def test_seeded_users_can_log_in_and_doctors_find_physiotherapists(client, empty_demo):

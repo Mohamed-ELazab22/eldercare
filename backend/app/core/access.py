@@ -5,7 +5,9 @@ scope, ownership, operation.
 
 - identity: a valid access token for an existing, active user whose token_version still
   matches (so password change and deactivation end sessions on the next request);
-- role: the endpoint is allowed for the user's role (require_roles);
+- role: the endpoint is allowed for the user's role (require_roles); a doctor or
+  physiotherapist whose account is still pending approval is refused here and in every
+  helper below (ADR-042, FR-007a);
 - relationship, scope, ownership, operation: require_access() for anything that belongs
   to a patient. A patient reaches only their own data; a doctor needs an ACTIVE care
   relationship and, for a data category, an active consent for its scope (BR-002);
@@ -32,7 +34,7 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.core.database import get_db
 from app.core.errors import ApiError
-from app.core.roles import Role
+from app.core.roles import PROVIDER_ROLES, Role
 from app.core.scopes import Scope
 from app.core.security import InvalidTokenError, decode_access_token
 from app.modules.auth.models import User
@@ -43,6 +45,7 @@ from app.modules.care.models import (
 )
 from app.modules.instructions.models import Instruction, InstructionStatus, RecipientRole
 from app.modules.notifications.models import Notification
+from app.modules.profiles.models import ProviderProfile, VerificationStatus
 from app.modules.rehab.models import Referral, ReferralStatus
 
 Operation = Literal["read", "write"]
@@ -114,12 +117,53 @@ def _route_details(request: Request) -> dict[str, str]:
     return {"method": request.method, "route": "/".join(prefix + template_segments)}
 
 
-def require_roles(*roles: Role) -> Callable[..., User]:
+# --- clinician approval (ADR-042, FR-007a) ---------------------------------------------------
+
+PENDING_MESSAGE = "Your account is waiting for approval."
+
+
+def is_pending_clinician(db: Session, user: User) -> bool:
+    """True for a doctor or physiotherapist whose account is not approved yet. Read from
+    the database on every request, so an approval works on the very next request."""
+    if user.role not in PROVIDER_ROLES:
+        return False
+    status = db.scalar(
+        select(ProviderProfile.verification_status).where(ProviderProfile.user_id == user.id)
+    )
+    return status != VerificationStatus.APPROVED
+
+
+def deny_pending(
+    user: User,
+    *,
+    resource_type: str,
+    resource_id: uuid.UUID | None = None,
+    details: dict[str, str] | None = None,
+) -> ApiError:
+    """The audited 403 for a pending clinician; the app shows a calm "waiting for
+    approval" message for the code "clinician_pending"."""
+    return deny(
+        user,
+        "clinician_pending",
+        resource_type=resource_type,
+        resource_id=resource_id,
+        details=details,
+        message=PENDING_MESSAGE,
+        code="clinician_pending",
+    )
+
+
+def require_roles(*roles: Role, allow_pending: bool = False) -> Callable[..., User]:
     """Dependency factory: allow only the given roles (the role comes from the database,
-    not from the token)."""
+    not from the token).
+
+    A pending clinician is refused too (ADR-042), unless allow_pending=True: only for the
+    clinician's own account, such as completing the profile, never for patient data."""
     allowed = frozenset(roles)
 
-    def dependency(user: CurrentUser, request: Request) -> User:
+    def dependency(
+        user: CurrentUser, request: Request, db: Annotated[Session, Depends(get_db)]
+    ) -> User:
         if user.role not in allowed:
             raise deny(
                 user,
@@ -128,6 +172,8 @@ def require_roles(*roles: Role) -> Callable[..., User]:
                 details=_route_details(request),
                 message="Your role is not allowed to do this.",
             )
+        if not allow_pending and is_pending_clinician(db, user):
+            raise deny_pending(user, resource_type="endpoint", details=_route_details(request))
         return user
 
     return dependency
@@ -196,6 +242,9 @@ def require_access(
         raise deny(
             user, "not_own_record", resource_type="patient", resource_id=patient_id, details=details
         )
+
+    if is_pending_clinician(db, user):  # ADR-042
+        raise deny_pending(user, resource_type="patient", resource_id=patient_id, details=details)
 
     if user.role == Role.DOCTOR:
         relationship = active_relationship(db, patient_id, user.id)
@@ -364,6 +413,8 @@ def require_referral(
             user, reason, resource_type="referral", resource_id=referral_id, details=details
         )
 
+    if is_pending_clinician(db, user):  # ADR-042
+        raise deny_pending(user, resource_type="referral", resource_id=referral_id, details=details)
     if referral is None:
         raise refuse("unknown_referral")
     view = referral_view(db, user, referral)
@@ -424,6 +475,10 @@ def require_instruction(
             user, reason, resource_type="instruction", resource_id=instruction_id, details=details
         )
 
+    if is_pending_clinician(db, user):  # ADR-042
+        raise deny_pending(
+            user, resource_type="instruction", resource_id=instruction_id, details=details
+        )
     if instruction is None:
         raise refuse("unknown_instruction")
     if user.role == Role.DOCTOR:

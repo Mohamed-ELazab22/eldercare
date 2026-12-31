@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     # Required: private folder for uploaded documents (ADR-013). Checked below.
     storage_dir: Path
 
+    # ADR-042: a doctor or physiotherapist who signs up stays pending (no patient access)
+    # until an operator runs python -m app.approve_clinician. True approves them at sign-up;
+    # for demonstrations only.
+    auto_approve_clinicians: bool = False
+
     # Only for the demo seed script (never used by the running API).
     seed_demo_password: SecretStr | None = None
 

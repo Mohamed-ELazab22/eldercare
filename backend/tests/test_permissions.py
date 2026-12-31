@@ -518,3 +518,95 @@ def test_deactivated_user_is_refused_on_resource_endpoints(client, resources, me
         **_request_kwargs(body, ids),
     )
     assert response.status_code == 401
+
+
+# --- clinicians pending approval (ADR-042, FR-007a) --------------------------------------
+# A pending doctor or physiotherapist may use only their own account; every other endpoint
+# answers 403 (one access.denied row). Where the role itself is refused the reason stays
+# role_not_allowed; everywhere else it is clinician_pending.
+
+OWN_ACCOUNT = {
+    ("GET", "/api/v1/profiles/me"),
+    ("PATCH", "/api/v1/profiles/me/provider"),
+    ("POST", "/api/v1/auth/change-password"),
+    ("POST", "/api/v1/auth/consent"),
+    ("POST", "/api/v1/account/deactivate"),
+}
+# Endpoints outside MATRIX that a pending clinician reaches from the app: the Home
+# dashboards and referral list are refused; their own notifications are not.
+PENDING_EXTRA = [
+    ("GET", "/api/v1/dashboard/doctor", None, {"doctor": 200, "physiotherapist": 403}),
+    ("GET", "/api/v1/dashboard/doctor/follow-up", None, {"doctor": 200, "physiotherapist": 403}),
+    ("GET", "/api/v1/dashboard/physiotherapist", None, {"doctor": 403, "physiotherapist": 200}),
+    ("GET", "/api/v1/referrals", None, {"doctor": 403, "physiotherapist": 200}),
+    ("GET", "/api/v1/notifications", None, {"doctor": 200, "physiotherapist": 200}),
+    ("GET", "/api/v1/notifications/unread-count", None, {"doctor": 200, "physiotherapist": 200}),
+]
+OWN_ACCOUNT |= {("GET", "/api/v1/notifications"), ("GET", "/api/v1/notifications/unread-count")}
+
+PENDING_CASES = [
+    pytest.param(method, path, body, role, expected[role], id=f"{method} {path} as pending {role}")
+    for method, path, body, expected in MATRIX + PENDING_EXTRA
+    for role in ("doctor", "physiotherapist")
+]
+
+
+def _complete_profile(db_session, user_id, role) -> None:
+    """Name, specialty and institution filled in, so only the approval is missing."""
+    from app.modules.profiles.models import ProviderProfile
+
+    profile = db_session.get(ProviderProfile, user_id)
+    profile.specialty = "cardiology" if role == "doctor" else "geriatric"
+    profile.demo_institution = "Demo Hospital"
+    profile.profile_completed = True
+    db_session.flush()
+
+
+@pytest.mark.parametrize(("method", "path", "body", "role", "approved_status"), PENDING_CASES)
+def test_pending_clinician_matrix(
+    client, create_user, db_session, audit_session, method, path, body, role, approved_status
+):
+    session = create_user(role=role, approved=False)
+    _complete_profile(db_session, session.user.id, role)
+
+    response = client.request(method, path, json=body, headers=auth_header(session.access_token))
+
+    rows = denials(audit_session, session.user.id)
+    if (method, path) in OWN_ACCOUNT:
+        assert response.status_code == approved_status, response.text
+        assert rows == []
+        return
+    assert response.status_code == 403, response.text
+    assert len(rows) == 1
+    if approved_status == 403:
+        assert rows[0].details["reason"] == "role_not_allowed"
+    else:
+        assert rows[0].details["reason"] == "clinician_pending"
+        assert response.json()["error"]["code"] == "clinician_pending"
+
+
+@pytest.mark.parametrize(("method", "path", "body"), [row[:3] for row in RESOURCE_MATRIX])
+def test_pending_doctor_is_refused_even_with_a_relationship(
+    client, resources, db_session, audit_session, method, path, body
+):
+    """The app never lets a pending doctor link with a patient; this sets the status on a
+    related doctor with all four scopes, to show the status alone is enough to refuse."""
+    from app.modules.profiles.models import ProviderProfile
+
+    callers, ids = resources
+    doctor = callers["related_doctor"]
+    db_session.get(ProviderProfile, doctor.user.id).verification_status = "pending"
+    db_session.flush()
+
+    response = client.request(
+        method,
+        path.format(**ids),
+        headers=auth_header(doctor.access_token),
+        **_request_kwargs(body, ids),
+    )
+
+    if (method, path) == ("GET", "/api/v1/food/chips"):  # the fixed chip list, no patient data
+        assert response.status_code == 200
+        return
+    assert response.status_code == 403, response.text
+    assert len(denials(audit_session, doctor.user.id)) == 1

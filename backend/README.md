@@ -116,6 +116,7 @@ append-only audit log (the database rejects UPDATE and DELETE on it).
 | Command | Purpose |
 |---|---|
 | `python -m app.audit_tail [-n 50]` | Print the latest audit entries (no medical content) |
+| `python -m app.approve_clinician --list` / `<email>` | List doctor and physiotherapist accounts waiting for approval / approve one (audited). A new clinician has no patient access until approved (ADR-042); approval does not verify qualifications |
 | `python -m app.dev_reset --confirm-delete-demo-activity` | Delete all demo activity (users and catalog stay); local database only |
 | `python -m app.demo_denied_access` | With the server running: an unlinked doctor requests a patient's profile and gets 403, then the audit entry is printed |
 | `python -m app.purge_voice_audio` | Delete voice audio older than 30 days after approval or rejection |
