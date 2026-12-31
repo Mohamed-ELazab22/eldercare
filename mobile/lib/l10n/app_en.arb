@@ -59,14 +59,12 @@
   "profileTitle": "Profile",
   "myProfile": "My profile",
   "logout": "Log out",
-  "helloName": "Hello, {name}",
-  "@helloName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "greeting": "{part, select, morning{Good morning, {name}} afternoon{Good afternoon, {name}} other{Good evening, {name}}}",
+  "@greeting": {"description": "Home greeting (M16). part: morning, afternoon or evening; name already has its title.", "placeholders": {"part": {"type": "String"}, "name": {"type": "String"}}},
+  "patientTitled": "{gender, select, female{Mrs. {name}} other{Mr. {name}}}",
+  "@patientTitled": {"description": "A patient's name with the title (M16): Mr. when gender is empty.", "placeholders": {"gender": {"type": "String"}, "name": {"type": "String"}}},
+  "doctorTitled": "Dr. {name}",
+  "@doctorTitled": {"description": "A doctor's or physiotherapist's name with the title (M16).", "placeholders": {"name": {"type": "String"}}},
   "demoBadge": "Demo account",
   "profileIncompleteTitle": "Complete your profile",
   "profileIncompleteBody": "Add your specialty and institution. Until then you cannot accept patients or referrals.",
@@ -1494,16 +1492,20 @@
       }
     }
   },
-  "assistantSettingsTitle": "Assistant and display",
-  "openAssistantSettings": "Assistant and display",
+  "assistantSettingsTitle": "Noor and display",
+  "openAssistantSettings": "Noor and display",
   "elderlyModeTitle": "Elderly mode",
   "elderlyModeHint": "Larger text, stronger colours and bigger buttons. The patient Home shows only the most important things.",
-  "assistantVoiceTitle": "Assistant voice",
-  "assistantVoiceHint": "The assistant speaks short reminders while the app is open. It never speaks from a notification.",
+  "assistantVoiceTitle": "Noor speaks aloud",
+  "assistantVoiceHint": "Noor says short reminders while the app is open. She never speaks from a notification.",
   "sayNamesTitle": "Say names aloud",
-  "sayNamesHint": "The assistant says the names of your medicines and exercises. People near you may hear them.",
+  "sayNamesHint": "Noor says the names of your medicines and exercises. People near you may hear them.",
   "assistantSettingsOnPhone": "These settings are kept on this phone only.",
   "assistantIdle": "I'm here to remind you about your medicines and exercises.",
+  "assistantName": "Noor",
+  "@assistantName": {"description": "The assistant's name (M16), above her sentence in the bubble."},
+  "assistantIntro": "I'm Noor. I remind you; your doctor decides.",
+  "@assistantIntro": {"description": "Said once, the first time Noor speaks on this phone (M16, the team's wording)."},
   "assistantDoseDue": "It's time for your medicine.",
   "assistantDoseDueNamed": "It's time for your {names}.",
   "@assistantDoseDueNamed": {"placeholders": {"names": {"type": "String"}}},

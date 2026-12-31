@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/text/bidi.dart';
+import '../../core/text/names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -75,9 +76,18 @@ class _NotificationBellState extends ConsumerState<NotificationBell> {
   }
 }
 
-/// The sentence for one notification, in the app language.
-String notificationText(AppLocalizations l10n, AppNotification n) {
-  final name = n.actorName == null ? null : isolatedPart(n.actorName!);
+/// The sentence for one notification, in the app language. [forPatient]: the
+/// reader is a patient, so the actor is a doctor or physiotherapist and gets
+/// the «د/» / "Dr." title (M16).
+String notificationText(
+  AppLocalizations l10n,
+  AppNotification n, {
+  bool forPatient = false,
+}) {
+  final actor = n.actorName;
+  final name = actor == null
+      ? null
+      : isolatedPart(forPatient ? doctorTitled(l10n, actor) : actor);
   if (name == null) {
     return switch (n.type) {
       'referral_cancelled' => l10n.notifReferralCancelledNoName,
@@ -202,6 +212,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         final n = value.items[index];
                         return _NotificationTile(
                           notification: n,
+                          forPatient: role == UserRole.patient,
                           onTap: () => _open(n, role),
                           onToggle: () => _run(
                             () => repository.setRead(n.id, read: !n.isRead),
@@ -226,9 +237,11 @@ class _NotificationTile extends StatelessWidget {
     required this.notification,
     required this.onTap,
     required this.onToggle,
+    this.forPatient = false,
   });
 
   final AppNotification notification;
+  final bool forPatient;
   final VoidCallback onTap;
   final VoidCallback onToggle;
 
@@ -247,7 +260,7 @@ class _NotificationTile extends StatelessWidget {
         child: Icon(_icon(n)),
       ),
       title: Text(
-        notificationText(l10n, n),
+        notificationText(l10n, n, forPatient: forPatient),
         style: TextStyle(fontWeight: unread ? FontWeight.bold : null),
       ),
       subtitle: Text(formatDateTime(context, n.createdAt)),

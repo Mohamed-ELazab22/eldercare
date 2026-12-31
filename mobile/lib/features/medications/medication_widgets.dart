@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/text/names.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
@@ -285,7 +286,9 @@ class MedicationCard extends StatelessWidget {
             ScheduleText(schedule: medication.schedule),
             IconLine(
               icon: Icons.person_outline,
-              text: l10n.prescribedBy(medication.prescriber.fullName),
+              text: l10n.prescribedBy(
+                doctorTitled(l10n, medication.prescriber.fullName),
+              ),
             ),
             ?trailing,
           ],

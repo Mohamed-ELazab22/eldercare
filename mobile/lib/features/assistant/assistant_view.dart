@@ -23,8 +23,8 @@ import 'package:material_ui/material_ui.dart';
 /// How long before an exercise the assistant mentions it (M12 decision 3).
 const exerciseHeadsUp = Duration(minutes: 15);
 
-/// The assistant at the top of the patient's Home (M12, ADR-038): a small
-/// shape and a speech bubble. It notices four events while Home is open and
+/// The assistant at the top of the patient's Home (M12, ADR-038), named
+/// Noor in M16: her picture and a speech bubble. It notices four events while Home is open and
 /// hands each to [AssistantController], which says it once:
 /// - a dose is due now;
 /// - a dose is overdue (never "you forgot" or "you missed": it is past its
@@ -83,11 +83,25 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
 
   void _announce(String id, String text) {
     final l10n = AppLocalizations.of(context);
-    ref
-        .read(assistantProvider.notifier)
-        .announce(
-          AssistantMessage(id: id, text: text, languageCode: l10n.localeName),
-        );
+    final assistant = ref.read(assistantProvider.notifier);
+    // M16 (D1): the first time Noor speaks on this phone, she first says who
+    // she is. Only when her voice is on, so it is heard, not just flashed.
+    final settings = ref.read(assistantSettingsProvider);
+    if (!settings.noorIntroduced && settings.voiceFor(UserRole.patient)) {
+      ref
+          .read(assistantSettingsProvider.notifier)
+          .update(settings.copyWith(noorIntroduced: true));
+      assistant.announce(
+        AssistantMessage(
+          id: 'intro',
+          text: l10n.assistantIntro,
+          languageCode: l10n.localeName,
+        ),
+      );
+    }
+    assistant.announce(
+      AssistantMessage(id: id, text: text, languageCode: l10n.localeName),
+    );
   }
 
   String _names(Iterable<String> names) =>
@@ -219,74 +233,99 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
       _ => null,
     };
     final theme = Theme.of(context);
+    final elderly = ref.watch(
+      assistantSettingsProvider.select((s) => s.elderlyMode),
+    );
 
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // M16: her name above the sentence. Not read out: the sentence alone
+        // is announced, as before.
+        ExcludeSemantics(
+          child: Text(
+            l10n.assistantName,
+            key: const Key('assistant-name'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        Text(
+          message?.text ?? l10n.assistantIdle,
+          key: const Key('assistant-text'),
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: AppColors.text,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (note != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            note,
+            key: const Key('assistant-note'),
+            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.text),
+          ),
+        ],
+      ],
+    );
+
+    // M16: one white card with Noor's picture and her words (Figma "Noor
+    // bubble"). A tap says the sentence again.
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AssistantAvatar(speaking: state.speaking),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              button: message != null,
-              hint: message != null ? l10n.assistantRepeat : null,
-              child: Material(
-                key: const Key('assistant-bubble'),
-                color: AppColors.soft,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: AppColors.primary),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: message == null
-                      ? null
-                      : () => ref.read(assistantProvider.notifier).repeat(),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            message?.text ?? l10n.assistantIdle,
-                            key: const Key('assistant-text'),
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: AppColors.text,
-                            ),
-                          ),
-                          if (note != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              note,
-                              key: const Key('assistant-note'),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: AppColors.text,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+      child: Semantics(
+        liveRegion: true,
+        button: message != null,
+        hint: message != null ? l10n.assistantRepeat : null,
+        child: Material(
+          key: const Key('assistant-bubble'),
+          color: AppColors.surface,
+          elevation: 2,
+          shadowColor: const Color(0x40000000),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: elderly
+                ? const BorderSide(color: AppColors.text, width: 1.5)
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: message == null
+                ? null
+                : () => ref.read(assistantProvider.notifier).repeat(),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AssistantAvatar(speaking: state.speaking),
+                    const SizedBox(width: 12),
+                    Expanded(child: words),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// The assistant's look: a soft circle that "breathes" while speaking. The
-/// final character comes later (M16) and replaces only this widget.
+/// Noor's look (M16): her picture in a circle with an accent ring. While she
+/// speaks the ring glows: a soft halo that grows and fades. With "reduce
+/// motion" the halo stays still instead. This is the only widget that draws
+/// her; a new picture is a new `assets/brand/noor.png`.
 class AssistantAvatar extends StatefulWidget {
-  const AssistantAvatar({super.key, required this.speaking});
+  const AssistantAvatar({super.key, required this.speaking, this.size = 56});
   final bool speaking;
+
+  /// Diameter in dp (Figma draws 68; 56 keeps Home short at large text).
+  final double size;
 
   @override
   State<AssistantAvatar> createState() => _AssistantAvatarState();
@@ -294,12 +333,9 @@ class AssistantAvatar extends StatefulWidget {
 
 class _AssistantAvatarState extends State<AssistantAvatar>
     with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
+  late final _glow = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-    lowerBound: 0.92,
-    upperBound: 1.08,
-    value: 1,
   );
 
   @override
@@ -314,38 +350,58 @@ class _AssistantAvatarState extends State<AssistantAvatar>
     _update();
   }
 
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
   void _update() {
-    final still = MediaQuery.disableAnimationsOf(context);
-    if (widget.speaking && !still) {
-      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    if (widget.speaking && !_still) {
+      if (!_glow.isAnimating) _glow.repeat(reverse: true);
     } else {
-      _pulse
+      _glow
         ..stop()
-        ..value = 1;
+        ..value = widget.speaking ? 1 : 0;
     }
   }
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _glow.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: ScaleTransition(
-      scale: _pulse,
-      child: Container(
-        key: const Key('assistant-avatar'),
-        width: 56,
-        height: 56,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [AppColors.soft, AppColors.primary]),
-        ),
-        child: const Icon(
-          Icons.record_voice_over_outlined,
-          color: AppColors.surface,
+    child: AnimatedBuilder(
+      animation: _glow,
+      builder: (context, child) {
+        final t = _glow.value;
+        return Container(
+          key: const Key('assistant-avatar'),
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.soft,
+            border: Border.all(
+              color: AppColors.accent,
+              width: widget.speaking ? 4 : 3,
+            ),
+            boxShadow: [
+              if (widget.speaking)
+                BoxShadow(
+                  color: AppColors.accent.withValues(alpha: 0.25 + 0.3 * t),
+                  blurRadius: 6 + 10 * t,
+                  spreadRadius: 1 + 4 * t,
+                ),
+            ],
+          ),
+          child: child,
+        );
+      },
+      child: ClipOval(
+        child: Image.asset(
+          'assets/brand/noor.png',
+          key: const Key('noor-picture'),
+          fit: BoxFit.cover,
         ),
       ),
     ),

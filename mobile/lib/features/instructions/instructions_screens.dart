@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/text/names.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/text/bidi.dart';
@@ -44,7 +45,7 @@ class InstructionCard extends StatelessWidget {
         ? (i.recipient == InstructionRecipient.patient
               ? l10n.recipientPatient
               : l10n.recipientPhysiotherapist)
-        : l10n.instructionFrom(isolatedPart(i.doctorName));
+        : l10n.instructionFrom(isolatedPart(doctorTitled(l10n, i.doctorName)));
     final theme = Theme.of(context).textTheme;
     Widget field(String label, String? text) => text == null || text.isEmpty
         ? const SizedBox.shrink()

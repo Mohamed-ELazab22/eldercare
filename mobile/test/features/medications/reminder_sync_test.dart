@@ -226,6 +226,8 @@ void main() {
     await start(tester, sync);
     final key = keyOf('m1', _past);
 
+    // M16: Noor's card is taller, so the button may start below the screen.
+    await scrollTo(tester, find.byKey(Key('later-$key')));
     await tester.tap(find.byKey(Key('later-$key')));
     await tester.pumpAndSettle();
 

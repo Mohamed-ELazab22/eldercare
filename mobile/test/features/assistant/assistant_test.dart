@@ -98,15 +98,19 @@ Future<FakeSpeech> openHome(
   FakeSpeech? speech,
   UserRole role = UserRole.patient,
   String language = 'en',
+  bool introduced = true,
+  MemoryAssistantSettingsStore? store,
 }) async {
   final fake = speech ?? FakeSpeech();
   await pumpApp(
     tester,
     backend: data.backend,
     storage: MemoryTokenStorage(session('a', 'r', role: role)),
-    assistantStore: MemoryAssistantSettingsStore(
-      settings.copyWith(largerTextAsked: true),
-    ),
+    assistantStore:
+        store ??
+        MemoryAssistantSettingsStore(
+          settings.copyWith(largerTextAsked: true, noorIntroduced: introduced),
+        ),
     languageStore: MemoryLanguageStore(language),
     speech: fake,
     overrides: [clockProvider.overrideWithValue(() => _now)],
@@ -428,4 +432,76 @@ void main() {
       });
     }
   }
+
+  group('Noor introduces herself once (M16, D1)', () {
+    testWidgets('before her first sentence, then never again', (tester) async {
+      final data = AssistantBackend()
+        ..occurrences.add(
+          occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+        );
+      final store = MemoryAssistantSettingsStore(
+        const AssistantSettings(largerTextAsked: true),
+      );
+      final speech = await openHome(tester, data, store: store);
+
+      expect(said(speech), [
+        "I'm Noor. I remind you; your doctor decides.",
+        "It's time for your medicine.",
+      ]);
+      expect(bubbleText(tester), "It's time for your medicine.");
+      expect(store.settings.noorIntroduced, isTrue);
+    });
+
+    testWidgets('in Arabic, as agreed', (tester) async {
+      final data = AssistantBackend()
+        ..occurrences.add(
+          occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+        );
+      final speech = await openHome(
+        tester,
+        data,
+        language: 'ar',
+        introduced: false,
+      );
+
+      expect(
+        said(speech).first,
+        'أنا نور، بفكّرك بمواعيدك، والدكتور هو اللي بيقرر',
+      );
+      expect(speech.spoken.first.language, 'ar');
+    });
+
+    testWidgets('with her voice off she waits until it is on', (tester) async {
+      final data = AssistantBackend()
+        ..occurrences.add(
+          occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+        );
+      final store = MemoryAssistantSettingsStore(
+        const AssistantSettings(largerTextAsked: true, voiceOn: false),
+      );
+      final speech = await openHome(tester, data, store: store);
+
+      expect(speech.spoken, isEmpty);
+      expect(bubbleText(tester), "It's time for your medicine.");
+      expect(store.settings.noorIntroduced, isFalse);
+    });
+
+    testWidgets('her name is shown above the sentence, not read out', (
+      tester,
+    ) async {
+      await openHome(tester, AssistantBackend());
+
+      expect(find.byKey(const Key('assistant-name')), findsOneWidget);
+      expect(find.text('Noor'), findsOneWidget);
+      expect(find.byKey(const Key('noor-picture')), findsOneWidget);
+      // The picture sits inside the bubble card (Figma "Noor bubble").
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('assistant-bubble')),
+          matching: find.byKey(const Key('assistant-avatar')),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
 }
