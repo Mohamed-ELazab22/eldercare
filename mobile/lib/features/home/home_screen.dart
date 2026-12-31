@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/app_nav_bar.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -141,8 +143,11 @@ class HomeScreen extends ConsumerWidget {
     });
 
     return Scaffold(
+      // M16: shown only when this screen is one of the role's tabs.
+      bottomNavigationBar: const AppNavBar(),
+      // M16: no title; the greeting below is the screen's heading, and
+      // "Home" is the selected tab of the bar.
       appBar: AppBar(
-        title: Text(l10n.homeTitle),
         actions: [
           // M8: the notification center, for every role (FR-069, FR-070).
           const NotificationBell(),
@@ -177,16 +182,13 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 // M4: the dose a tapped notification was for, at the very top.
                 if (role == UserRole.patient) const AskedNowCard(),
+                // M16 (Figma): the greeting and today's date.
+                if (profile != null) ...[
+                  _HomeHeader(profile: profile),
+                  const SizedBox(height: 16),
+                ],
                 // M12: the spoken assistant (ADR-038).
                 if (role == UserRole.patient) const AssistantView(),
-                if (profile != null) ...[
-                  Text(
-                    homeGreeting(l10n, profile, ref.watch(clockProvider)()),
-                    key: const Key('greeting'),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                ],
                 if (!simple)
                   Wrap(
                     spacing: 8,
@@ -269,6 +271,41 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Good morning, Mrs. Sara" and today's date under it (M16, Figma). The
+/// date is the patient's own day (profile time zone), as in the greeting.
+class _HomeHeader extends ConsumerWidget {
+  const _HomeHeader({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.watch(clockProvider)();
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      header: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            homeGreeting(l10n, profile, now),
+            key: const Key('greeting'),
+            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DateFormat.MMMMEEEEd(locale).format(homeDay(profile, now)),
+            key: const Key('home-date'),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
+        ],
       ),
     );
   }

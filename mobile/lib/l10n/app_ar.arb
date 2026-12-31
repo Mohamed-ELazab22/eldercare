@@ -856,5 +856,12 @@
   "consentRequired": "{form, select, patientFemale{علّمي على المربع عشان توافقي قبل ما تكمّلي.} patient{علّم على المربع عشان توافق قبل ما تكمّل.} other{يُرجى وضع علامة في المربع للموافقة قبل المتابعة.}}",
   "consentScreenTitle": "خطوة أخيرة",
   "consentScreenIntro": "{form, select, patientFemale{قبل ما تكمّلي، وافقي على طريقة حفظ ElderCare لبياناتك الصحية.} patient{قبل ما تكمّل، وافق على طريقة حفظ ElderCare لبياناتك الصحية.} other{قبل المتابعة، يُرجى الموافقة على طريقة حفظ ElderCare لبياناتك الصحية.}}",
-  "consentAgreeButton": "{form, select, patientFemale{موافقة، كمّلي} patient{موافق، كمّل} other{أوافق وأتابع}}"
+  "consentAgreeButton": "{form, select, patientFemale{موافقة، كمّلي} patient{موافق، كمّل} other{أوافق وأتابع}}",
+  "navMyMedicines": "أدويتي",
+  "navMyExercises": "تماريني",
+  "navProfile": "حسابي",
+  "navPatients": "المرضى",
+  "navRequests": "الطلبات",
+  "requestsIntro": "للارتباط بمريض، أدخل الكود الذي أعطاك إياه، أو أنشئ كودًا له.",
+  "physioPatientsEmpty": "لا يوجد مرضى حاليون بعد. تظهر هنا الإحالات المقبولة."
 }

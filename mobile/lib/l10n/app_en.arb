@@ -1649,5 +1649,12 @@
   "consentScreenIntro": "Before you continue, please agree to how ElderCare keeps your health data.",
   "@consentScreenIntro": {"placeholders": {"form": {"type": "String"}}},
   "consentAgreeButton": "Agree and continue",
-  "@consentAgreeButton": {"placeholders": {"form": {"type": "String"}}}
+  "@consentAgreeButton": {"placeholders": {"form": {"type": "String"}}},
+  "navMyMedicines": "My medicines",
+  "navMyExercises": "My exercises",
+  "navProfile": "Profile",
+  "navPatients": "Patients",
+  "navRequests": "Requests",
+  "requestsIntro": "To link with a patient, enter the code they gave you, or create a code for them.",
+  "physioPatientsEmpty": "No active patients yet. Accepted referrals appear here."
 }

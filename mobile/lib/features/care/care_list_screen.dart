@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/app_nav_bar.dart';
 import '../../core/text/names.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
@@ -42,6 +43,8 @@ class CareListScreen extends ConsumerWidget {
     final buttonHeight = _isPatient ? 56.0 : 48.0;
 
     return Scaffold(
+      // M16: shown only when this screen is one of the role's tabs.
+      bottomNavigationBar: const AppNavBar(),
       appBar: AppBar(
         title: Text(_isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle),
       ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/app_nav_bar.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/common.dart';
@@ -22,6 +23,8 @@ class ProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
     return Scaffold(
+      // M16: shown only when this screen is one of the role's tabs.
+      bottomNavigationBar: const AppNavBar(),
       appBar: AppBar(
         title: Text(l10n.profileTitle),
         actions: const [LanguageSwitchButton()],

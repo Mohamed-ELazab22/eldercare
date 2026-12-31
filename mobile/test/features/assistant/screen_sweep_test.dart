@@ -40,6 +40,7 @@ const screens = {
     '/doctor/patients',
     '/doctor/patients/p1',
     '/doctor/invite',
+    '/doctor/requests',
     '/doctor/physiotherapists',
     '/notifications',
     '/profile',
@@ -49,6 +50,7 @@ const screens = {
   UserRole.physiotherapist: [
     '/physiotherapist',
     '/physiotherapist/referrals',
+    '/physiotherapist/patients',
     '/notifications',
     '/profile',
     '/profile/assistant',

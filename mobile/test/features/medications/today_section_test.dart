@@ -539,13 +539,14 @@ void main() {
       // Yesterday's open dose is at another time: it stays under "Now".
       final yesterday = keyOf('doctor_medication', 'm1', _yesterdayEvening);
       expect(inCard(tile(yesterday)), findsNothing);
-      expect(tile(yesterday), findsOneWidget);
       expect(tile(_morningKey), findsOneWidget); // only in the card
       // The card is above everything else on Home.
       expect(
         tester.getTopLeft(find.byKey(const Key('asked-now'))).dy,
         lessThan(tester.getTopLeft(find.byKey(const Key('greeting'))).dy),
       );
+      await scrollTo(tester, tile(yesterday));
+      expect(tile(yesterday), findsOneWidget);
     });
 
     testWidgets('doses at exactly the same time are shown together', (
@@ -661,6 +662,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(textContaining('Not saved:'), findsOneWidget);
+    await scrollTo(tester, find.byKey(Key('retry-$_morningKey')));
     await tester.tap(find.byKey(Key('retry-$_morningKey')));
     await tester.pumpAndSettle();
 

@@ -11,6 +11,7 @@ import '../../features/auth/register_screen.dart';
 import '../../features/care/care_list_screen.dart';
 import '../../features/care/enter_code_screen.dart';
 import '../../features/care/invite_screen.dart';
+import '../../features/care/requests_screen.dart';
 import '../../features/directory/directory_screen.dart';
 import '../../features/food/food_checkin_screens.dart';
 import '../../features/mind/mind_screen.dart';
@@ -148,10 +149,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'instructions',
                 builder: (_, _) => const MyInstructionsScreen(),
               ),
-            if (role == UserRole.physiotherapist)
+            if (role == UserRole.physiotherapist) ...[
               GoRoute(
                 path: 'referrals',
                 builder: (_, _) => const PhysioReferralsScreen(),
+              ),
+              // M16: the Patients tab (accepted referrals).
+              GoRoute(
+                path: 'patients',
+                builder: (_, _) => const PhysioPatientsScreen(),
+              ),
+            ],
+            // M16: the doctor's Requests tab (D2).
+            if (role == UserRole.doctor)
+              GoRoute(
+                path: 'requests',
+                builder: (_, _) => const DoctorRequestsScreen(),
               ),
             if (role == UserRole.doctor)
               GoRoute(
