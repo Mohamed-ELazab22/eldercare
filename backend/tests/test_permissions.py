@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.modules.auth.models import CONSENT_VERSION
 from app.modules.safety.models import CatalogProduct
 from tests.conftest import PASSWORD, auth_header, cairo_today, denials, prescribe
 
@@ -55,6 +56,12 @@ MATRIX = [
         "POST",
         "/api/v1/auth/change-password",
         {"current_password": PASSWORD, "new_password": "another-password"},
+        {"anonymous": 401, "patient": 200, "doctor": 200, "physiotherapist": 200},
+    ),
+    (
+        "POST",
+        "/api/v1/auth/consent",
+        {"health_data_consent": True, "consent_version": CONSENT_VERSION},
         {"anonymous": 401, "patient": 200, "doctor": 200, "physiotherapist": 200},
     ),
     (

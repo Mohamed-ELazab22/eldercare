@@ -27,6 +27,7 @@ from app.core.database import get_db, get_session_factory
 from app.core.scopes import Scope
 from app.main import create_app
 from app.modules.auth import service as auth_service
+from app.modules.auth.models import CONSENT_VERSION
 from app.modules.auth.schemas import RegisterRequest
 from app.modules.care.models import ConnectionInvitation
 from app.modules.profiles.models import ProviderProfile
@@ -50,6 +51,8 @@ def real_database(monkeypatch, audit_session):
                 password=PASSWORD,
                 full_name="Real Commit Test",
                 role=role,
+                health_data_consent=True,
+                consent_version=CONSENT_VERSION,
             )
             response = auth_service.register(session, data)
             user_ids.append(response.user.id)
@@ -115,7 +118,11 @@ def test_denial_is_kept_while_the_pending_change_is_rolled_back(real_database):
             select(ProviderProfile.full_name).where(ProviderProfile.user_id == doctor.user.id)
         )
         rows = session.scalars(
-            select(audit.AuditLog).where(audit.AuditLog.actor_id == doctor.user.id)
+            select(audit.AuditLog).where(
+                audit.AuditLog.actor_id == doctor.user.id,
+                # The sign-up consent event of the fixture is not part of this request.
+                audit.AuditLog.action != "account.health_data_consent",
+            )
         ).all()
 
     assert name == "Real Commit Test"  # the pending change was NOT persisted

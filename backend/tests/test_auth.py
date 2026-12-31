@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.modules.auth.models import RefreshToken, User
+from app.modules.auth.models import CONSENT_VERSION, RefreshToken, User
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from tests.conftest import PASSWORD, auth_header
 
@@ -22,6 +22,8 @@ def _register_body(**overrides) -> dict:
         "password": "a-good-password",
         "full_name": "New User",
         "role": "patient",
+        "health_data_consent": True,
+        "consent_version": CONSENT_VERSION,
     }
     body.update(overrides)
     return body

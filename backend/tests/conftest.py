@@ -28,7 +28,7 @@ from app.core.rate_limit import limiter
 from app.core.scopes import ALL_SCOPES
 from app.main import create_app
 from app.modules.auth import service as auth_service
-from app.modules.auth.models import RefreshToken, User
+from app.modules.auth.models import CONSENT_VERSION, RefreshToken, User
 from app.modules.auth.schemas import RegisterRequest
 from app.modules.care.models import CareRelationship, ConnectionInvitation, ConsentRecord
 from app.modules.medications.models import (
@@ -174,7 +174,14 @@ def create_user(db_session):
 
     def _create(role: str = "patient", email: str | None = None, full_name: str = "Test User"):
         email = email or f"user{next(_email_numbers)}@example.test"
-        data = RegisterRequest(email=email, password=PASSWORD, full_name=full_name, role=role)
+        data = RegisterRequest(
+            email=email,
+            password=PASSWORD,
+            full_name=full_name,
+            role=role,
+            health_data_consent=True,
+            consent_version=CONSENT_VERSION,
+        )
         return auth_service.register(db_session, data)
 
     return _create
