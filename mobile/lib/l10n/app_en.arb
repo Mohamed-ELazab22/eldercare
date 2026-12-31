@@ -1656,5 +1656,7 @@
   "navPatients": "Patients",
   "navRequests": "Requests",
   "requestsIntro": "To link with a patient, enter the code they gave you, or create a code for them.",
-  "physioPatientsEmpty": "No active patients yet. Accepted referrals appear here."
+  "physioPatientsEmpty": "No active patients yet. Accepted referrals appear here.",
+  "profileDisplaySection": "Display and voice",
+  "profileAccountSection": "Account"
 }
