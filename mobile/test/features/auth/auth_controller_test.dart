@@ -115,8 +115,72 @@ void main() {
       'password': 'pw-12345678',
       'full_name': 'سارة علي',
       'role': 'patient',
+      'health_data_consent': true,
+      'consent_version': '2026-12-31',
     });
   });
+
+  test(
+    'a patient sign-up sends gender and birth date as a plain date',
+    () async {
+      backend.on(
+        'POST',
+        '/auth/register',
+        (_) => FakeResponse(201, tokensJson('a', 'r')),
+      );
+      final c = await start(MemoryTokenStorage());
+
+      await controller(c).register(
+        email: 'new@example.test',
+        password: 'pw-12345678',
+        fullName: 'Sara Ali',
+        role: UserRole.patient,
+        gender: 'female',
+        dateOfBirth: DateTime(1954, 3, 12),
+      );
+
+      final body = backend.calls('/auth/register').single.data as Map;
+      expect(body['gender'], 'female');
+      expect(body['date_of_birth'], '1954-03-12');
+    },
+  );
+
+  test(
+    'accepting the consent saves the updated user with the same tokens',
+    () async {
+      final older = tokensJson('a', 'r');
+      final storage = MemoryTokenStorage(
+        Session.fromJson({
+          ...older,
+          'user': {
+            ...older['user'] as Map<String, dynamic>,
+            'consent_needed': true,
+          },
+        }),
+      );
+      backend.on(
+        'POST',
+        '/auth/consent',
+        (_) => FakeResponse(200, {
+          ...older['user'] as Map<String, dynamic>,
+          'consent_needed': false,
+        }),
+      );
+      final c = await start(storage);
+      expect(
+        (c.read(authControllerProvider) as SignedIn).user.consentNeeded,
+        isTrue,
+      );
+
+      await controller(c).acceptConsent();
+
+      final state = c.read(authControllerProvider) as SignedIn;
+      expect(state.user.consentNeeded, isFalse);
+      expect(storage.session!.user.consentNeeded, isFalse);
+      expect(storage.session!.accessToken, 'a');
+      expect(storage.session!.refreshToken, 'r');
+    },
+  );
 
   test('logout forgets the tokens and revokes the refresh token', () async {
     final storage = MemoryTokenStorage(session('a', 'r'));

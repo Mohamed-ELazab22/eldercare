@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_error.dart';
@@ -20,17 +21,40 @@ class AuthRepository {
         'password': password,
       }, options: _noToken);
 
+  /// The version of the consent text the sign-up shows (M16, ADR-041). The
+  /// server refuses any other, so a new text needs a new app release.
+  static const consentVersion = '2026-12-31';
+
+  /// [gender] and [dateOfBirth] are for a patient only; the server refuses
+  /// them for other roles.
   Future<Session> register({
     required String email,
     required String password,
     required String fullName,
     required UserRole role,
+    String? gender,
+    DateTime? dateOfBirth,
   }) => _session('/auth/register', {
     'email': email,
     'password': password,
     'full_name': fullName,
     'role': role.apiName,
+    // Sent only after the person ticked the box (the screen checks it).
+    'health_data_consent': true,
+    'consent_version': consentVersion,
+    'gender': ?gender,
+    if (dateOfBirth != null)
+      'date_of_birth': DateFormat('yyyy-MM-dd').format(dateOfBirth),
   }, options: _noToken);
+
+  /// An account made before M16 agrees to the consent text (once).
+  Future<AppUser> acceptConsent() => callApi(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/auth/consent',
+      data: {'health_data_consent': true, 'consent_version': consentVersion},
+    );
+    return AppUser.fromJson(response.data!);
+  });
 
   /// Revokes the refresh token on the server. Errors are ignored: the app
   /// has already forgotten the tokens, and the refresh token expires anyway.

@@ -1,19 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'auth_controller.dart';
+import 'auth_heading.dart';
 import 'password_field.dart';
 import 'validators.dart';
 
-/// FR-001: email, password, full name and one of the three roles.
+/// FR-001, with the M16 layout: email, password, full name, and the role
+/// chosen on the first screen. A patient may add gender and date of birth.
+/// The health-data consent box must be ticked (ADR-041). The patient form is
+/// in Egyptian Arabic; the doctor and physiotherapist form is formal.
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.role = UserRole.patient});
+
+  final UserRole role;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -24,9 +32,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _fullName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  UserRole _role = UserRole.patient;
+  String? _gender;
+  DateTime? _birth;
+  bool _consent = false;
+  bool _triedSubmit = false;
   bool _submitting = false;
   String? _error;
+
+  UserRole get _role => widget.role;
+
+  /// Which wording of the consent lines to use (see the ARB description).
+  String get _wording => switch (_role) {
+    UserRole.patient => _gender == 'female' ? 'patientFemale' : 'patient',
+    _ => 'formal',
+  };
 
   @override
   void dispose() {
@@ -36,13 +55,28 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birth ?? DateTime(now.year - 70),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      initialEntryMode: DatePickerEntryMode.input,
+    );
+    if (picked != null) setState(() => _birth = picked);
+  }
+
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    // Both checks run, so every missing answer is shown at once.
+    final fieldsOk = _form.currentState!.validate();
+    if (!fieldsOk || !_consent) return;
     final l10n = AppLocalizations.of(context);
     setState(() {
       _submitting = true;
       _error = null;
     });
+    final patient = _role == UserRole.patient;
     try {
       await ref
           .read(authControllerProvider.notifier)
@@ -51,6 +85,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             password: _password.text,
             fullName: _fullName.text.trim(),
             role: _role,
+            gender: patient ? _gender : null,
+            dateOfBirth: patient ? _birth : null,
           );
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(l10n, e));
@@ -62,11 +98,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final titleStyle = Theme.of(context).textTheme.titleMedium;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.registerTitle),
-        actions: const [LanguageSwitchButton()],
-      ),
+      appBar: AppBar(actions: const [LanguageSwitchButton()]),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -76,6 +111,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  AuthHeading(
+                    title: l10n.registerTitle,
+                    role: _role,
+                    subtitle: l10n.signUpFor(_role.apiName),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_role.isProvider) ...[
+                    _DemoNote(text: l10n.demoAccountNote),
+                    const SizedBox(height: 16),
+                  ],
                   TextFormField(
                     key: const Key('full-name'),
                     controller: _fullName,
@@ -96,7 +141,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     textInputAction: TextInputAction.next,
                     validator: (v) => validateEmail(l10n, v),
                   ),
-                  const SizedBox(height: 16),
+                  if (_role == UserRole.patient) ...[
+                    const SizedBox(height: 20),
+                    Text(l10n.signUpBirthLabel, style: titleStyle),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('birth-date'),
+                            onPressed: _pickBirthDate,
+                            icon: const Icon(Icons.calendar_today_outlined),
+                            label: Text(
+                              _birth == null
+                                  ? l10n.chooseDate
+                                  : DateFormat.yMMMMd(locale).format(_birth!),
+                            ),
+                          ),
+                        ),
+                        if (_birth != null)
+                          IconButton(
+                            key: const Key('birth-date-clear'),
+                            tooltip: l10n.clearValue,
+                            onPressed: () => setState(() => _birth = null),
+                            icon: const Icon(Icons.clear),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(l10n.signUpGenderLabel, style: titleStyle),
+                    const SizedBox(height: 8),
+                    _GenderTiles(
+                      value: _gender,
+                      // Tapping the chosen tile again clears it: gender is optional.
+                      onChanged: (g) =>
+                          setState(() => _gender = _gender == g ? null : g),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
                   PasswordField(
                     key: const Key('password'),
                     controller: _password,
@@ -105,41 +187,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     autofillHints: const [AutofillHints.newPassword],
                     validator: (v) => validateNewPassword(l10n, v),
                   ),
-                  const SizedBox(height: 24),
-                  Text(
-                    l10n.roleQuestion,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  const SizedBox(height: 20),
+                  ConsentBox(
+                    value: _consent,
+                    text: l10n.consentCheckbox(_wording),
+                    onChanged: (v) => setState(() => _consent = v),
+                    error: !_consent && _triedSubmit
+                        ? l10n.consentRequired(_wording)
+                        : null,
                   ),
-                  const SizedBox(height: 8),
-                  RadioGroup<UserRole>(
-                    groupValue: _role,
-                    onChanged: (role) => setState(() => _role = role!),
-                    child: Column(
-                      children: [
-                        for (final role in UserRole.values)
-                          RadioListTile<UserRole>(
-                            key: Key('role-${role.apiName}'),
-                            value: role,
-                            title: Text(roleName(l10n, role)),
-                            subtitle: Text(_roleHint(l10n, role)),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (_role.isProvider)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.info_outline,
-                            color: AppColors.warning,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(l10n.demoAccountNote)),
-                        ],
-                      ),
-                    ),
                   const SizedBox(height: 16),
                   if (_error != null) ...[
                     ErrorMessage(_error!),
@@ -149,13 +205,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     key: const Key('register-button'),
                     label: l10n.registerButton,
                     busy: _submitting,
-                    onPressed: _submit,
+                    onPressed: () {
+                      setState(() => _triedSubmit = true);
+                      _submit();
+                    },
                     height: 56,
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     key: const Key('to-login'),
-                    onPressed: () => context.go('/login'),
+                    onPressed: () => context.go('/login?role=${_role.apiName}'),
                     child: Text(l10n.haveAccount, textAlign: TextAlign.center),
                   ),
                 ],
@@ -166,12 +225,143 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
     );
   }
+}
 
-  String _roleHint(AppLocalizations l10n, UserRole role) => switch (role) {
-    UserRole.patient => l10n.patientRoleHint,
-    UserRole.doctor => l10n.doctorRoleHint,
-    UserRole.physiotherapist => l10n.physiotherapistRoleHint,
-  };
+class _DemoNote extends StatelessWidget {
+  const _DemoNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('demo-note'),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.warningBg,
+      borderRadius: BorderRadius.circular(AppRadius.input),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline, color: AppColors.warning),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}
+
+/// Male / Female as two half-width tiles (Figma). Neither is chosen at first.
+class _GenderTiles extends StatelessWidget {
+  const _GenderTiles({required this.value, required this.onChanged});
+
+  final String? value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget tile(String g, String label) {
+      final selected = value == g;
+      final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        side: BorderSide(
+          color: selected ? AppColors.primary : AppColors.soft,
+          width: 2,
+        ),
+      );
+      return Expanded(
+        child: Semantics(
+          selected: selected,
+          inMutuallyExclusiveGroup: true,
+          button: true,
+          child: Material(
+            key: Key('gender-$g'),
+            color: selected ? AppColors.soft : AppColors.surface,
+            shape: shape,
+            child: InkWell(
+              customBorder: shape,
+              onTap: () => onChanged(g),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 12,
+                  ),
+                  child: Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: selected ? FontWeight.bold : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        tile('male', l10n.signUpGenderMale),
+        const SizedBox(width: 12),
+        tile('female', l10n.signUpGenderFemale),
+      ],
+    );
+  }
+}
+
+/// The consent box: a ticked checkbox and its sentence, on a soft card
+/// (M16, ADR-041). Used by the sign-up and by the one-time consent screen.
+class ConsentBox extends StatelessWidget {
+  const ConsentBox({
+    super.key,
+    required this.value,
+    required this.text,
+    required this.onChanged,
+    this.error,
+  });
+
+  final bool value;
+  final String text;
+  final ValueChanged<bool> onChanged;
+
+  /// Shown under the box when the person tried to go on without ticking it.
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Material(
+        color: AppColors.soft,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.input),
+          side: error == null
+              ? BorderSide.none
+              : const BorderSide(color: AppColors.alert, width: 2),
+        ),
+        child: CheckboxListTile(
+          key: const Key('consent'),
+          value: value,
+          onChanged: (v) => onChanged(v ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: AppColors.primary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.input),
+          ),
+          title: Text(text),
+        ),
+      ),
+      if (error != null) ...[const SizedBox(height: 8), ErrorMessage(error!)],
+    ],
+  );
 }
 
 /// The translated name of a role.

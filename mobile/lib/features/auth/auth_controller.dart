@@ -65,14 +65,26 @@ class AuthController extends Notifier<AuthState> {
     required String password,
     required String fullName,
     required UserRole role,
+    String? gender,
+    DateTime? dateOfBirth,
   }) async {
     final session = await _repository.register(
       email: email,
       password: password,
       fullName: fullName,
       role: role,
+      gender: gender,
+      dateOfBirth: dateOfBirth,
     );
     await _start(session);
+  }
+
+  /// M16: an older account agrees to the consent text; the router then
+  /// leaves the consent screen for the role's home.
+  Future<void> acceptConsent() async {
+    final user = await _repository.acceptConsent();
+    await _session.updateUser(user);
+    state = SignedIn(user);
   }
 
   /// Forgets the tokens at once, then tells the server (without waiting).

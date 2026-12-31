@@ -13,9 +13,92 @@ void main() {
   Future<void> fill(WidgetTester tester, String key, String text) =>
       tester.enterText(find.byKey(Key(key)), text);
 
-  group('login', () {
-    testWidgets('starts on the login screen when signed out', (tester) async {
+  /// Signed out the app opens on the role choice (M16); "Have an account?
+  /// Sign in" opens the sign-in form without a role.
+  Future<void> openLogin(WidgetTester tester, {double textScale = 1.0}) async {
+    await pumpApp(tester, backend: backend, textScale: textScale);
+    await tester.tap(find.byKey(const Key('welcome-sign-in')));
+    await tester.pumpAndSettle();
+  }
+
+  /// Role choice → Continue (sign in for that role) → "create one".
+  Future<void> openRegister(
+    WidgetTester tester, {
+    UserRole role = UserRole.patient,
+  }) async {
+    await pumpApp(tester, backend: backend);
+    await tester.tap(find.byKey(Key('role-${role.apiName}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('role-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('to-register')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapVisible(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
+  group('role choice (M16)', () {
+    testWidgets('signed out, the app starts on the role choice', (
+      tester,
+    ) async {
       await pumpApp(tester, backend: backend);
+
+      expect(find.text('Welcome'), findsOneWidget);
+      expect(find.text('Choose your account type'), findsOneWidget);
+      for (final role in UserRole.values) {
+        expect(find.byKey(Key('role-${role.apiName}')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('brand-mark')), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+    });
+
+    testWidgets('Continue opens sign-in for the chosen role; "Change account '
+        'type" goes back', (tester) async {
+      await pumpApp(tester, backend: backend);
+      await tester.tap(find.byKey(const Key('role-doctor')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('role-continue')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('login-button')), findsOneWidget);
+      expect(find.text('as a doctor'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('change-account-type')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose your account type'), findsOneWidget);
+    });
+
+    testWidgets('the chosen role decides the sign-up form', (tester) async {
+      await openRegister(tester, role: UserRole.physiotherapist);
+
+      expect(find.text('Physiotherapist account'), findsOneWidget);
+      expect(find.byKey(const Key('gender-male')), findsNothing);
+      expect(find.byKey(const Key('birth-date')), findsNothing);
+    });
+
+    testWidgets('Arabic role choice is right-to-left', (tester) async {
+      await pumpApp(tester, backend: backend);
+      await switchLanguage(tester);
+
+      expect(find.text('أهلاً بيك'), findsOneWidget);
+      expect(find.text('اختار نوع حسابك'), findsOneWidget);
+      expect(
+        directionOf(tester, find.byKey(const Key('role-patient'))),
+        TextDirection.rtl,
+      );
+    });
+  });
+
+  group('login', () {
+    testWidgets('"Have an account? Sign in" opens the login form', (
+      tester,
+    ) async {
+      await openLogin(tester);
 
       expect(find.text('Log in'), findsWidgets);
       expect(find.byKey(const Key('email')), findsOneWidget);
@@ -25,7 +108,7 @@ void main() {
     testWidgets('empty form shows field errors and sends nothing', (
       tester,
     ) async {
-      await pumpApp(tester, backend: backend);
+      await openLogin(tester);
 
       await tester.tap(find.byKey(const Key('login-button')));
       await tester.pumpAndSettle();
@@ -40,7 +123,7 @@ void main() {
         '/auth/login',
         (_) => FakeResponse.error(401, 'invalid_credentials'),
       );
-      await pumpApp(tester, backend: backend);
+      await openLogin(tester);
 
       await fill(tester, 'email', 'doctor1@eldercare.example');
       await fill(tester, 'password', 'wrong-password');
@@ -59,7 +142,7 @@ void main() {
         '/auth/login',
         (_) => FakeResponse.error(429, 'rate_limited'),
       );
-      await pumpApp(tester, backend: backend);
+      await openLogin(tester);
 
       await fill(tester, 'email', 'a@example.test');
       await fill(tester, 'password', 'whatever-1');
@@ -81,7 +164,7 @@ void main() {
           '/auth/login',
           (_) => FakeResponse(200, tokensJson('a', 'r', role: role)),
         );
-        await pumpApp(tester, backend: backend);
+        await openLogin(tester);
 
         await fill(tester, 'email', '${role.apiName}@example.test');
         await fill(tester, 'password', 'pw-12345678');
@@ -105,8 +188,9 @@ void main() {
 
     testWidgets('Arabic login screen is right-to-left', (tester) async {
       await pumpApp(tester, backend: backend);
-
       await switchLanguage(tester);
+      await tester.tap(find.byKey(const Key('welcome-sign-in')));
+      await tester.pumpAndSettle();
 
       expect(find.text('تسجيل الدخول'), findsOneWidget);
       expect(
@@ -117,39 +201,55 @@ void main() {
   });
 
   group('register', () {
-    Future<void> openRegister(WidgetTester tester) async {
-      await pumpApp(tester, backend: backend);
-      await tester.tap(find.byKey(const Key('to-register')));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('validates name, email and password length', (tester) async {
+    testWidgets('validates name, email, password length and the consent box', (
+      tester,
+    ) async {
       await openRegister(tester);
+      await expectAccessibleTapTargets(tester);
 
       await fill(tester, 'full-name', 'A');
       await fill(tester, 'email', 'not-an-email');
       await fill(tester, 'password', 'short');
-      await tester.tap(find.byKey(const Key('register-button')));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, 'register-button');
 
       expect(find.text('Enter 2 to 120 characters'), findsOneWidget);
       expect(find.text('Enter a valid email address'), findsOneWidget);
       expect(find.text('Use 8 to 128 characters'), findsOneWidget);
+      expect(
+        find.text('Tick the box to agree before you continue.'),
+        findsOneWidget,
+      );
       expect(backend.requests, isEmpty);
-      await expectAccessibleTapTargets(tester);
+    });
+
+    testWidgets('without the ticked box nothing is sent', (tester) async {
+      await openRegister(tester);
+
+      await fill(tester, 'full-name', 'Sara Ali');
+      await fill(tester, 'email', 'sara@example.test');
+      await fill(tester, 'password', 'pw-12345678');
+      await tapVisible(tester, 'register-button');
+
+      expect(
+        find.text('Tick the box to agree before you continue.'),
+        findsOneWidget,
+      );
+      expect(backend.calls('/auth/register'), isEmpty);
     });
 
     testWidgets('professional roles show the demo account note', (
       tester,
     ) async {
-      await openRegister(tester);
       const note =
           'Doctor and physiotherapist accounts are demo accounts: '
           'qualifications are not verified.';
-
+      await openRegister(tester);
       expect(find.text(note), findsNothing);
-      await tester.tap(find.byKey(const Key('role-doctor')));
-      await tester.pumpAndSettle();
+
+      await tapVisible(tester, 'change-account-type');
+      await tapVisible(tester, 'role-doctor');
+      await tapVisible(tester, 'role-continue');
+      await tapVisible(tester, 'to-register');
       expect(find.text(note), findsOneWidget);
     });
 
@@ -164,25 +264,89 @@ void main() {
           tokensJson('a', 'r', role: UserRole.physiotherapist),
         ),
       );
-      await openRegister(tester);
+      await openRegister(tester, role: UserRole.physiotherapist);
 
       await fill(tester, 'full-name', '  نهى طارق  ');
       await fill(tester, 'email', 'NEW@example.test ');
       await fill(tester, 'password', 'pw-12345678');
-      await tester.ensureVisible(find.byKey(const Key('role-physiotherapist')));
-      await tester.tap(find.byKey(const Key('role-physiotherapist')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('register-button')));
-      await tester.tap(find.byKey(const Key('register-button')));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, 'consent');
+      await tapVisible(tester, 'register-button');
 
       expect(backend.calls('/auth/register').single.data, {
         'email': 'NEW@example.test',
         'password': 'pw-12345678',
         'full_name': 'نهى طارق',
         'role': 'physiotherapist',
+        'health_data_consent': true,
+        'consent_version': '2026-12-31',
       });
       expect(find.text('Physiotherapist'), findsOneWidget);
+    });
+
+    testWidgets('a patient may give gender; tapping it again clears it', (
+      tester,
+    ) async {
+      backend.on(
+        'POST',
+        '/auth/register',
+        (_) => FakeResponse(201, tokensJson('a', 'r')),
+      );
+      await openRegister(tester);
+
+      await fill(tester, 'full-name', 'Sara Ali');
+      await fill(tester, 'email', 'sara@example.test');
+      await fill(tester, 'password', 'pw-12345678');
+      await tapVisible(tester, 'gender-male');
+      await tapVisible(tester, 'gender-male');
+      await tapVisible(tester, 'gender-female');
+      await tapVisible(tester, 'consent');
+      await tapVisible(tester, 'register-button');
+
+      expect(backend.calls('/auth/register').single.data, {
+        'email': 'sara@example.test',
+        'password': 'pw-12345678',
+        'full_name': 'Sara Ali',
+        'role': 'patient',
+        'health_data_consent': true,
+        'consent_version': '2026-12-31',
+        'gender': 'female',
+      });
+    });
+
+    testWidgets('Arabic: the patient form is Egyptian and follows the chosen '
+        'gender; the professional form is formal', (tester) async {
+      await pumpApp(tester, backend: backend);
+      await switchLanguage(tester);
+      await tester.tap(find.byKey(const Key('role-continue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('to-register')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('حساب مريض'), findsOneWidget);
+      expect(find.textContaining('موافق إن ElderCare'), findsOneWidget);
+      await tapVisible(tester, 'gender-female');
+      expect(find.textContaining('موافقة إن ElderCare'), findsOneWidget);
+      expect(find.text('راجل'), findsOneWidget);
+      expect(find.text('ست'), findsOneWidget);
+
+      await tapVisible(tester, 'change-account-type');
+      await tester.tap(find.byKey(const Key('role-doctor')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('role-continue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('to-register')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('حساب طبيب'), findsOneWidget);
+      expect(
+        find.textContaining('أوافق على أن يحفظ ElderCare'),
+        findsOneWidget,
+      );
+      await tapVisible(tester, 'register-button');
+      expect(
+        find.text('يُرجى وضع علامة في المربع للموافقة قبل المتابعة.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('email already used shows a message', (tester) async {
@@ -196,9 +360,8 @@ void main() {
       await fill(tester, 'full-name', 'Sara Ali');
       await fill(tester, 'email', 'used@example.test');
       await fill(tester, 'password', 'pw-12345678');
-      await tester.ensureVisible(find.byKey(const Key('register-button')));
-      await tester.tap(find.byKey(const Key('register-button')));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, 'consent');
+      await tapVisible(tester, 'register-button');
 
       expect(
         find.text('An account with this email already exists.'),
@@ -207,8 +370,95 @@ void main() {
     });
   });
 
+  group('consent for an older account (M16)', () {
+    Map<String, dynamic> olderUser(UserRole role) {
+      final json = tokensJson('a', 'r', role: role);
+      return {
+        ...json,
+        'user': {
+          ...json['user'] as Map<String, dynamic>,
+          'consent_needed': true,
+        },
+      };
+    }
+
+    testWidgets('after sign-in only the consent screen opens, until the box '
+        'is ticked', (tester) async {
+      backend
+        ..on(
+          'POST',
+          '/auth/login',
+          (_) => FakeResponse(200, olderUser(UserRole.doctor)),
+        )
+        ..on('POST', '/auth/consent', (_) {
+          final user =
+              olderUser(UserRole.doctor)['user'] as Map<String, dynamic>;
+          return FakeResponse(200, {...user, 'consent_needed': false});
+        });
+      await openLogin(tester);
+      await fill(tester, 'email', 'doctor@example.test');
+      await fill(tester, 'password', 'pw-12345678');
+      await tester.tap(find.byKey(const Key('login-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('One more step'), findsOneWidget);
+      expect(find.byKey(const Key('role-chip')), findsNothing);
+
+      await tapVisible(tester, 'consent-agree');
+      expect(
+        find.text('Tick the box to agree before you continue.'),
+        findsOneWidget,
+      );
+      expect(backend.calls('/auth/consent'), isEmpty);
+
+      await tapVisible(tester, 'consent');
+      await tapVisible(tester, 'consent-agree');
+
+      expect(backend.calls('/auth/consent').single.data, {
+        'health_data_consent': true,
+        'consent_version': '2026-12-31',
+      });
+      expect(find.byKey(const Key('role-chip')), findsOneWidget);
+    });
+
+    testWidgets('a saved session that still needs consent opens the consent '
+        'screen; log out works there', (tester) async {
+      final storage = MemoryTokenStorage(
+        Session.fromJson(olderUser(UserRole.patient)),
+      );
+      backend.on('POST', '/auth/logout', (_) => const FakeResponse(204));
+      await pumpApp(tester, backend: backend, storage: storage);
+
+      expect(find.text('One more step'), findsOneWidget);
+      expect(find.byKey(const Key('role-chip')), findsNothing);
+
+      await tapVisible(tester, 'consent-logout');
+      expect(find.byKey(const Key('role-continue')), findsOneWidget);
+      expect(storage.session, isNull);
+    });
+
+    testWidgets('the consent screen at 2x text in Arabic has no overflow', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        backend: backend,
+        storage: MemoryTokenStorage(
+          Session.fromJson(olderUser(UserRole.physiotherapist)),
+        ),
+        textScale: 2.0,
+      );
+      await setLanguage(tester, 'ar');
+      expect(find.text('خطوة أخيرة'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('consent-agree')));
+      expect(find.text('أوافق وأتابع'), findsOneWidget);
+      await tapVisible(tester, 'consent-agree');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('a saved session opens the home directly; log out returns to '
-      'login', (tester) async {
+      'the role choice', (tester) async {
     final storage = MemoryTokenStorage(session('a', 'r'));
     backend.on('POST', '/auth/logout', (_) => const FakeResponse(204));
     await pumpApp(tester, backend: backend, storage: storage);
@@ -220,7 +470,7 @@ void main() {
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('login-button')), findsOneWidget);
+    expect(find.byKey(const Key('role-continue')), findsOneWidget);
     expect(storage.session, isNull);
   });
 
@@ -228,15 +478,23 @@ void main() {
     for (final arabic in [false, true]) {
       final language = arabic ? 'Arabic' : 'English';
 
-      testWidgets('login and register, $language', (tester) async {
+      testWidgets('role choice, login and register, $language', (tester) async {
         await pumpApp(tester, backend: backend, textScale: 1.5);
         if (arabic) await switchLanguage(tester);
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.byKey(const Key('to-register')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('role-doctor')));
-        await tester.pumpAndSettle();
+        await tapVisible(tester, 'role-doctor');
+        await tapVisible(tester, 'role-continue');
+        expect(tester.takeException(), isNull);
+        await tapVisible(tester, 'to-register');
+        await tapVisible(tester, 'register-button');
+        expect(tester.takeException(), isNull);
+        await tapVisible(tester, 'change-account-type');
+        await tapVisible(tester, 'role-patient');
+        await tapVisible(tester, 'role-continue');
+        await tapVisible(tester, 'to-register');
+        await tapVisible(tester, 'gender-female');
+        await tapVisible(tester, 'register-button');
         expect(tester.takeException(), isNull);
       });
 

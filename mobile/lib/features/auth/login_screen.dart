@@ -3,14 +3,22 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/auth/session.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import 'auth_controller.dart';
+import 'auth_heading.dart';
 import 'password_field.dart';
 import 'validators.dart';
 
+/// Sign in (M16 layout). [role] is the account type chosen on the first
+/// screen; it only changes the wording and the "create one" link. The
+/// server's role decides which home opens.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.role});
+
+  final UserRole? role;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -53,10 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.loginTitle),
-        actions: const [LanguageSwitchButton()],
-      ),
+      appBar: AppBar(actions: const [LanguageSwitchButton()]),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -66,19 +71,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // A long press on the app name opens the server status
-                  // screen: a developer tool, kept off the patients' way.
-                  // Hidden from screen readers too, so it is not announced.
-                  GestureDetector(
-                    key: const Key('app-title'),
-                    excludeFromSemantics: true,
-                    onLongPress: () => context.push('/status'),
-                    child: Text(
-                      l10n.appTitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: BrandHeader(size: 44),
                   ),
+                  const SizedBox(height: 24),
+                  AuthHeading(title: l10n.loginTitle, role: widget.role),
                   const SizedBox(height: 24),
                   TextFormField(
                     key: const Key('email'),
@@ -115,7 +113,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 16),
                   TextButton(
                     key: const Key('to-register'),
-                    onPressed: () => context.go('/register'),
+                    onPressed: () => context.go(
+                      widget.role == null
+                          ? '/register'
+                          : '/register?role=${widget.role!.apiName}',
+                    ),
                     child: Text(l10n.noAccount, textAlign: TextAlign.center),
                   ),
                 ],

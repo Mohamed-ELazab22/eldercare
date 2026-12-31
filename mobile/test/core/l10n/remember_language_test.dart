@@ -134,15 +134,15 @@ void main() {
       expect(store.code, 'en');
     });
 
-    testWidgets('signed out: the login screen uses the saved language, and '
+    testWidgets('signed out: the first screen uses the saved language, and '
         'the language button saves the new choice', (tester) async {
       final store = MemoryLanguageStore('ar');
       await pumpApp(tester, backend: FakeBackend(), languageStore: store);
 
-      expect(find.text('تسجيل الدخول'), findsWidgets);
+      expect(find.text('أهلاً بيك'), findsOneWidget);
 
       await switchLanguage(tester);
-      expect(find.text('Log in'), findsWidgets);
+      expect(find.text('Welcome'), findsOneWidget);
       expect(store.code, 'en');
     });
 
@@ -173,8 +173,8 @@ void main() {
       await tester.tap(find.byKey(const Key('logout')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('login-button')), findsOneWidget);
-      expect(find.text('تسجيل الدخول'), findsWidgets);
+      expect(find.byKey(const Key('role-continue')), findsOneWidget);
+      expect(find.text('أهلاً بيك'), findsOneWidget);
       expect(store.code, 'ar');
     });
   });
