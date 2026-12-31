@@ -1,4 +1,5 @@
 import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,7 +87,10 @@ void main() {
     expect(find.text('Chronic condition'), findsOneWidget);
     expect(find.text('Added by you'), findsOneWidget);
     expect(find.text('Knee replacement'), findsOneWidget);
-    expect(find.text('Added by Dr. Omar (doctor)'), findsOneWidget);
+    expect(
+      find.text('Added by ${isolatedPart('Dr. Omar')} (doctor)'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('edit-h1')), findsOneWidget);
     expect(find.byKey(const Key('edit-h2')), findsNothing);
     expect(find.byKey(const Key('add-record')), findsOneWidget);
@@ -217,7 +221,10 @@ void main() {
     expect(find.text('Hypertension'), findsOneWidget);
     expect(find.text('Diagnosed on Nov 20, 2026'), findsOneWidget);
     expect(find.text('Follow up in 3 months'), findsOneWidget);
-    expect(find.text('Added by Dr. Omar (doctor)'), findsOneWidget);
+    expect(
+      find.text('Added by ${isolatedPart('Dr. Omar')} (doctor)'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('edit-d1')), findsNothing);
 
     await goBack(tester);

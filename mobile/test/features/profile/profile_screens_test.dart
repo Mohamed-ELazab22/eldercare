@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,7 +56,7 @@ FakeBackend profileBackend(Map<String, dynamic> profile) {
 
 void main() {
   Future<void> openProfile(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('open-profile')));
+    await tester.tap(find.byKey(const Key('nav-/profile')));
     await tester.pumpAndSettle();
   }
 
@@ -96,7 +97,10 @@ void main() {
         storage: MemoryTokenStorage(session('a', 'r')),
       );
 
-      expect(find.textContaining(', Mrs. Sara'), findsOneWidget);
+      expect(
+        find.textContaining(', Mrs. ${isolatedPart('Sara')}'),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('demo-badge')), findsNothing);
 
       await openProfile(tester);
@@ -119,7 +123,7 @@ void main() {
 
       expect(
         tester.widget<Text>(find.byKey(const Key('person-name'))).data,
-        'Mrs. Sara Ali',
+        'Mrs. ${isolatedPart('Sara Ali')}',
       );
       await tester.scrollUntilVisible(
         find.text('Account'),
@@ -141,7 +145,7 @@ void main() {
       await openProfile(tester);
       expect(
         tester.widget<Text>(find.byKey(const Key('person-name'))).data,
-        'Dr. Ahmed Kamal',
+        'Dr. ${isolatedPart('Ahmed Kamal')}',
       );
     });
 
@@ -154,7 +158,7 @@ void main() {
       await openProfile(tester);
       expect(
         tester.widget<Text>(find.byKey(const Key('person-name'))).data,
-        'أ/ Sara Ali',
+        'أ/ ${isolatedPart('Sara Ali')}',
       );
     });
 
@@ -165,7 +169,10 @@ void main() {
         storage: MemoryTokenStorage(session('a', 'r')),
       );
 
-      expect(find.textContaining('يا أ/ Sara'), findsOneWidget);
+      expect(
+        find.textContaining('يا أ/ ${isolatedPart('Sara')}'),
+        findsOneWidget,
+      );
       expect(
         directionOf(tester, find.byKey(const Key('greeting'))),
         TextDirection.rtl,
@@ -498,7 +505,10 @@ void main() {
     await pumpApp(tester, backend: backend);
     await login('doc@example.test');
     await tester.pumpAndSettle();
-    expect(find.textContaining(', Dr. Ahmed'), findsOneWidget);
+    expect(
+      find.textContaining(', Dr. ${isolatedPart('Ahmed')}'),
+      findsOneWidget,
+    );
 
     await openProfile(tester);
     await tapVisible(tester, 'logout');
@@ -509,7 +519,10 @@ void main() {
     expect(find.byKey(const Key('demo-badge')), findsNothing);
 
     await tester.pumpAndSettle();
-    expect(find.textContaining('يا أ/ Sara'), findsOneWidget);
+    expect(
+      find.textContaining('يا أ/ ${isolatedPart('Sara')}'),
+      findsOneWidget,
+    );
   });
 
   group('large text (1.5x) has no overflow', () {

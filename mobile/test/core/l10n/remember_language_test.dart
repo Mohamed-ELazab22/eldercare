@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:eldercare/core/l10n/language_store.dart';
 import 'package:eldercare/core/l10n/locale_provider.dart';
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,7 +131,10 @@ void main() {
         languageStore: store,
       );
 
-      expect(find.textContaining(', Mrs. Sara'), findsOneWidget);
+      expect(
+        find.textContaining(', Mrs. ${isolatedPart('Sara')}'),
+        findsOneWidget,
+      );
       expect(store.code, 'en');
     });
 
@@ -163,7 +167,7 @@ void main() {
       );
       expect(store.code, 'ar');
 
-      await tester.tap(find.byKey(const Key('open-profile')));
+      await tester.tap(find.byKey(const Key('nav-/profile')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const Key('logout')),

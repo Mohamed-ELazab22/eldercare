@@ -1,3 +1,4 @@
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,7 +93,10 @@ void main() {
     expect(find.text('Prescribed by your doctor'), findsOneWidget);
     expect(find.text('Only your doctor can change these.'), findsOneWidget);
     expect(find.text('Amlodipine 5 mg'), findsOneWidget);
-    expect(find.text('Prescribed by Dr. Omar Hassan'), findsNWidgets(2));
+    expect(
+      find.text('Prescribed by ${isolatedPart('Dr. Omar Hassan')}'),
+      findsNWidgets(2),
+    );
     expect(findTime('8:00 AM · 8:00 PM'), findsNWidgets(2));
     expect(find.text('Every day · From Dec 1, 2026'), findsWidgets);
     expect(find.text('Stopped on Dec 10, 2026'), findsOneWidget);

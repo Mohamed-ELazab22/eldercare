@@ -43,9 +43,9 @@ HISTORY_DAYS = 35
 
 # (patient, entered name, dosage, times)
 MEDICINES = (
-    (PATIENT4_EMAIL, "Amlodipine", "5 mg", ["08:00"]),
-    (PATIENT4_EMAIL, "Metformin", "500 mg", ["08:00", "20:00"]),
-    (PATIENT5_EMAIL, "Bisoprolol", "5 mg", ["08:00", "20:00"]),
+    (PATIENT4_EMAIL, "Amlodipine", "5 مجم", ["08:00"]),
+    (PATIENT4_EMAIL, "Metformin", "500 مجم", ["08:00", "20:00"]),
+    (PATIENT5_EMAIL, "Bisoprolol", "5 مجم", ["08:00", "20:00"]),
 )
 
 

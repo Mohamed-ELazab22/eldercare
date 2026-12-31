@@ -1,4 +1,5 @@
 import '../../l10n/app_localizations.dart';
+import 'bidi.dart';
 
 /// Names with honorifics (M16, item 5; decision D6).
 ///
@@ -35,14 +36,21 @@ bool hasTitle(String name) {
 }
 
 /// "Mr. Mahmoud Abdallah" / «أ/ محمود عبد الله».
+///
+/// The name is a bidi isolate ([isolatedPart]) in every language, so a Latin
+/// name inside Arabic text (or an Arabic one inside English) keeps its own
+/// order and never pulls the honorific or the punctuation around it.
 String patientTitled(AppLocalizations l10n, String name, String? gender) =>
     hasTitle(name)
-    ? name
-    : l10n.patientTitled(gender == 'female' ? 'female' : 'male', name);
+    ? isolatedPart(name)
+    : l10n.patientTitled(
+        gender == 'female' ? 'female' : 'male',
+        isolatedPart(name),
+      );
 
-/// "Dr. Sara" / «د/ سارة».
+/// "Dr. Sara" / «د/ سارة». The name is isolated as in [patientTitled].
 String doctorTitled(AppLocalizations l10n, String name) =>
-    hasTitle(name) ? name : l10n.doctorTitled(name);
+    hasTitle(name) ? isolatedPart(name) : l10n.doctorTitled(isolatedPart(name));
 
 /// First words that are not a first name on their own: «عبد الله» and
 /// «أبو بكر» are one name.

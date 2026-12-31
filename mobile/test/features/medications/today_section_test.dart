@@ -627,7 +627,7 @@ void main() {
     testWidgets('a tap on another screen leads back to Home', (tester) async {
       final reminders = FakeLocalReminders();
       await openHome(tester, TodayBackend(), reminders: reminders);
-      await tester.tap(find.byKey(const Key('open-profile')));
+      await tester.tap(find.byKey(const Key('nav-/profile')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('greeting')), findsNothing);
 

@@ -259,9 +259,11 @@ void main() {
     final sync = SyncBackend();
     await start(tester, sync);
     final key = keyOf('m1', _past);
+    await scrollTo(tester, find.byKey(Key('later-$key')));
     await tester.tap(find.byKey(Key('later-$key')));
     await tester.pumpAndSettle();
 
+    await scrollTo(tester, find.byKey(Key('taken-$key')));
     await tester.tap(find.byKey(Key('taken-$key')));
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();

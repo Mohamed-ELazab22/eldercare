@@ -231,15 +231,13 @@ void main() {
   });
 
   for (final elderly in [false, true]) {
-    testWidgets('2x text, elderly ${elderly ? 'on' : 'off'}: icons only, each '
-        'still named, 64 dp high', (tester) async {
+    testWidgets('2x text, elderly ${elderly ? 'on' : 'off'}: labels '
+        'still show, 64 dp high', (tester) async {
       await _open(tester, UserRole.doctor, textScale: 2.0, elderly: elderly);
       final bar = find.byKey(const Key('app-nav-bar'));
-      expect(
-        find.descendant(of: bar, matching: find.byType(Text)),
-        findsNothing,
-      );
-      expect(find.byTooltip('Requests'), findsOneWidget);
+      for (final label in ['Home', 'Patients', 'Requests', 'Profile']) {
+        expect(find.descendant(of: bar, matching: find.text(label)), findsOne);
+      }
       expect(
         tester.getSize(_navItem('/doctor/requests')).height,
         greaterThanOrEqualTo(64),

@@ -1,3 +1,4 @@
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:eldercare/core/text/names.dart';
 import 'package:eldercare/features/home/greeting.dart';
 import 'package:eldercare/features/profile/profile_models.dart';
@@ -23,20 +24,35 @@ void main() {
 
   group('honorifics (M16, item 5)', () {
     test('patient: Mr. or Mrs. from the gender, Mr. when empty', () {
-      expect(patientTitled(en, 'Mahmoud', 'male'), 'Mr. Mahmoud');
-      expect(patientTitled(en, 'Fatma', 'female'), 'Mrs. Fatma');
-      expect(patientTitled(en, 'Sam', null), 'Mr. Sam');
+      expect(
+        patientTitled(en, 'Mahmoud', 'male'),
+        'Mr. ${isolatedPart('Mahmoud')}',
+      );
+      expect(
+        patientTitled(en, 'Fatma', 'female'),
+        'Mrs. ${isolatedPart('Fatma')}',
+      );
+      expect(patientTitled(en, 'Sam', null), 'Mr. ${isolatedPart('Sam')}');
     });
 
     test('patient in Arabic: أ/ for men and women', () {
-      expect(patientTitled(ar, 'محمود', 'male'), 'أ/ محمود');
-      expect(patientTitled(ar, 'فاطمة', 'female'), 'أ/ فاطمة');
-      expect(patientTitled(ar, 'سامي', null), 'أ/ سامي');
+      expect(patientTitled(ar, 'محمود', 'male'), 'أ/ ${isolatedPart('محمود')}');
+      expect(
+        patientTitled(ar, 'فاطمة', 'female'),
+        'أ/ ${isolatedPart('فاطمة')}',
+      );
+      expect(patientTitled(ar, 'سامي', null), 'أ/ ${isolatedPart('سامي')}');
     });
 
     test('doctor and physiotherapist: Dr. and د/', () {
-      expect(doctorTitled(en, 'Sara Ali'), 'Dr. Sara Ali');
-      expect(doctorTitled(ar, 'سارة علي'), 'د/ سارة علي');
+      expect(doctorTitled(en, 'Sara Ali'), 'Dr. ${isolatedPart('Sara Ali')}');
+      expect(doctorTitled(ar, 'سارة علي'), 'د/ ${isolatedPart('سارة علي')}');
+    });
+
+    test('a Latin name in Arabic stays one isolated piece after the title', () {
+      // Without the isolate, «د/» and a Latin name reorder on screen.
+      expect(doctorTitled(ar, 'Ahmed Kamal'), 'د/ \u2068Ahmed Kamal\u2069');
+      expect(patientTitled(ar, 'Sara', 'female'), 'أ/ \u2068Sara\u2069');
     });
 
     test('a name that already has a title gets no second one', () {
@@ -46,10 +62,10 @@ void main() {
         'د. منى',
         'د/ منى',
         'دكتور كريم',
-        'Mrs. Fatma',
+        'Mrs. ${isolatedPart('Fatma')}',
       ]) {
-        expect(doctorTitled(en, name), name);
-        expect(patientTitled(ar, name, 'female'), name);
+        expect(doctorTitled(en, name), isolatedPart(name));
+        expect(patientTitled(ar, name, 'female'), isolatedPart(name));
       }
     });
   });
@@ -83,11 +99,11 @@ void main() {
       final at = DateTime.utc(2026, 12, 31, 8);
       expect(
         homeGreeting(en, patient('Mahmoud Abdallah', 'male'), at),
-        'Good morning, Mr. Mahmoud',
+        'Good morning, Mr. ${isolatedPart('Mahmoud')}',
       );
       expect(
         homeGreeting(en, patient('Fatma Hassan', 'female'), at),
-        'Good morning, Mrs. Fatma',
+        'Good morning, Mrs. ${isolatedPart('Fatma')}',
       );
     });
 
@@ -98,7 +114,7 @@ void main() {
           patient('محمود عبد الله', 'male'),
           DateTime.utc(2026, 12, 31, 8),
         ),
-        'صباح الخير يا أ/ محمود',
+        'صباح الخير يا أ/ ${isolatedPart('محمود')}',
       );
       expect(
         homeGreeting(
@@ -106,7 +122,7 @@ void main() {
           patient('فاطمة حسن', 'female'),
           DateTime.utc(2026, 12, 31, 14),
         ),
-        'مساء الخير يا أ/ فاطمة',
+        'مساء الخير يا أ/ ${isolatedPart('فاطمة')}',
       );
     });
 
@@ -115,11 +131,11 @@ void main() {
       final at = DateTime.utc(2026, 12, 31, 9, 30);
       expect(
         homeGreeting(en, patient('Sam', null, zone: 'Africa/Cairo'), at),
-        'Good morning, Mr. Sam',
+        'Good morning, Mr. ${isolatedPart('Sam')}',
       );
       expect(
         homeGreeting(en, patient('Sam', null, zone: 'Asia/Kolkata'), at),
-        'Good afternoon, Mr. Sam',
+        'Good afternoon, Mr. ${isolatedPart('Sam')}',
       );
     });
   });

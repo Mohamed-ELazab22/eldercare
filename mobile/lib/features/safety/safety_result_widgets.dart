@@ -19,7 +19,11 @@ List<Widget> safetyResult(BuildContext context, SafetyCheck check) {
   return [
     Text(
       l10n.newMedicine(
-        medicineTitle(check.proposed.name, check.proposed.strength),
+        medicineTitle(
+          check.proposed.name,
+          check.proposed.strength,
+          arabic: Localizations.localeOf(context).languageCode == 'ar',
+        ),
       ),
       style: Theme.of(context).textTheme.titleLarge,
     ),
@@ -246,7 +250,11 @@ class _FindingCard extends StatelessWidget {
             IconLine(
               icon: Icons.add_circle_outline,
               text: l10n.newMedicine(
-                medicineTitle(proposed.name, proposed.strength),
+                medicineTitle(
+                  proposed.name,
+                  proposed.strength,
+                  arabic: Localizations.localeOf(context).languageCode == 'ar',
+                ),
               ),
             ),
             if (existing != null)

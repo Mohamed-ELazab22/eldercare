@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/text/bidi.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -83,7 +84,9 @@ class _EnterCodeScreenState extends ConsumerState<EnterCodeScreen> {
           .read(careRepositoryProvider)
           .accept(_code!, scopes: _isPatient ? _scopes.toList() : null);
       ref.invalidate(myRelationshipsProvider);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.connectedWith(name))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.connectedWith(isolatedPart(name)))),
+      );
       if (mounted) Navigator.of(context).pop();
     });
   }

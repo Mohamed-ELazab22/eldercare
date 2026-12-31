@@ -151,25 +151,8 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         actions: [
           // M8: the notification center, for every role (FR-069, FR-070).
+          // The profile is the bar's last tab, so it has no button here.
           const NotificationBell(),
-          // At very large text the label no longer fits beside the bell:
-          // an icon with the same name for screen readers.
-          if (MediaQuery.textScalerOf(context).scale(10) > 15)
-            IconButton(
-              key: const Key('open-profile'),
-              color: AppColors.primary,
-              tooltip: l10n.profileTitle,
-              onPressed: () => context.push('/profile'),
-              icon: const Icon(Icons.person_outline),
-            )
-          else
-            TextButton.icon(
-              key: const Key('open-profile'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              onPressed: () => context.push('/profile'),
-              icon: const Icon(Icons.person_outline),
-              label: Text(l10n.profileTitle),
-            ),
         ],
       ),
       body: SafeArea(
@@ -190,7 +173,9 @@ class HomeScreen extends ConsumerWidget {
                 ],
                 // M12: the spoken assistant (ADR-038).
                 if (role == UserRole.patient) const AssistantView(),
-                if (!simple)
+                // The role and demo chips are for doctors and
+                // physiotherapists; a patient's Home does not label them.
+                if (!simple && role != UserRole.patient) ...[
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -204,7 +189,8 @@ class HomeScreen extends ConsumerWidget {
                         const DemoBadge(),
                     ],
                   ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
+                ],
                 if (profile is ProviderProfile &&
                     !profile.profileCompleted) ...[
                   const ProfileIncompleteNotice(),

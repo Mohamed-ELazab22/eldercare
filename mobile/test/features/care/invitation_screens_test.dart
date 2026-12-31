@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:eldercare/core/auth/session.dart';
+import 'package:eldercare/core/text/bidi.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -238,7 +239,9 @@ void main() {
         'scopes': ['documents'],
       });
       expect(
-        find.text('You are now connected with Dr. Mona Adel.'),
+        find.text(
+          'You are now connected with ${isolatedPart('Dr. Mona Adel')}.',
+        ),
         findsOneWidget,
       );
       expect(find.byKey(const Key('code-field')), findsNothing); // closed

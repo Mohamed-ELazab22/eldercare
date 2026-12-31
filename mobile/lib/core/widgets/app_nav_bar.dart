@@ -62,9 +62,9 @@ List<NavTab> navTabsFor(UserRole role) => switch (role) {
 /// current screens with its own (`go`): Back from a tab leads to Home, never
 /// to the tab that was open before.
 ///
-/// Large text (D10): labels wrap to two lines; when even that cannot fit, the
-/// items show icons only, and each keeps its name for screen readers and as a
-/// tooltip.
+/// Large text: the labels always show (above all in elderly mode). They grow
+/// with the phone's text size as far as the longest word still fits its tab
+/// whole, wrap to two lines, and the bar grows taller to hold them.
 class AppNavBar extends ConsumerWidget {
   const AppNavBar({super.key});
 
@@ -78,7 +78,7 @@ class AppNavBar extends ConsumerWidget {
     if (current < 0) return const SizedBox.shrink();
 
     final l10n = AppLocalizations.of(context);
-    final iconsOnly = MediaQuery.textScalerOf(context).scale(10) > 18;
+    final labels = [for (final tab in tabs) tab.label(l10n)];
     return Material(
       key: const Key('app-nav-bar'),
       color: AppColors.surface,
@@ -88,26 +88,72 @@ class AppNavBar extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, tab) in tabs.indexed)
-                Expanded(
-                  child: _NavItem(
-                    key: Key('nav-${tab.path}'),
-                    icon: tab.icon,
-                    label: tab.label(l10n),
-                    selected: i == current,
-                    iconsOnly: iconsOnly,
-                    onTap: i == current ? null : () => context.go(tab.path),
-                  ),
-                ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scaler = _labelScaler(
+                context,
+                labels,
+                constraints.maxWidth / tabs.length - 2 * _itemPadding,
+              );
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, tab) in tabs.indexed)
+                    Expanded(
+                      child: _NavItem(
+                        key: Key('nav-${tab.path}'),
+                        icon: tab.icon,
+                        label: labels[i],
+                        selected: i == current,
+                        labelScaler: scaler,
+                        onTap: i == current ? null : () => context.go(tab.path),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
+}
+
+/// Space at each side of a tab's label.
+const _itemPadding = 2.0;
+
+TextStyle _labelStyle(Color color, {required bool bold}) => TextStyle(
+  fontSize: 14,
+  height: 1.2,
+  color: color,
+  fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+);
+
+/// The text scale for the labels: the phone's own, made smaller only as far as
+/// needed for the longest single word of any label to fit its tab whole (so
+/// "medicines" never breaks in the middle). The same for every tab.
+TextScaler _labelScaler(
+  BuildContext context,
+  List<String> labels,
+  double width,
+) {
+  final phone = MediaQuery.textScalerOf(context);
+  final style = DefaultTextStyle.of(context).style
+      .merge(_labelStyle(AppColors.text, bold: true));
+  var widest = 0.0;
+  for (final word in labels.expand((l) => l.split(RegExp(r'\s+')))) {
+    final painter = TextPainter(
+      text: TextSpan(text: word, style: style),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout();
+    if (painter.width > widest) widest = painter.width;
+    painter.dispose();
+  }
+  if (widest <= 0) return phone;
+  final fits = width / widest;
+  final wanted = phone.scale(14) / 14;
+  return TextScaler.linear(wanted < fits ? wanted : fits);
 }
 
 class _NavItem extends StatelessWidget {
@@ -116,14 +162,14 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.selected,
-    required this.iconsOnly,
+    required this.labelScaler,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
-  final bool iconsOnly;
+  final TextScaler labelScaler;
   final VoidCallback? onTap;
 
   @override
@@ -140,7 +186,10 @@ class _NavItem extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 64),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: _itemPadding,
+              vertical: 4,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -157,29 +206,21 @@ class _NavItem extends StatelessWidget {
                   ),
                   child: Icon(icon, size: 26, color: color),
                 ),
-                if (!iconsOnly) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.2,
-                      color: color,
-                      fontWeight: selected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                  ),
-                ],
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: labelScaler,
+                  style: _labelStyle(color, bold: selected),
+                ),
               ],
             ),
           ),
         ),
       ),
     );
-    return iconsOnly ? Tooltip(message: label, child: item) : item;
+    return item;
   }
 }

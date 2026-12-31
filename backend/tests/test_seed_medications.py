@@ -77,7 +77,7 @@ def test_patient_sees_a_summary_with_all_three_counts(client, demo):
         for r in client.get("/api/v1/personal-reminders", headers=headers).json()["items"]
         if r["shared_with_doctors"]
     ]
-    assert [r["medication_name"] for r in shared] == ["Vitamin D"]
+    assert [r["medication_name"] for r in shared] == ["فيتامين د"]
     # M5: everything a doctor prescribed is linked to a catalog product, and the shared
     # reminder to a generic entry, so the safety check can compare them.
     assert sorted(m["catalog_product"]["product_code"] for m in medications) == [
