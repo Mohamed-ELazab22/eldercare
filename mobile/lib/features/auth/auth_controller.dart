@@ -67,6 +67,7 @@ class AuthController extends Notifier<AuthState> {
     required UserRole role,
     String? gender,
     DateTime? dateOfBirth,
+    String? syndicateNumber,
   }) async {
     final session = await _repository.register(
       email: email,
@@ -75,6 +76,7 @@ class AuthController extends Notifier<AuthState> {
       role: role,
       gender: gender,
       dateOfBirth: dateOfBirth,
+      syndicateNumber: syndicateNumber,
     );
     await _start(session);
   }

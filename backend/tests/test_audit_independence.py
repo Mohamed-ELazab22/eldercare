@@ -53,6 +53,7 @@ def real_database(monkeypatch, audit_session):
                 role=role,
                 health_data_consent=True,
                 consent_version=CONSENT_VERSION,
+                syndicate_number=None if role == "patient" else "12345",
             )
             response = auth_service.register(session, data)
             user_ids.append(response.user.id)

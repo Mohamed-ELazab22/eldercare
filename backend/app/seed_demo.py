@@ -31,6 +31,7 @@ from app.modules.profiles.models import PatientProfile, ProviderProfile, Verific
 DEMO_EMAIL_DOMAIN = "eldercare.example"  # ".example" is reserved: these addresses never exist
 DEMO_INSTITUTION_HOSPITAL = "مستشفى تجريبي - القاهرة"  # "Demo Hospital - Cairo"
 DEMO_INSTITUTION_REHAB = "مركز تأهيل تجريبي - الجيزة"  # "Demo Rehabilitation Centre - Giza"
+# Demo clinicians' syndicate numbers (90000001-90000004) are made up, like everything here.
 
 
 @dataclass(frozen=True)
@@ -94,25 +95,41 @@ DEMO_USERS = (
         "doctor1",
         Role.DOCTOR,
         "أحمد كمال نصار",
-        {"specialty": "geriatrics", "demo_institution": DEMO_INSTITUTION_HOSPITAL},
+        {
+            "specialty": "geriatrics",
+            "demo_institution": DEMO_INSTITUTION_HOSPITAL,
+            "syndicate_number": "90000001",
+        },
     ),
     DemoUser(
         "doctor2",
         Role.DOCTOR,
         "منى سامي فؤاد",
-        {"specialty": "cardiology", "demo_institution": DEMO_INSTITUTION_HOSPITAL},
+        {
+            "specialty": "cardiology",
+            "demo_institution": DEMO_INSTITUTION_HOSPITAL,
+            "syndicate_number": "90000002",
+        },
     ),
     DemoUser(
         "physio1",
         Role.PHYSIOTHERAPIST,
         "كريم عادل منصور",
-        {"specialty": "geriatric", "demo_institution": DEMO_INSTITUTION_REHAB},
+        {
+            "specialty": "geriatric",
+            "demo_institution": DEMO_INSTITUTION_REHAB,
+            "syndicate_number": "90000003",
+        },
     ),
     DemoUser(
         "physio2",
         Role.PHYSIOTHERAPIST,
         "نهى طارق رشدي",
-        {"specialty": "orthopedic", "demo_institution": DEMO_INSTITUTION_REHAB},
+        {
+            "specialty": "orthopedic",
+            "demo_institution": DEMO_INSTITUTION_REHAB,
+            "syndicate_number": "90000004",
+        },
     ),
 )
 

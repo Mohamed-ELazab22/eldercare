@@ -189,6 +189,8 @@ def create_user(db_session):
             role=role,
             health_data_consent=True,
             consent_version=CONSENT_VERSION,
+            # Required for clinicians at sign-up (ADR-042); a made-up number.
+            syndicate_number=None if role == "patient" else "12345",
         )
         session = auth_service.register(db_session, data)
         if role != "patient":

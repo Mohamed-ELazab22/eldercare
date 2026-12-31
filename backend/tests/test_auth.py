@@ -25,6 +25,8 @@ def _register_body(**overrides) -> dict:
         "health_data_consent": True,
         "consent_version": CONSENT_VERSION,
     }
+    if overrides.get("role") in ("doctor", "physiotherapist"):
+        body["syndicate_number"] = "12345"  # required for clinicians (ADR-042)
     body.update(overrides)
     return body
 

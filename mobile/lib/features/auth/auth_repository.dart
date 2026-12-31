@@ -26,7 +26,8 @@ class AuthRepository {
   static const consentVersion = '2026-12-31';
 
   /// [gender] and [dateOfBirth] are for a patient only; the server refuses
-  /// them for other roles.
+  /// them for other roles. [syndicateNumber] is for a doctor or
+  /// physiotherapist only, and required for them (ADR-042).
   Future<Session> register({
     required String email,
     required String password,
@@ -34,6 +35,7 @@ class AuthRepository {
     required UserRole role,
     String? gender,
     DateTime? dateOfBirth,
+    String? syndicateNumber,
   }) => _session('/auth/register', {
     'email': email,
     'password': password,
@@ -45,6 +47,7 @@ class AuthRepository {
     'gender': ?gender,
     if (dateOfBirth != null)
       'date_of_birth': DateFormat('yyyy-MM-dd').format(dateOfBirth),
+    'syndicate_number': ?syndicateNumber,
   }, options: _noToken);
 
   /// An account made before M16 agrees to the consent text (once).

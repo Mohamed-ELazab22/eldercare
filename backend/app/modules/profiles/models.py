@@ -80,6 +80,7 @@ class ProviderProfile(Base):
         CheckConstraint(
             "verification_status IN ('pending', 'approved')", name="verification_status"
         ),
+        CheckConstraint("syndicate_number ~ '^[0-9]{1,20}$'", name="syndicate_number_digits"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -93,6 +94,10 @@ class ProviderProfile(Base):
     verification_status: Mapped[str] = mapped_column(
         String(20), default=VerificationStatus.PENDING, server_default=VerificationStatus.PENDING
     )
+    # ADR-042: the syndicate registration number given at sign-up, digits only. Shown to
+    # the operator who approves the account; it is not checked against any registry.
+    # Empty for clinicians who signed up before it was asked.
+    syndicate_number: Mapped[str | None] = mapped_column(String(20))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

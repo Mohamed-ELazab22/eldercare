@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app import seed_demo
 from app.modules.auth.models import User
+from app.modules.auth.schemas import _normalize_syndicate_number
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 from app.modules.profiles.schemas import PatientProfileUpdate, ProviderProfileUpdate
 from app.modules.profiles.specialties import SPECIALTIES_BY_ROLE
@@ -32,6 +33,7 @@ def test_seed_creates_five_patients_two_doctors_two_physiotherapists(empty_demo)
             assert profile.profile_completed is True
             assert profile.is_demo_account is True
             assert profile.verification_status == "approved"  # ADR-042: the demo works
+            assert profile.syndicate_number.startswith("9000000")  # made up
 
 
 def test_seed_is_safe_to_run_again(empty_demo):
@@ -114,7 +116,11 @@ def test_seed_data_passes_api_validation():
                 full_name=demo.full_name, emergency_contact=contact or None, **fields
             )
         else:
-            ProviderProfileUpdate(full_name=demo.full_name, **demo.profile)
+            fields = dict(demo.profile)
+            # Given at sign-up, not editable on the profile: checked with the sign-up rule.
+            number = fields.pop("syndicate_number")
+            assert _normalize_syndicate_number(number) == number
+            ProviderProfileUpdate(full_name=demo.full_name, **fields)
             assert demo.profile["specialty"] in SPECIALTIES_BY_ROLE[demo.role]
 
 
