@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/widgets/app_nav_bar.dart';
 import '../../core/widgets/common.dart';
 import '../../core/text/bidi.dart';
 import '../../l10n/app_localizations.dart';
@@ -22,12 +23,16 @@ class ReferralList extends ConsumerWidget {
     required this.onRetry,
     required this.role,
     this.header = const [],
+    this.emptyMessage,
   });
 
   final AsyncValue<List<Referral>> referrals;
   final VoidCallback onRetry;
   final UserRole role;
   final List<Widget> header;
+
+  /// Replaces the default "no referrals" line.
+  final String? emptyMessage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,7 +43,10 @@ class ReferralList extends ConsumerWidget {
         children: [
           ...header,
           if (value.isEmpty)
-            EmptyState(icon: Icons.accessibility_new, message: l10n.rehabEmpty),
+            EmptyState(
+              icon: Icons.accessibility_new,
+              message: emptyMessage ?? l10n.rehabEmpty,
+            ),
           for (final r in value)
             Card(
               key: Key('referral-${r.id}'),
@@ -110,6 +118,7 @@ class MyRehabScreen extends ConsumerWidget {
         .toList();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.myRehabilitation)),
+      bottomNavigationBar: const AppNavBar(),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -141,12 +150,46 @@ class PhysioReferralsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.myReferralsTitle)),
+      bottomNavigationBar: const AppNavBar(),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(myReferralsProvider.future),
           child: ReferralList(
             referrals: ref.watch(myReferralsProvider),
             role: UserRole.physiotherapist,
+            onRetry: () => ref.invalidate(myReferralsProvider),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The physiotherapist's Patients tab (M16): the accepted referrals, that is
+/// the patients they treat now (route /physiotherapist/patients). The same
+/// data as the Requests tab, filtered; no new request to the server.
+class PhysioPatientsScreen extends ConsumerWidget {
+  const PhysioPatientsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final active = ref
+        .watch(myReferralsProvider)
+        .whenData(
+          (all) =>
+              all.where((r) => r.status == ReferralStatus.accepted).toList(),
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.navPatients)),
+      bottomNavigationBar: const AppNavBar(),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(myReferralsProvider.future),
+          child: ReferralList(
+            referrals: active,
+            role: UserRole.physiotherapist,
+            emptyMessage: l10n.physioPatientsEmpty,
             onRetry: () => ref.invalidate(myReferralsProvider),
           ),
         ),

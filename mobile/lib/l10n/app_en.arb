@@ -1629,5 +1629,12 @@
   "followUpReasonDosesPerDay": "{value} doses a day on the schedule",
   "@followUpReasonDosesPerDay": {"placeholders": {"value": {"type": "int"}}},
   "followUpReasonBaseline": "Under 70% of answered doses taken last week ({value}%)",
-  "@followUpReasonBaseline": {"placeholders": {"value": {"type": "int"}}}
+  "@followUpReasonBaseline": {"placeholders": {"value": {"type": "int"}}},
+  "navMyMedicines": "My medicines",
+  "navMyExercises": "My exercises",
+  "navProfile": "Profile",
+  "navPatients": "Patients",
+  "navRequests": "Requests",
+  "requestsIntro": "To link with a patient, enter the code they gave you, or create a code for them.",
+  "physioPatientsEmpty": "No active patients yet. Accepted referrals appear here."
 }

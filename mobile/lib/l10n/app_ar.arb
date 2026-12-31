@@ -842,5 +842,12 @@
   "followUpReasonDelay": "تُسجَّل الإجابات عادةً بعد موعد الجرعة بنحو {value} ساعة",
   "followUpReasonMedicines": "عدد الأدوية في الجدول: {value}",
   "followUpReasonDosesPerDay": "عدد الجرعات اليومية في الجدول: {value}",
-  "followUpReasonBaseline": "أُخذ أقل من 70٪ من الجرعات المُجاب عنها الأسبوع الماضي ({value}٪)"
+  "followUpReasonBaseline": "أُخذ أقل من 70٪ من الجرعات المُجاب عنها الأسبوع الماضي ({value}٪)",
+  "navMyMedicines": "أدويتي",
+  "navMyExercises": "تماريني",
+  "navProfile": "حسابي",
+  "navPatients": "المرضى",
+  "navRequests": "الطلبات",
+  "requestsIntro": "للارتباط بمريض، أدخل الكود الذي أعطاك إياه، أو أنشئ كودًا له.",
+  "physioPatientsEmpty": "لا يوجد مرضى حاليون بعد. تظهر هنا الإحالات المقبولة."
 }

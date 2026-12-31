@@ -48,26 +48,6 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     }
   }
 
-  Future<void> _cancel(Invitation invitation) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await confirmAction(
-      context,
-      message: l10n.cancelInvitationConfirm,
-      confirmLabel: l10n.cancelInvitation,
-      confirmKey: 'confirm-cancel-invitation',
-    );
-    if (!confirmed) return;
-    try {
-      await ref.read(careRepositoryProvider).cancelInvitation(invitation.id);
-      if (_created?.id == invitation.id) setState(() => _created = null);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.invitationCancelled)));
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(l10n, e))));
-    }
-    ref.invalidate(myInvitationsProvider);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -121,16 +101,55 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            ..._openInvitations(l10n),
+            OpenInvitationsList(
+              onCancelled: (id) {
+                if (_created?.id == id) setState(() => _created = null);
+              },
+            ),
           ],
         ),
       ),
     );
   }
+}
 
-  List<Widget> _openInvitations(AppLocalizations l10n) {
+/// The open invitation codes, each with "Cancel" (used by the invite screen
+/// and the doctor's Requests tab, M16).
+class OpenInvitationsList extends ConsumerWidget {
+  const OpenInvitationsList({super.key, this.onCancelled});
+
+  /// Told which invitation was cancelled.
+  final ValueChanged<String>? onCancelled;
+
+  Future<void> _cancel(
+    BuildContext context,
+    WidgetRef ref,
+    Invitation invitation,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await confirmAction(
+      context,
+      message: l10n.cancelInvitationConfirm,
+      confirmLabel: l10n.cancelInvitation,
+      confirmKey: 'confirm-cancel-invitation',
+    );
+    if (!confirmed) return;
+    try {
+      await ref.read(careRepositoryProvider).cancelInvitation(invitation.id);
+      onCancelled?.call(invitation.id);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.invitationCancelled)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(l10n, e))));
+    }
+    ref.invalidate(myInvitationsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final invitations = ref.watch(myInvitationsProvider);
-    return invitations.when(
+    final children = invitations.when(
       loading: () => const [LoadingView()],
       error: (e, _) => [
         ErrorView(
@@ -163,12 +182,16 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                   key: Key('cancel-invitation-${invitation.id}'),
                   tooltip: l10n.cancelInvitation,
                   icon: const Icon(Icons.close),
-                  onPressed: () => _cancel(invitation),
+                  onPressed: () => _cancel(context, ref, invitation),
                 ),
               ),
             ),
         ];
       },
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     );
   }
 }
