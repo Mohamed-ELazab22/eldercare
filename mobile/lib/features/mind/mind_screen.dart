@@ -18,7 +18,7 @@ import 'mind_repository.dart';
 /// - Never tell the patient they did badly: no score, no number, no red, no
 ///   ✗. A wrong pick only shows the right answer, calmly; every session ends
 ///   with the same encouragement.
-/// - No timers and no hurry; the patient can leave at any point (games
+/// - No timers; the patient can leave at any point (games
 ///   finished so far are saved).
 /// - Every step has "Read aloud" (M12); the Arabic is Egyptian colloquial.
 class MindScreen extends ConsumerStatefulWidget {
