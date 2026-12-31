@@ -181,6 +181,7 @@ void main() {
     final today = TodayBackend();
     await openHome(tester, today);
 
+    await scrollTo(tester, find.byKey(Key('taken-$_morningKey')));
     await tester.tap(find.byKey(Key('taken-$_morningKey')));
     await tester.pump();
 
@@ -211,11 +212,13 @@ void main() {
     final today = TodayBackend();
     await openHome(tester, today);
 
+    await scrollTo(tester, find.byKey(Key('skipped-$_morningKey')));
     await tester.tap(find.byKey(Key('skipped-$_morningKey')));
     await tester.pump(const Duration(seconds: 2));
     // The group headings put half of this button below the test screen.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
     await tester.pump();
+    await scrollTo(tester, find.byKey(Key('undo-$_morningKey')));
     await tester.tap(find.byKey(Key('undo-$_morningKey')));
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();
@@ -230,6 +233,7 @@ void main() {
     final today = TodayBackend();
     await openHome(tester, today);
 
+    await scrollTo(tester, find.byKey(Key('taken-$_morningKey')));
     await tester.tap(find.byKey(Key('taken-$_morningKey')));
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -657,11 +661,13 @@ void main() {
     final today = TodayBackend()..failNext = 1;
     await openHome(tester, today);
 
+    await scrollTo(tester, find.byKey(Key('taken-$_morningKey')));
     await tester.tap(find.byKey(Key('taken-$_morningKey')));
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();
 
     expect(textContaining('Not saved:'), findsOneWidget);
+    await scrollTo(tester, find.byKey(Key('retry-$_morningKey')));
     await scrollTo(tester, find.byKey(Key('retry-$_morningKey')));
     await tester.tap(find.byKey(Key('retry-$_morningKey')));
     await tester.pumpAndSettle();
@@ -676,6 +682,7 @@ void main() {
     await openHome(tester, today);
     final loadsBefore = today.backend.calls('/me/occurrences').length;
 
+    await scrollTo(tester, find.byKey(Key('taken-$_morningKey')));
     await tester.tap(find.byKey(Key('taken-$_morningKey')));
     await tester.pump(undoPeriod);
     await tester.pumpAndSettle();

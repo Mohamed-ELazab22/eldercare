@@ -134,6 +134,7 @@ void main() {
       await start(tester, settings: elderly);
 
       expect(find.byKey(const Key('assistant-bubble')), findsOneWidget);
+      await scrollTo(tester, find.text('Now'));
       expect(find.text('Now'), findsOneWidget);
       await scrollTo(tester, find.text('Overdue'));
       expect(find.text('Overdue'), findsOneWidget);

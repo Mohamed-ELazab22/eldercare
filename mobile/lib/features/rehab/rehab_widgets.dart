@@ -1,3 +1,5 @@
+import '../profile/patient_gender.dart';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -238,7 +240,7 @@ class _RatingsDialogState extends State<_RatingsDialog> {
           key: const Key('save-answer'),
           onPressed: () =>
               Navigator.of(context).pop((pain: _pain, difficulty: _difficulty)),
-          child: Text(l10n.save),
+          child: Text(saveLabel(context)),
         ),
       ],
     );
@@ -382,7 +384,7 @@ class _TextDialogState extends State<_TextDialog> {
               Navigator.of(context).pop(text);
             }
           },
-          child: Text(l10n.save),
+          child: Text(saveLabel(context)),
         ),
       ],
     );

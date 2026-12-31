@@ -57,12 +57,14 @@ from app.seed_medications import seed_medications
 from app.seed_records import PATIENT_EMAIL, SeedError, _user, seed_records
 from app.seed_rehab import DOCTOR2_EMAIL, seed_rehab
 
+# doctor2's instruction to patient1, in Egyptian colloquial (she is female and uses the
+# app in Arabic).
 INSTRUCTION = {
-    "goals": "Walk safely at home and keep blood sugar steady.",
-    "patient_instructions": "Take your medicines at the reminder times and answer each "
-    "reminder in the app. Walk for 10 minutes after lunch.",
+    "goals": "تمشي بأمان في البيت ويفضل السكر مظبوط.",
+    "patient_instructions": "خدي أدويتك في مواعيد التذكير وردّي على كل تذكير في "
+    "التطبيق. اتمشي 10 دقايق بعد الغدا.",
     "rehab_instructions": None,
-    "precautions": "Use the handrail on the stairs. Call the clinic if you feel dizzy.",
+    "precautions": "امسكي الدرابزين على السلم. كلّمي العيادة لو حسيتي بدوخة.",
 }
 
 
@@ -109,7 +111,7 @@ FOOD_DAYS = {
     5: ["tea", "other"],
     6: ["fibre", "tea"],
 }
-FOOD_OTHER_TEXT = "Koshari"
+FOOD_OTHER_TEXT = "كشري"
 
 
 def seed_food(db: Session) -> bool:

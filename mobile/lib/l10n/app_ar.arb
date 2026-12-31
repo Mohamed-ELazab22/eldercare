@@ -866,5 +866,14 @@
   "physioPatientsEmpty": "لا يوجد مرضى حاليون بعد. تظهر هنا الإحالات المقبولة.",
   "profileDisplaySection": "العرض والصوت",
   "profileAccountSection": "الحساب",
-  "dosageFormName": "{form, select, tablet{قرص} filmCoatedTablet{قرص مغلّف} coatedTablet{قرص مغلّف} capsule{كبسولة} prolongedReleaseTablet{قرص ممتد المفعول} extendedReleaseTablet{قرص ممتد المفعول} gastroResistantTablet{قرص مقاوم لحمض المعدة} syrup{شراب} pen{قلم حقن} prefilledSyringe{حقنة جاهزة} other{{raw}}}"
+  "dosageFormName": "{form, select, tablet{قرص} filmCoatedTablet{قرص مغلّف} coatedTablet{قرص مغلّف} capsule{كبسولة} prolongedReleaseTablet{قرص ممتد المفعول} extendedReleaseTablet{قرص ممتد المفعول} gastroResistantTablet{قرص مقاوم لحمض المعدة} syrup{شراب} pen{قلم حقن} prefilledSyringe{حقنة جاهزة} other{{raw}}}",
+  "homeAdherenceTitle": "أدويتك",
+  "homeAdherencePercent": "{percent}%",
+  "homeAdherenceCaption": "{gender, select, female{من الجرعات اللي سجّلتيها اتاخدت، آخر 7 أيام} other{من الجرعات اللي سجّلتها اتاخدت، آخر 7 أيام}}",
+  "homeNotEnoughData": "لسه مفيش بيانات كفاية",
+  "homeExercisesTitle": "تمارينك",
+  "homeExercisesDays": "{done} من {total}",
+  "homeExercisesCaption": "{gender, select, female{أيام عملتي فيها تمرين، آخر 7 أيام} other{أيام عملت فيها تمرين، آخر 7 أيام}}",
+  "homeNoExercisesPlanned": "مفيش تمارين مطلوبة الأيام دي",
+  "saveFor": "{form, select, patientFemale{سجّلي} patient{سجّل} other{حفظ}}"
 }
