@@ -1,3 +1,5 @@
+import '../profile/patient_gender.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
@@ -338,7 +340,7 @@ mixin RecordFormState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (error != null) ...[ErrorMessage(error!), const SizedBox(height: 16)],
     SubmitButton(
       key: const Key('save-record'),
-      label: l10n.save,
+      label: saveLabel(context),
       busy: saving,
       onPressed: onSave,
       height: 56,

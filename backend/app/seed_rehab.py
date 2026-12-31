@@ -56,18 +56,21 @@ PHYSIO1_EMAIL = f"physio1@{DEMO_EMAIL_DOMAIN}"
 PLAN_DAYS = 7
 PAINFUL = (7, 8)  # the two painful answers
 
+# patient1 uses the app in Arabic, so the demo text is Arabic: formal in doctor2's
+# referral to the physiotherapist, Egyptian colloquial where it speaks to the patient
+# (she is female), as in the app's own wording.
 REFERRAL = {
-    "reason": "Weak legs and two falls this year; needs strength and balance work.",
-    "goals": "Stand up from a chair without help; walk 200 m with a cane.",
-    "precautions": "Blood thinner (risk of bruising); stop if dizzy.",
+    "reason": "ضعف في الساقين وسقطتان هذا العام؛ تحتاج إلى تمارين للقوة والتوازن.",
+    "goals": "النهوض من الكرسي دون مساعدة، والمشي 200 متر بعصا.",
+    "precautions": "تتناول مميّعًا للدم (خطر الكدمات)؛ يُوقف التمرين عند الشعور بدوخة.",
 }
-PLAN_TITLE = "Strength and balance – 4 weeks"
-PLAN_GOALS = "Safer standing and walking at home."
+PLAN_TITLE = "القوة والتوازن – 4 أسابيع"
+PLAN_GOALS = "وقوف ومشي بأمان أكتر في البيت."
 # (name, sets, repetitions, hold seconds, notes, local times)
 EXERCISES = [
-    ("Sit to stand", 2, 8, None, "Use a firm chair with arms.", ["10:00"]),
-    ("Heel raises holding a counter", 2, 10, 3, "Hold the counter with both hands.", ["10:00"]),
-    ("Seated knee extension", 3, 10, 5, "One leg at a time.", ["18:00"]),
+    ("القيام من الكرسي", 2, 8, None, "استخدمي كرسي ثابت بمساند.", ["10:00"]),
+    ("رفع الكعبين مع السند على الرخامة", 2, 10, 3, "امسكي الرخامة بإيديكي الاتنين.", ["10:00"]),
+    ("فرد الركبة وإنتي قاعدة", 3, 10, 5, "رجل واحدة كل مرة.", ["18:00"]),
 ]
 DIFFICULTIES = ("easy", "ok", "ok", "hard")
 

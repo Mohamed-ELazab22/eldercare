@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/main_background.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/app_spacing.dart';
@@ -117,24 +118,26 @@ class MyRehabScreen extends ConsumerWidget {
     final active = referrals.value
         ?.where((r) => r.status == ReferralStatus.accepted && r.hasPlan)
         .toList();
-    return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.myRehabilitation)),
-      bottomNavigationBar: const AppNavBar(),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(occurrencesProvider);
-            return ref.refresh(provider.future);
-          },
-          child: ReferralList(
-            referrals: referrals,
-            role: UserRole.patient,
-            onRetry: () => ref.invalidate(provider),
-            header: [
-              for (final r in active ?? const <Referral>[])
-                ExerciseAnswers(referralId: r.id, days: 1, canAnswer: true),
-              if (active?.isNotEmpty ?? false) const SizedBox(height: 16),
-            ],
+    return MainBackground(
+      child: Scaffold(
+        appBar: AppBar(title: AppBarTitle(l10n.myRehabilitation)),
+        bottomNavigationBar: const AppNavBar(),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(occurrencesProvider);
+              return ref.refresh(provider.future);
+            },
+            child: ReferralList(
+              referrals: referrals,
+              role: UserRole.patient,
+              onRetry: () => ref.invalidate(provider),
+              header: [
+                for (final r in active ?? const <Referral>[])
+                  ExerciseAnswers(referralId: r.id, days: 1, canAnswer: true),
+                if (active?.isNotEmpty ?? false) const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
@@ -149,16 +152,18 @@ class PhysioReferralsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.myReferralsTitle)),
-      bottomNavigationBar: const AppNavBar(),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myReferralsProvider.future),
-          child: ReferralList(
-            referrals: ref.watch(myReferralsProvider),
-            role: UserRole.physiotherapist,
-            onRetry: () => ref.invalidate(myReferralsProvider),
+    return MainBackground(
+      child: Scaffold(
+        appBar: AppBar(title: AppBarTitle(l10n.myReferralsTitle)),
+        bottomNavigationBar: const AppNavBar(),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(myReferralsProvider.future),
+            child: ReferralList(
+              referrals: ref.watch(myReferralsProvider),
+              role: UserRole.physiotherapist,
+              onRetry: () => ref.invalidate(myReferralsProvider),
+            ),
           ),
         ),
       ),
@@ -181,17 +186,19 @@ class PhysioPatientsScreen extends ConsumerWidget {
           (all) =>
               all.where((r) => r.status == ReferralStatus.accepted).toList(),
         );
-    return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.navPatients)),
-      bottomNavigationBar: const AppNavBar(),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myReferralsProvider.future),
-          child: ReferralList(
-            referrals: active,
-            role: UserRole.physiotherapist,
-            emptyMessage: l10n.physioPatientsEmpty,
-            onRetry: () => ref.invalidate(myReferralsProvider),
+    return MainBackground(
+      child: Scaffold(
+        appBar: AppBar(title: AppBarTitle(l10n.navPatients)),
+        bottomNavigationBar: const AppNavBar(),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(myReferralsProvider.future),
+            child: ReferralList(
+              referrals: active,
+              role: UserRole.physiotherapist,
+              emptyMessage: l10n.physioPatientsEmpty,
+              onRetry: () => ref.invalidate(myReferralsProvider),
+            ),
           ),
         ),
       ),

@@ -525,6 +525,54 @@ void main() {
     );
   });
 
+  group('save button wording (Arabic)', () {
+    // «حفظ» looks underlined in Cairo, so patients see «سجّل» / «سجّلي»;
+    // doctors and physiotherapists keep «حفظ».
+    testWidgets('a patient (female) sees سجّلي', (tester) async {
+      await pumpApp(
+        tester,
+        backend: profileBackend(patientJson(language: 'ar')),
+        storage: MemoryTokenStorage(session('a', 'r')),
+      );
+      await openProfile(tester);
+      await tapVisible(tester, 'edit-profile');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('save-profile')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('save-profile')),
+          matching: find.text('سجّلي'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a doctor sees حفظ', (tester) async {
+      await pumpApp(
+        tester,
+        backend: profileBackend(providerJson(UserRole.doctor)),
+        storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
+      );
+      await setLanguage(tester, 'ar');
+      await tapVisible(tester, 'complete-profile');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('save-profile')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('save-profile')),
+          matching: find.text('حفظ'),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('large text (1.5x) has no overflow', () {
     for (final language in ['en', 'ar']) {
       testWidgets('patient profile and edit form, $language', (tester) async {

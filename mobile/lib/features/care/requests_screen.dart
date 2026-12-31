@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/main_background.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/widgets/common.dart';
@@ -26,44 +27,46 @@ class DoctorRequestsScreen extends ConsumerWidget {
       ref.invalidate(myRelationshipsProvider);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.navRequests)),
-      bottomNavigationBar: const AppNavBar(),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myInvitationsProvider.future),
-          child: ListView(
-            padding: AppSpace.screen,
-            children: [
-              Text(l10n.requestsIntro),
-              const SizedBox(height: 16),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: FilledButton.icon(
-                  key: const Key('requests-enter-code'),
-                  onPressed: () => open('enter-code'),
-                  icon: const Icon(Icons.keyboard),
-                  label: Text(l10n.enterCode),
+    return MainBackground(
+      child: Scaffold(
+        appBar: AppBar(title: AppBarTitle(l10n.navRequests)),
+        bottomNavigationBar: const AppNavBar(),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(myInvitationsProvider.future),
+            child: ListView(
+              padding: AppSpace.screen,
+              children: [
+                Text(l10n.requestsIntro),
+                const SizedBox(height: 16),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: FilledButton.icon(
+                    key: const Key('requests-enter-code'),
+                    onPressed: () => open('enter-code'),
+                    icon: const Icon(Icons.keyboard),
+                    label: Text(l10n.enterCode),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: OutlinedButton.icon(
-                  key: const Key('requests-invite'),
-                  onPressed: () => open('invite'),
-                  icon: const Icon(Icons.qr_code_2),
-                  label: Text(l10n.invitePatient),
+                const SizedBox(height: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: OutlinedButton.icon(
+                    key: const Key('requests-invite'),
+                    onPressed: () => open('invite'),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: Text(l10n.invitePatient),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                l10n.openInvitations,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              const OpenInvitationsList(),
-            ],
+                const SizedBox(height: 24),
+                Text(
+                  l10n.openInvitations,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                const OpenInvitationsList(),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'patient_gender.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -72,7 +74,7 @@ mixin _SaveState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (error != null) ...[ErrorMessage(error!), const SizedBox(height: 16)],
     SubmitButton(
       key: const Key('save-profile'),
-      label: l10n.save,
+      label: saveLabel(context),
       busy: saving,
       onPressed: onSave,
       height: 56,

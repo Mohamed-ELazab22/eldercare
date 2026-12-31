@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:eldercare/core/theme/app_colors.dart';
 import 'package:eldercare/core/theme/app_theme.dart';
+import 'package:eldercare/core/widgets/main_background.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +30,7 @@ const textPairs = {
   'text on alertBg': (AppColors.text, AppColors.alertBg),
   'muted on background': (AppColors.muted, AppColors.background),
   'muted on surface': (AppColors.muted, AppColors.surface),
+  'muted on soft': (AppColors.muted, AppColors.soft),
   'muted on warningBg': (AppColors.muted, AppColors.warningBg),
   'muted on alertBg': (AppColors.muted, AppColors.alertBg),
   'primary on background': (AppColors.primary, AppColors.background),
@@ -58,11 +60,47 @@ void main() {
       });
     }
 
-    test('the two forbidden pairs really fail, so the rules stay needed', () {
-      // accent is decoration only; muted is never put on soft.
+    test('the forbidden pair really fails, so the rule stays needed', () {
+      // accent is decoration only.
       expect(contrast(AppColors.accent, AppColors.surface), lessThan(4.5));
       expect(contrast(AppColors.surface, AppColors.accent), lessThan(4.5));
-      expect(contrast(AppColors.muted, AppColors.soft), lessThan(4.5));
+    });
+
+    test('the final-pass values: background #F0E7DA, muted 5.2:1 on it', () {
+      expect(AppColors.background, const Color(0xFFF0E7DA));
+      expect(AppColors.backgroundTop, const Color(0xFFE3EDE8));
+      expect(AppColors.muted, const Color(0xFF55625F));
+      expect(
+        contrast(AppColors.muted, AppColors.background),
+        closeTo(5.2, 0.05),
+      );
+    });
+
+    test('every text colour passes AA over the main screens\' gradient', () {
+      // The gradient blends backgroundTop into background by a third of the
+      // screen; sample the blend and check every colour used for text on it.
+      expect(mainBackgroundStop, closeTo(1 / 3, 0.01));
+      for (var i = 0; i <= 20; i++) {
+        final bg = Color.lerp(
+          AppColors.backgroundTop,
+          AppColors.background,
+          i / 20,
+        )!;
+        for (final fg in [
+          AppColors.text,
+          AppColors.muted,
+          AppColors.primary,
+          AppColors.ok,
+          AppColors.warning,
+          AppColors.alert,
+        ]) {
+          expect(
+            contrast(fg, bg),
+            greaterThanOrEqualTo(4.5),
+            reason: '$fg on $bg',
+          );
+        }
+      }
     });
   });
 

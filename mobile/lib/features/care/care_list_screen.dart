@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/main_background.dart';
 import '../../core/text/bidi.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/text/names.dart';
@@ -44,79 +45,82 @@ class CareListScreen extends ConsumerWidget {
     final profile = ref.watch(myProfileProvider).value;
     final buttonHeight = _isPatient ? 56.0 : 48.0;
 
-    return Scaffold(
-      // M16: shown only when this screen is one of the role's tabs.
-      bottomNavigationBar: const AppNavBar(),
-      appBar: AppBar(
-        title: AppBarTitle(
-          _isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle,
+    return MainBackground(
+      child: Scaffold(
+        // M16: shown only when this screen is one of the role's tabs.
+        bottomNavigationBar: const AppNavBar(),
+        appBar: AppBar(
+          title: AppBarTitle(
+            _isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle,
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myRelationshipsProvider.future),
-          child: ListView(
-            padding: AppSpace.screen,
-            children: [
-              if (profile is ProviderProfile && !profile.profileCompleted) ...[
-                const ProfileIncompleteNotice(),
-                const SizedBox(height: 16),
-              ],
-              SizedBox(
-                height: buttonHeight,
-                child: FilledButton.icon(
-                  key: const Key('open-invite'),
-                  onPressed: () => _open(context, ref, 'invite'),
-                  icon: const Icon(Icons.qr_code_2),
-                  label: Text(
-                    _isPatient ? l10n.inviteDoctor : l10n.invitePatient,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: buttonHeight,
-                child: OutlinedButton.icon(
-                  key: const Key('open-enter-code'),
-                  onPressed: () => _open(context, ref, 'enter-code'),
-                  icon: const Icon(Icons.keyboard),
-                  label: Text(
-                    l10n.enterCode,
-                    style: const TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              ...relationships.when(
-                loading: () => const [LoadingView()],
-                error: (e, _) => [
-                  ErrorView(
-                    message: errorMessage(l10n, e),
-                    onRetry: () => ref.invalidate(myRelationshipsProvider),
-                  ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(myRelationshipsProvider.future),
+            child: ListView(
+              padding: AppSpace.screen,
+              children: [
+                if (profile is ProviderProfile &&
+                    !profile.profileCompleted) ...[
+                  const ProfileIncompleteNotice(),
+                  const SizedBox(height: 16),
                 ],
-                data: (items) => items.isEmpty
-                    ? [
-                        EmptyState(
-                          icon: _isPatient
-                              ? Icons.medical_services_outlined
-                              : Icons.groups_outlined,
-                          message: _isPatient
-                              ? l10n.careTeamEmpty
-                              : l10n.myPatientsEmpty,
-                        ),
-                      ]
-                    : [
-                        for (final relationship in items)
-                          _RelationshipCard(
-                            key: Key('relationship-${relationship.id}'),
-                            relationship: relationship,
-                            viewerIsPatient: _isPatient,
+                SizedBox(
+                  height: buttonHeight,
+                  child: FilledButton.icon(
+                    key: const Key('open-invite'),
+                    onPressed: () => _open(context, ref, 'invite'),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: Text(
+                      _isPatient ? l10n.inviteDoctor : l10n.invitePatient,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: buttonHeight,
+                  child: OutlinedButton.icon(
+                    key: const Key('open-enter-code'),
+                    onPressed: () => _open(context, ref, 'enter-code'),
+                    icon: const Icon(Icons.keyboard),
+                    label: Text(
+                      l10n.enterCode,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ...relationships.when(
+                  loading: () => const [LoadingView()],
+                  error: (e, _) => [
+                    ErrorView(
+                      message: errorMessage(l10n, e),
+                      onRetry: () => ref.invalidate(myRelationshipsProvider),
+                    ),
+                  ],
+                  data: (items) => items.isEmpty
+                      ? [
+                          EmptyState(
+                            icon: _isPatient
+                                ? Icons.medical_services_outlined
+                                : Icons.groups_outlined,
+                            message: _isPatient
+                                ? l10n.careTeamEmpty
+                                : l10n.myPatientsEmpty,
                           ),
-                      ],
-              ),
-            ],
+                        ]
+                      : [
+                          for (final relationship in items)
+                            _RelationshipCard(
+                              key: Key('relationship-${relationship.id}'),
+                              relationship: relationship,
+                              viewerIsPatient: _isPatient,
+                            ),
+                        ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
