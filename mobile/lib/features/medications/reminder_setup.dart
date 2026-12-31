@@ -102,14 +102,14 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: AppColors.warmSand,
+      color: AppColors.background,
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            IconLine(icon: icon, color: AppColors.statusWarning, text: text),
+            IconLine(icon: icon, color: AppColors.warning, text: text),
             if (action != null) ...[
               const SizedBox(height: 8),
               Align(
@@ -138,7 +138,7 @@ class ExactAlarmScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const Icon(Icons.alarm, size: 64, color: AppColors.forestGreen),
+            const Icon(Icons.alarm, size: 64, color: AppColors.primary),
             const SizedBox(height: 16),
             Text(
               l10n.exactAlarmExplanation,
@@ -148,7 +148,7 @@ class ExactAlarmScreen extends ConsumerWidget {
             if (allowed == true)
               IconLine(
                 icon: Icons.check_circle,
-                color: AppColors.statusOk,
+                color: AppColors.ok,
                 bold: true,
                 text: l10n.saved,
               )

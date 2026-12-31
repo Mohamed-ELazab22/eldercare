@@ -11,9 +11,11 @@ import 'answer_controller.dart';
 import 'medication_widgets.dart';
 import 'medications_models.dart';
 import 'notification_focus.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
+
 import 'reminder_sync.dart';
 import 'today_provider.dart';
 
@@ -152,7 +154,7 @@ List<Widget> _groups(BuildContext context, WidgetRef ref, TodayList list) {
       Icons.warning_amber_rounded,
       l10n.todayGroupOverdue,
       groups.overdue,
-      color: AppColors.statusWarning,
+      color: AppColors.warning,
     ),
     ...group(
       'upcoming',
@@ -199,19 +201,16 @@ class _AskedNowCardState extends ConsumerState<AskedNowCard> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       decoration: BoxDecoration(
-        color: AppColors.softSage,
+        color: AppColors.soft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.forestGreen, width: 2),
+        border: Border.all(color: AppColors.primary, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.notifications_active,
-                color: AppColors.forestGreen,
-              ),
+              const Icon(Icons.notifications_active, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
@@ -219,7 +218,7 @@ class _AskedNowCardState extends ConsumerState<AskedNowCard> {
                   child: Text(
                     l10n.askedNowTitle,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.forestGreen,
+                      color: AppColors.primary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -265,7 +264,7 @@ class _GroupHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color =
-        this.color ?? (highlight ? AppColors.forestGreen : AppColors.darkText);
+        this.color ?? (highlight ? AppColors.primary : AppColors.text);
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       child: Semantics(
@@ -319,8 +318,8 @@ class OccurrenceTile extends ConsumerWidget {
     // and in the "Medication due now" card alike.
     final overdue = occurrence.isOverdueAt(now, late: overdueAfter);
     final border = overdue
-        ? AppColors.statusWarning
-        : (highlight ? AppColors.forestGreen : null);
+        ? AppColors.warning
+        : (highlight ? AppColors.primary : null);
 
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 17;
     final timeColumn = Column(
@@ -386,7 +385,7 @@ class OccurrenceTile extends ConsumerWidget {
                 children: [
                   const Icon(
                     Icons.warning_amber_rounded,
-                    color: AppColors.statusWarning,
+                    color: AppColors.warning,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -400,7 +399,7 @@ class OccurrenceTile extends ConsumerWidget {
                         patientGender(ref),
                       ),
                       style: textTheme.bodyLarge?.copyWith(
-                        color: AppColors.statusWarning,
+                        color: AppColors.warning,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -435,7 +434,7 @@ class OccurrenceTile extends ConsumerWidget {
         return [
           IconLine(
             icon: Icons.check_circle,
-            color: AppColors.statusOk,
+            color: AppColors.ok,
             bold: true,
             text: l10n.statusTakenAt(
               formatInstantTime(context, occurrence.respondedAt!, zone),
@@ -492,7 +491,7 @@ class OccurrenceTile extends ConsumerWidget {
             icon: pending.response == AnswerResponse.taken
                 ? Icons.check_circle
                 : Icons.remove_circle_outline,
-            color: AppColors.statusOk,
+            color: AppColors.ok,
             bold: true,
             text: '$label · ${l10n.saved}',
           ),

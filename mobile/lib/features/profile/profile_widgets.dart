@@ -12,13 +12,10 @@ class DemoBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Chip(
       key: const Key('demo-badge'),
-      avatar: const Icon(
-        Icons.science_outlined,
-        color: AppColors.statusWarning,
-      ),
+      avatar: const Icon(Icons.science_outlined, color: AppColors.warning),
       label: Text(AppLocalizations.of(context).demoBadge),
-      backgroundColor: AppColors.warmSand,
-      side: const BorderSide(color: AppColors.statusWarning),
+      backgroundColor: AppColors.background,
+      side: const BorderSide(color: AppColors.warning),
     );
   }
 }
@@ -32,7 +29,7 @@ class ProfileIncompleteNotice extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Card(
       key: const Key('profile-incomplete'),
-      color: AppColors.softSage,
+      color: AppColors.soft,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -42,7 +39,7 @@ class ProfileIncompleteNotice extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.warning_amber_rounded,
-                  color: AppColors.statusWarning,
+                  color: AppColors.warning,
                 ),
                 const SizedBox(width: 8),
                 Expanded(

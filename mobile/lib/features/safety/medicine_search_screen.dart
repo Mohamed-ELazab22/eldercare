@@ -32,7 +32,7 @@ Future<bool> confirmFreeText(BuildContext context, String name) async {
       return AlertDialog(
         icon: const Icon(
           Icons.warning_amber_outlined,
-          color: AppColors.statusWarning,
+          color: AppColors.warning,
         ),
         title: Text(l10n.freeTextWarningTitle),
         content: SingleChildScrollView(
@@ -329,7 +329,7 @@ class _ProductOption extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: selected
-              ? const BorderSide(color: AppColors.forestGreen, width: 2)
+              ? const BorderSide(color: AppColors.primary, width: 2)
               : BorderSide.none,
         ),
         child: InkWell(
@@ -343,7 +343,7 @@ class _ProductOption extends StatelessWidget {
                   selected
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
-                  color: AppColors.forestGreen,
+                  color: AppColors.primary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -388,9 +388,9 @@ class _AiSuggestions extends StatelessWidget {
       key: const Key('ai-suggestions'),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       decoration: BoxDecoration(
-        color: AppColors.softSage,
+        color: AppColors.soft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.forestGreen),
+        border: Border.all(color: AppColors.primary),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

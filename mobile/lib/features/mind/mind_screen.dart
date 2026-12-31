@@ -130,7 +130,7 @@ class _MindScreenState extends ConsumerState<MindScreen> {
               for (final i in _day.shoppingList)
                 Chip(
                   key: Key('remember-${i.en}'),
-                  backgroundColor: AppColors.softSage,
+                  backgroundColor: AppColors.soft,
                   label: Text(item(i), style: const TextStyle(fontSize: 22)),
                 ),
             ],
@@ -239,7 +239,7 @@ class _Page extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (icon != null) Icon(icon, size: 64, color: AppColors.forestGreen),
+      if (icon != null) Icon(icon, size: 64, color: AppColors.primary),
       Text(
         title,
         key: Key('mind-title-$id'),
@@ -283,10 +283,10 @@ class _BigButton extends StatelessWidget {
 /// with a tick; nothing is ever marked red or crossed out.
 ButtonStyle _choiceStyle({required bool marked}) => OutlinedButton.styleFrom(
   minimumSize: const Size.fromHeight(64),
-  backgroundColor: marked ? AppColors.softSage : null,
-  foregroundColor: AppColors.darkText,
+  backgroundColor: marked ? AppColors.soft : null,
+  foregroundColor: AppColors.text,
   side: BorderSide(
-    color: marked ? AppColors.forestGreen : AppColors.darkText,
+    color: marked ? AppColors.primary : AppColors.text,
     width: marked ? 3 : 1,
   ),
   textStyle: const TextStyle(fontSize: 20),
@@ -360,7 +360,7 @@ class _ChoiceQuestionState extends ConsumerState<_ChoiceQuestion> {
               style: _choiceStyle(marked: answered && i == widget.right),
               onPressed: answered ? () {} : () => setState(() => _picked = i),
               icon: answered && i == widget.right
-                  ? const Icon(Icons.check, color: AppColors.forestGreen)
+                  ? const Icon(Icons.check, color: AppColors.primary)
                   : const SizedBox.shrink(),
               label: Text(option),
             ),
@@ -371,10 +371,7 @@ class _ChoiceQuestionState extends ConsumerState<_ChoiceQuestion> {
             Text(
               line,
               key: Key('mind-line-${widget.id}'),
-              style: const TextStyle(
-                fontSize: 20,
-                color: AppColors.forestGreen,
-              ),
+              style: const TextStyle(fontSize: 20, color: AppColors.primary),
             ),
           ],
         ],
@@ -436,8 +433,8 @@ class _RecallState extends ConsumerState<_Recall> {
                   ),
                   // After "Done", the list items are marked; nothing else is.
                   selected: _shown ? list.contains(i) : _picked.contains(i),
-                  selectedColor: AppColors.softSage,
-                  checkmarkColor: AppColors.forestGreen,
+                  selectedColor: AppColors.soft,
+                  checkmarkColor: AppColors.primary,
                   onSelected: _shown
                       ? null
                       : (on) => setState(() {
@@ -455,10 +452,7 @@ class _RecallState extends ConsumerState<_Recall> {
             Text(
               l10n.mindRecallList(list.map(widget.itemName).join(widget.join)),
               key: const Key('mind-recall-list'),
-              style: const TextStyle(
-                fontSize: 20,
-                color: AppColors.forestGreen,
-              ),
+              style: const TextStyle(fontSize: 20, color: AppColors.primary),
             ),
           ],
         ],
@@ -559,10 +553,7 @@ class _PairsState extends ConsumerState<_Pairs> {
             Text(
               l10n.mindPairsDone(gender),
               key: const Key('mind-pairs-done'),
-              style: const TextStyle(
-                fontSize: 20,
-                color: AppColors.forestGreen,
-              ),
+              style: const TextStyle(fontSize: 20, color: AppColors.primary),
             ),
           ],
         ],
@@ -601,13 +592,10 @@ class _PairCard extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: open ? AppColors.white : AppColors.softSage,
+        color: open ? AppColors.surface : AppColors.soft,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: AppColors.forestGreen,
-            width: matched ? 3 : 1,
-          ),
+          side: BorderSide(color: AppColors.primary, width: matched ? 3 : 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -617,7 +605,7 @@ class _PairCard extends StatelessWidget {
                 ? Icon(
                     _pictureIcons[picture],
                     size: 48,
-                    color: AppColors.forestGreen,
+                    color: AppColors.primary,
                   )
                 : const SizedBox.shrink(),
           ),

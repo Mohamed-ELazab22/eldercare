@@ -14,7 +14,9 @@ import '../rehab/rehab_models.dart';
 import '../rehab/rehab_repository.dart';
 import 'assistant_controller.dart';
 import 'assistant_settings.dart';
+
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -232,10 +234,10 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
               hint: message != null ? l10n.assistantRepeat : null,
               child: Material(
                 key: const Key('assistant-bubble'),
-                color: AppColors.softSage,
+                color: AppColors.soft,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: AppColors.forestGreen),
+                  side: const BorderSide(color: AppColors.primary),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
@@ -253,7 +255,7 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
                             message?.text ?? l10n.assistantIdle,
                             key: const Key('assistant-text'),
                             style: theme.textTheme.bodyLarge?.copyWith(
-                              color: AppColors.darkText,
+                              color: AppColors.text,
                             ),
                           ),
                           if (note != null) ...[
@@ -262,7 +264,7 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
                               note,
                               key: const Key('assistant-note'),
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: AppColors.darkText,
+                                color: AppColors.text,
                               ),
                             ),
                           ],
@@ -339,13 +341,11 @@ class _AssistantAvatarState extends State<AssistantAvatar>
         height: 56,
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [AppColors.softSage, AppColors.forestGreen],
-          ),
+          gradient: RadialGradient(colors: [AppColors.soft, AppColors.primary]),
         ),
         child: const Icon(
           Icons.record_voice_over_outlined,
-          color: AppColors.white,
+          color: AppColors.surface,
         ),
       ),
     ),

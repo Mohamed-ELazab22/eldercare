@@ -208,7 +208,7 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
             padding: const EdgeInsets.all(24),
             children: [
               Card(
-                color: AppColors.warmSand,
+                color: AppColors.background,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: IconLine(
@@ -274,7 +274,7 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
                   child: OutlinedButton.icon(
                     key: const Key('delete-reminder'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.statusError,
+                      foregroundColor: AppColors.alert,
                     ),
                     onPressed: _deleting || saving ? null : _delete,
                     icon: _deleting
@@ -333,7 +333,7 @@ class _ProductLink extends StatelessWidget {
                 IconLine(
                   key: const Key('link-may-be-wrong'),
                   icon: Icons.warning_amber_outlined,
-                  color: AppColors.statusWarning,
+                  color: AppColors.warning,
                   bold: true,
                   text: l10n.reminderLinkCheckName,
                 ),

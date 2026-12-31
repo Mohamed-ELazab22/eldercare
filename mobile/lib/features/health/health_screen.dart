@@ -40,13 +40,13 @@ class HealthScreen extends ConsumerWidget {
                     data: (s) => switch (s) {
                       HealthOk(:final version) => _StatusLine(
                         icon: Icons.check_circle,
-                        color: AppColors.statusOk,
+                        color: AppColors.ok,
                         text: l10n.healthOk,
                         detail: l10n.healthVersion(version),
                       ),
                       HealthDatabaseDown() => _StatusLine(
                         icon: Icons.warning_amber_rounded,
-                        color: AppColors.statusWarning,
+                        color: AppColors.warning,
                         text: l10n.healthDatabaseDown,
                       ),
                       HealthUnreachable() => _StatusLine.unreachable(l10n),
@@ -98,7 +98,7 @@ class _StatusLine extends StatelessWidget {
   _StatusLine.unreachable(AppLocalizations l10n)
     : this(
         icon: Icons.cloud_off,
-        color: AppColors.statusError,
+        color: AppColors.alert,
         text: l10n.healthUnreachable,
       );
 

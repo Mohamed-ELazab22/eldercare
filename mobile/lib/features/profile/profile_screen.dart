@@ -74,9 +74,7 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: 32),
             OutlinedButton.icon(
               key: const Key('deactivate'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.statusError,
-              ),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.alert),
               onPressed: () => context.push('/profile/deactivate'),
               icon: const Icon(Icons.person_off_outlined),
               label: Text(l10n.deactivateAccount),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../assistant/assistant_settings.dart';
@@ -148,7 +149,7 @@ class HomeScreen extends ConsumerWidget {
           if (MediaQuery.textScalerOf(context).scale(10) > 15)
             IconButton(
               key: const Key('open-profile'),
-              color: AppColors.white,
+              color: AppColors.primary,
               tooltip: l10n.profileTitle,
               onPressed: () => context.push('/profile'),
               icon: const Icon(Icons.person_outline),
@@ -156,7 +157,7 @@ class HomeScreen extends ConsumerWidget {
           else
             TextButton.icon(
               key: const Key('open-profile'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.white),
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
               onPressed: () => context.push('/profile'),
               icon: const Icon(Icons.person_outline),
               label: Text(l10n.profileTitle),
@@ -276,6 +277,17 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: SafeArea(child: LoadingView()));
+  Widget build(BuildContext context) => const Scaffold(
+    body: SafeArea(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // M16: the logo while the session loads.
+          BrandMark(size: 96),
+          SizedBox(height: 24),
+          LoadingView(),
+        ],
+      ),
+    ),
+  );
 }

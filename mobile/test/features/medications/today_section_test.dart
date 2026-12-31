@@ -379,12 +379,12 @@ void main() {
       );
       expect(
         (card.shape! as RoundedRectangleBorder).side.color,
-        AppColors.statusWarning,
+        AppColors.warning,
       );
       final heading = tester.widget<Text>(
         inGroup('overdue', find.text('Overdue')),
       );
-      expect(heading.style!.color, AppColors.statusWarning);
+      expect(heading.style!.color, AppColors.warning);
     });
 
     testWidgets('less than 2 hours late: still Now, no note', (tester) async {

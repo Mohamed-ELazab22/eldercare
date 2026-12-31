@@ -60,7 +60,7 @@ class _NotificationBellState extends ConsumerState<NotificationBell> {
       tooltip: count > 0
           ? l10n.notificationsUnread(count)
           : l10n.notificationsTitle,
-      color: AppColors.white,
+      color: AppColors.primary,
       onPressed: () async {
         await context.push('/notifications');
         _refresh();
@@ -175,7 +175,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           if (hasUnread)
             TextButton(
               key: const Key('mark-all-read'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.white),
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
               onPressed: _busy ? null : () => _run(repository.readAll),
               child: Text(l10n.notificationsMarkAllRead),
             ),
@@ -240,7 +240,7 @@ class _NotificationTile extends StatelessWidget {
     return ListTile(
       key: Key('notification-${n.id}'),
       minTileHeight: 72,
-      tileColor: unread ? AppColors.softSage : null,
+      tileColor: unread ? AppColors.soft : null,
       leading: Badge(
         isLabelVisible: unread,
         smallSize: 10,

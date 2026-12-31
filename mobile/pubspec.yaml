@@ -49,7 +49,20 @@ flutter:
           weight: 600
         - asset: assets/fonts/cairo/Cairo-Bold.ttf
           weight: 700
+    # Inter (SIL Open Font License 1.1) for English text (M16). Static files from
+    # the official release v4.1 (github.com/rsms/inter, extras/ttf).
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter-Regular.ttf
+        - asset: assets/fonts/inter/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/inter/Inter-Bold.ttf
+          weight: 700
 
   assets:
-    # The font licence, shown on the app's licences page.
+    # The font licences, shown on the app's licences page.
     - assets/fonts/cairo/OFL.txt
+    - assets/fonts/inter/OFL.txt
+    # The logo and Noor, the assistant (M16).
+    - assets/brand/logo.png
+    - assets/brand/noor.png

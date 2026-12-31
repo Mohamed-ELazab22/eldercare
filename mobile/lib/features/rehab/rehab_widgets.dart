@@ -127,10 +127,10 @@ class OccurrenceTile extends StatelessWidget {
                 if (o.highPain)
                   Chip(
                     key: const Key('high-pain'),
-                    backgroundColor: AppColors.statusError,
+                    backgroundColor: AppColors.alert,
                     label: Text(
                       l10n.highPain,
-                      style: const TextStyle(color: AppColors.white),
+                      style: const TextStyle(color: AppColors.surface),
                     ),
                   ),
               ],

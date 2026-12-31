@@ -72,7 +72,7 @@ class RecorderLabel extends StatelessWidget {
           };
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.forestGreen),
+        Icon(icon, size: 18, color: AppColors.primary),
         const SizedBox(width: 6),
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
@@ -293,10 +293,7 @@ class DateField extends StatelessWidget {
         ),
         if (errorText != null) ...[
           const SizedBox(height: 4),
-          Text(
-            errorText!,
-            style: const TextStyle(color: AppColors.statusError),
-          ),
+          Text(errorText!, style: const TextStyle(color: AppColors.alert)),
         ],
       ],
     );
@@ -368,7 +365,7 @@ class NotSharedNotice extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.lock_outline, size: 18, color: AppColors.darkText),
+        const Icon(Icons.lock_outline, size: 18, color: AppColors.text),
         const SizedBox(width: 6),
         Flexible(child: Text(AppLocalizations.of(context).notSharedByPatient)),
       ],

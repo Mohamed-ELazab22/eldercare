@@ -206,7 +206,7 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen> {
                   onPressed: () => _delete(v),
                   icon: const Icon(
                     Icons.delete_outline,
-                    color: AppColors.statusError,
+                    color: AppColors.alert,
                   ),
                 )
               : null,
@@ -265,17 +265,17 @@ class VitalChart extends StatelessWidget {
     LineChartBarData line(List<FlSpot> data, {required bool second}) =>
         LineChartBarData(
           spots: data,
-          color: second ? AppColors.statusWarning : AppColors.forestGreen,
+          color: second ? AppColors.warning : AppColors.primary,
           barWidth: 3,
           dashArray: second ? [8, 5] : null,
           dotData: FlDotData(
             getDotPainter: (_, _, _, _) => second
                 ? FlDotSquarePainter(
                     size: 8,
-                    color: AppColors.statusWarning,
-                    strokeColor: AppColors.statusWarning,
+                    color: AppColors.warning,
+                    strokeColor: AppColors.warning,
                   )
-                : FlDotCirclePainter(radius: 4, color: AppColors.forestGreen),
+                : FlDotCirclePainter(radius: 4, color: AppColors.primary),
           ),
         );
 
@@ -352,11 +352,11 @@ class VitalChart extends StatelessWidget {
         if (isBp) ...[
           const SizedBox(height: 8),
           _LegendRow(
-            sample: _LineSample(color: AppColors.forestGreen),
+            sample: _LineSample(color: AppColors.primary),
             label: l10n.systolicLabel,
           ),
           _LegendRow(
-            sample: _LineSample(color: AppColors.statusWarning, dashed: true),
+            sample: _LineSample(color: AppColors.warning, dashed: true),
             label: l10n.diastolicLabel,
           ),
         ],

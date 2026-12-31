@@ -243,7 +243,7 @@ class _RelationshipCardState extends ConsumerState<_RelationshipCard> {
               child: TextButton.icon(
                 key: Key('end-relationship-$_id'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.statusError,
+                  foregroundColor: AppColors.alert,
                   minimumSize: const Size(48, 48),
                 ),
                 onPressed: _busy ? null : _end,

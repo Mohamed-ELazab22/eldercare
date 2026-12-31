@@ -271,7 +271,7 @@ class ScheduleEditor extends StatelessWidget {
           IconLine(
             key: const Key('schedule-error'),
             icon: Icons.error_outline,
-            color: AppColors.statusError,
+            color: AppColors.alert,
             text: errorText!,
           ),
         ],
@@ -304,7 +304,7 @@ class _Preview extends StatelessWidget {
     );
     return Card(
       key: const Key('next-reminders'),
-      color: AppColors.softSage,
+      color: AppColors.soft,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

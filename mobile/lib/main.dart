@@ -26,10 +26,15 @@ Future<void> main() async {
   );
 }
 
-/// Adds the Cairo font licence (OFL) to the app's licences page.
+/// Adds the font licences (OFL) of Cairo and Inter to the app's licences page.
 void registerFontLicence() {
   LicenseRegistry.addLicense(() async* {
-    final text = await rootBundle.loadString('assets/fonts/cairo/OFL.txt');
-    yield LicenseEntryWithLineBreaks(const ['Cairo font'], text);
+    for (final (name, file) in const [
+      ('Cairo font', 'assets/fonts/cairo/OFL.txt'),
+      ('Inter font', 'assets/fonts/inter/OFL.txt'),
+    ]) {
+      final text = await rootBundle.loadString(file);
+      yield LicenseEntryWithLineBreaks([name], text);
+    }
   });
 }

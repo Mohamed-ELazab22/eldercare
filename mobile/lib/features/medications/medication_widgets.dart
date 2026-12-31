@@ -85,7 +85,7 @@ class IconLine extends StatelessWidget {
     super.key,
     required this.icon,
     required this.text,
-    this.color = AppColors.darkText,
+    this.color = AppColors.text,
     this.bold = false,
     this.typed = false,
   });
@@ -169,7 +169,7 @@ class MedicationSectionHeader extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 32, color: AppColors.forestGreen),
+            Icon(icon, size: 32, color: AppColors.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -212,7 +212,7 @@ class MedicationCard extends StatelessWidget {
     final ended = medication.state != MedicationState.active;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: ended ? AppColors.warmSand : null,
+      color: ended ? AppColors.background : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -220,7 +220,7 @@ class MedicationCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(prescribedIcon, color: AppColors.forestGreen),
+                const Icon(prescribedIcon, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: MedicineName(
@@ -245,7 +245,7 @@ class MedicationCard extends StatelessWidget {
             ] else if (forDoctor)
               IconLine(
                 icon: Icons.link_off,
-                color: AppColors.statusWarning,
+                color: AppColors.warning,
                 text: l10n.freeTextLabel,
               ),
             if (medication.state == MedicationState.stopped)
@@ -324,7 +324,7 @@ class ReminderCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(reminderIcon, color: AppColors.forestGreen),
+                  const Icon(reminderIcon, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: MedicineName(
@@ -340,7 +340,7 @@ class ReminderCard extends StatelessWidget {
                 IconLine(
                   icon: Icons.report_outlined,
                   bold: true,
-                  color: AppColors.statusWarning,
+                  color: AppColors.warning,
                   text: l10n.patientReportedUnverified,
                 ),
               if (reminder.product case final product?)
@@ -390,7 +390,7 @@ class SectionError extends StatelessWidget {
           children: [
             IconLine(
               icon: Icons.cloud_off,
-              color: AppColors.statusError,
+              color: AppColors.alert,
               text: message,
             ),
             const SizedBox(height: 8),

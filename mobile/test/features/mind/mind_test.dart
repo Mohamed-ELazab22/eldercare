@@ -88,10 +88,10 @@ void _expectNoRed(WidgetTester tester) {
   for (final w in tester.widgetList(screen)) {
     if (w is Icon) {
       expect(crosses.contains(w.icon), isFalse);
-      expect(w.color, isNot(AppColors.statusError), reason: '$w');
+      expect(w.color, isNot(AppColors.alert), reason: '$w');
     }
-    if (w is Text) expect(w.style?.color, isNot(AppColors.statusError));
-    if (w is Material) expect(w.color, isNot(AppColors.statusError));
+    if (w is Text) expect(w.style?.color, isNot(AppColors.alert));
+    if (w is Material) expect(w.color, isNot(AppColors.alert));
   }
 }
 

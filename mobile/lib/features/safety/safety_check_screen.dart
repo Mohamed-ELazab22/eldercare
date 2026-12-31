@@ -198,7 +198,7 @@ class _SafetyCheckScreenState extends ConsumerState<SafetyCheckScreen> {
             child: IconLine(
               key: const Key('check-run-again'),
               icon: Icons.update,
-              color: AppColors.statusWarning,
+              color: AppColors.warning,
               bold: true,
               text: l10n.checkRunAgain,
             ),

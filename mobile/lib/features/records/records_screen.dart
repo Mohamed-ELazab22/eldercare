@@ -116,7 +116,7 @@ class SectionTile extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: Icon(
           shared ? icon : Icons.lock_outline,
-          color: AppColors.forestGreen,
+          color: AppColors.primary,
           size: 28,
         ),
         title: Text(label, style: const TextStyle(fontSize: 18)),

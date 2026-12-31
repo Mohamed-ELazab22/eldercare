@@ -127,7 +127,7 @@ class _Diary extends StatelessWidget {
                           ].join(lang == 'ar' ? '، ' : ', '),
                     style: day.answered
                         ? null
-                        : const TextStyle(color: Colors.black54),
+                        : const TextStyle(color: AppColors.muted),
                   ),
                 ),
               ],
@@ -198,9 +198,9 @@ class _InteractionTile extends StatelessWidget {
       _ => l10n.severityUnknown,
     };
     final color = switch (item.severity) {
-      'major' => AppColors.statusError,
-      'moderate' => AppColors.statusWarning,
-      _ => AppColors.darkText,
+      'major' => AppColors.alert,
+      'moderate' => AppColors.warning,
+      _ => AppColors.text,
     };
     final medicine = isolatedPart(item.medicine.name);
     final dates = [for (final d in item.dates) _dayLabel(context, d)]
