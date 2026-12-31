@@ -35,7 +35,7 @@ class FoodCheckinCard extends ConsumerWidget {
     final answer = checkin == null
         ? null
         : checkin.noneOfThese
-        ? l10n.foodNoneOfThese
+        ? l10n.foodNothingFromList
         : [for (final k in checkin.chipKeys) names[k] ?? k]
               .join(lang == 'ar' ? '، ' : ', ');
     return Card(
@@ -125,9 +125,14 @@ class FoodCheckinScreen extends ConsumerStatefulWidget {
 }
 
 class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
+  /// The listed foods the patient ticked (never the "other" chip: that one
+  /// follows the text field below the list).
   final _chosen = <String>{};
-  bool _none = false;
   final _other = TextEditingController();
+
+  /// An earlier answer chose "Something else" without saying what. Kept until
+  /// the patient edits the text, so saving again does not quietly drop it.
+  bool _otherWithoutText = false;
   bool _prefilled = false;
   bool _busy = false;
   String? _error;
@@ -144,29 +149,26 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
     _prefilled = true;
     final checkin = today.checkin;
     if (checkin == null) return;
-    _chosen.addAll(checkin.chipKeys);
-    _none = checkin.noneOfThese;
+    // The server's "Something else" chip has the key "other".
+    _chosen.addAll(checkin.chipKeys.where((k) => k != 'other'));
     _other.text = checkin.otherText ?? '';
+    _otherWithoutText =
+        checkin.chipKeys.contains('other') && _other.text.trim().isEmpty;
   }
 
   void _toggle(String key) => setState(() {
     _error = null;
-    _none = false;
     if (!_chosen.remove(key)) _chosen.add(key);
   });
 
-  void _toggleNone() => setState(() {
-    _error = null;
-    _none = !_none;
-    if (_none) _chosen.clear();
-  });
-
+  /// M16: there is no "None of these" tile. Saving with nothing ticked and no
+  /// text means none of the listed foods; text alone means "Something else".
   Future<void> _save(List<FoodChip> chips) async {
     final l10n = AppLocalizations.of(context);
-    if (!_none && _chosen.isEmpty) {
-      setState(() => _error = l10n.foodChooseSomething);
-      return;
-    }
+    final otherKey = _otherChip(chips)?.key;
+    final text = _other.text.trim();
+    final withOther =
+        otherKey != null && (text.isNotEmpty || _otherWithoutText);
     setState(() {
       _busy = true;
       _error = null;
@@ -178,10 +180,10 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
           .save(
             chipKeys: [
               for (final k in order)
-                if (_chosen.contains(k)) k,
+                if (_chosen.contains(k) || (withOther && k == otherKey)) k,
             ],
-            noneOfThese: _none,
-            otherText: _chosen.contains('other') ? _other.text : null,
+            noneOfThese: _chosen.isEmpty && !withOther,
+            otherText: withOther && text.isNotEmpty ? text : null,
           );
       ref.invalidate(foodTodayProvider);
       if (mounted) setState(() => _saved = saved);
@@ -241,30 +243,31 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
           style: const TextStyle(fontSize: 18),
         ),
         const SizedBox(height: 16),
-        for (final chip in chips) ...[
-          _ChoiceTile(
-            key: Key('food-chip-${chip.key}'),
-            label: chip.label(lang),
-            examples: chip.examples(lang),
-            selected: _chosen.contains(chip.key),
-            onTap: () => _toggle(chip.key),
-          ),
-          if (chip.isOther && _chosen.contains(chip.key))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: TextField(
-                key: const Key('food-other-text'),
-                controller: _other,
-                maxLength: FoodRepository.otherTextMax,
-                decoration: InputDecoration(labelText: l10n.foodOtherHint),
-              ),
+        for (final chip in chips)
+          if (!chip.isOther)
+            _ChoiceTile(
+              key: Key('food-chip-${chip.key}'),
+              label: chip.label(lang),
+              examples: chip.examples(lang),
+              selected: _chosen.contains(chip.key),
+              onTap: () => _toggle(chip.key),
             ),
+        if (_otherChip(chips) != null) ...[
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('food-other-text'),
+            controller: _other,
+            maxLength: FoodRepository.otherTextMax,
+            onChanged: (_) => _otherWithoutText = false,
+            decoration: InputDecoration(
+              labelText: l10n.foodOtherAsk(patientGender(ref)),
+            ),
+          ),
         ],
-        _ChoiceTile(
-          key: const Key('food-none'),
-          label: l10n.foodNoneOfThese,
-          selected: _none,
-          onTap: _toggleNone,
+        Text(
+          l10n.foodNoneHint(patientGender(ref)),
+          key: const Key('food-none-hint'),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         if (_error != null) ...[
           const SizedBox(height: 8),
@@ -281,6 +284,13 @@ class _FoodCheckinScreenState extends ConsumerState<FoodCheckinScreen> {
       ],
     );
   }
+}
+
+FoodChip? _otherChip(List<FoodChip> chips) {
+  for (final c in chips) {
+    if (c.isOther) return c;
+  }
+  return null;
 }
 
 class _ChoiceTile extends StatelessWidget {

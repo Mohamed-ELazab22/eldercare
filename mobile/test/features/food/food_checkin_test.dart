@@ -223,22 +223,16 @@ void main() {
     });
   }
 
-  testWidgets('"None of these" clears the other choices; saving nothing asks '
-      'for an answer', (tester) async {
+  testWidgets('there is no "None of these" tile: saving with nothing ticked '
+      'means none of the listed foods', (tester) async {
     final backend = _patientBackend();
     await _openCheckin(tester, backend);
-    await _save(tester);
+    expect(find.byKey(const Key('food-none')), findsNothing);
+    expect(find.text('None of these'), findsNothing);
     expect(
-      find.text('Choose at least one, or "None of these".'),
+      find.text('If you had none of these, just tap Save.'),
       findsOneWidget,
     );
-    expect(
-      backend.calls('/me/food-checkin').where((r) => r.method == 'PUT'),
-      isEmpty,
-    );
-
-    await _tapChip(tester, 'food-chip-tea');
-    await _tapChip(tester, 'food-none');
     await _save(tester);
     expect(_sent(backend, '/me/food-checkin'), {
       'chip_keys': <String>[],
@@ -247,11 +241,26 @@ void main() {
     expect(find.byType(CalmLine), findsNothing);
   });
 
-  testWidgets('"Something else" takes a short optional text', (tester) async {
+  testWidgets('unticking every food and saving also means none of them', (
+    tester,
+  ) async {
     final backend = _patientBackend();
     await _openCheckin(tester, backend);
-    expect(find.byKey(const Key('food-other-text')), findsNothing);
-    await _tapChip(tester, 'food-chip-other');
+    await _tapChip(tester, 'food-chip-tea');
+    await _tapChip(tester, 'food-chip-tea');
+    await _save(tester);
+    expect(_sent(backend, '/me/food-checkin'), {
+      'chip_keys': <String>[],
+      'none_of_these': true,
+    });
+  });
+
+  testWidgets('"Ate something else?" is always there; text alone saves '
+      '"Something else"', (tester) async {
+    final backend = _patientBackend();
+    await _openCheckin(tester, backend);
+    expect(find.byKey(const Key('food-chip-other')), findsNothing);
+    expect(find.text('Ate something else? (optional)'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('food-other-text')), 'Koshari');
     await _save(tester);
     expect(_sent(backend, '/me/food-checkin'), {
@@ -259,6 +268,59 @@ void main() {
       'none_of_these': false,
       'other_text': 'Koshari',
     });
+  });
+
+  testWidgets('text with ticked foods keeps the list order', (tester) async {
+    final backend = _patientBackend();
+    await _openCheckin(tester, backend);
+    await _tapChip(tester, 'food-chip-tea');
+    await tester.enterText(
+      find.byKey(const Key('food-other-text')),
+      '  Koshari  ',
+    );
+    await _tapChip(tester, 'food-chip-grapefruit');
+    await _save(tester);
+    expect(_sent(backend, '/me/food-checkin'), {
+      'chip_keys': ['grapefruit', 'tea', 'other'],
+      'none_of_these': false,
+      'other_text': 'Koshari',
+    });
+  });
+
+  testWidgets('spaces only in the text field do not count as an answer', (
+    tester,
+  ) async {
+    final backend = _patientBackend();
+    await _openCheckin(tester, backend);
+    await tester.enterText(find.byKey(const Key('food-other-text')), '   ');
+    await _save(tester);
+    expect(_sent(backend, '/me/food-checkin'), {
+      'chip_keys': <String>[],
+      'none_of_these': true,
+    });
+  });
+
+  testWidgets('an earlier "Something else" without text is kept on saving '
+      'again', (tester) async {
+    final backend = _patientBackend(today: _checkin(['tea', 'other']));
+    await _openCheckin(tester, backend);
+    await _save(tester);
+    expect(_sent(backend, '/me/food-checkin'), {
+      'chip_keys': ['tea', 'other'],
+      'none_of_these': false,
+    });
+  });
+
+  testWidgets('a "nothing from the list" answer shows as such on Home', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      backend: _patientBackend(today: _checkin(const [], none: true)),
+      storage: MemoryTokenStorage(session('a', 'r')),
+    );
+    await scrollTo(tester, find.byKey(const Key('food-checkin-card')));
+    expect(find.textContaining('Nothing from the list'), findsOneWidget);
   });
 
   testWidgets('the one-time alcohol question follows the first answer and can '
@@ -366,14 +428,14 @@ void main() {
         l.foodCheckinOpen,
         l.foodCheckinChange,
         l.foodTodayAnswered('x'),
-        l.foodNoneOfThese,
-        l.foodOtherHint,
+        l.foodNothingFromList,
+        l.foodOtherAsk(gender),
+        l.foodNoneHint(gender),
         l.foodSave,
         l.foodSaved,
         l.foodCalmLine('x', gender),
         l.foodCalmLineGeneral(gender),
         l.foodDone,
-        l.foodChooseSomething,
         l.foodSettingsTitle,
         l.foodOneMoreQuestion,
         l.foodAlcoholQuestion(gender),
