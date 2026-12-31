@@ -35,6 +35,20 @@ class SessionManager {
     await storage.save(session);
   }
 
+  /// Keeps the tokens and saves new details of the user (M16: after the
+  /// consent is given).
+  Future<void> updateUser(AppUser user) async {
+    final session = _current;
+    if (session == null) return;
+    await start(
+      Session(
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        user: user,
+      ),
+    );
+  }
+
   Future<void> end() async {
     _current = null;
     await storage.clear();

@@ -23,8 +23,8 @@ class FakeHealthRepository extends HealthRepository {
   }
 }
 
-/// Opens the status screen from the login screen (signed out), with a long
-/// press on the app name.
+/// Opens the status screen from the first screen (signed out, the role
+/// choice since M16), with a long press on the app name.
 Future<FakeHealthRepository> pumpApp(
   WidgetTester tester,
   HealthStatus result,
@@ -43,14 +43,14 @@ Future<FakeHealthRepository> pumpApp(
     ),
   );
   await tester.pumpAndSettle();
-  // Developer tool: a long press on the app name on the sign-in screen.
+  // Developer tool: a long press on the app name on the role choice.
   await tester.longPress(find.byKey(const Key('app-title')));
   await tester.pumpAndSettle();
   return fake;
 }
 
 void main() {
-  testWidgets('the sign-in screen has no server status link', (tester) async {
+  testWidgets('the first screen has no server status link', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -66,7 +66,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('login-button')), findsOneWidget);
+    expect(find.byKey(const Key('role-continue')), findsOneWidget);
     expect(find.byKey(const Key('server-status-link')), findsNothing);
     expect(find.text('Server status'), findsNothing);
     // A plain tap on the app name does nothing.

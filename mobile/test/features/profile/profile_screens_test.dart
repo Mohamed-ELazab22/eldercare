@@ -352,7 +352,7 @@ void main() {
     });
 
     testWidgets('deactivation explains the effect, asks to confirm, then '
-        'returns to login', (tester) async {
+        'returns to the first screen', (tester) async {
       final backend = await openAccount(tester);
       backend.on('POST', '/account/deactivate', (_) => const FakeResponse(204));
       await tapVisible(tester, 'deactivate');
@@ -373,7 +373,7 @@ void main() {
       expect(backend.calls('/account/deactivate').single.data, {
         'password': 'my-password',
       });
-      expect(find.byKey(const Key('login-button')), findsOneWidget);
+      expect(find.byKey(const Key('role-continue')), findsOneWidget);
     });
 
     testWidgets('deactivation with a wrong password stays on the screen', (
@@ -410,7 +410,7 @@ void main() {
 
       expect(find.text('Try again'), findsOneWidget);
       await tapVisible(tester, 'logout');
-      expect(find.byKey(const Key('login-button')), findsOneWidget);
+      expect(find.byKey(const Key('role-continue')), findsOneWidget);
     });
   });
 
@@ -436,6 +436,9 @@ void main() {
       return FakeResponse(200, bearer(r) == 'doc' ? doctor : patient);
     });
     Future<void> login(String email) async {
+      // Signed out the app opens on the role choice (M16).
+      await tester.tap(find.byKey(const Key('welcome-sign-in')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('email')), email);
       await tester.enterText(find.byKey(const Key('password')), 'pw-12345678');
       await tester.tap(find.byKey(const Key('login-button')));

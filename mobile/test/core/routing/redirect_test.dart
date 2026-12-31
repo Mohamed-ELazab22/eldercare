@@ -12,14 +12,40 @@ void main() {
     expect(redirectFor(const AuthRestoring(), '/splash'), isNull);
   });
 
-  test('signed out: login, register and status only', () {
+  test('signed out: the role choice, login, register and status only', () {
     const out = SignedOut();
+    expect(redirectFor(out, '/welcome'), isNull);
     expect(redirectFor(out, '/login'), isNull);
     expect(redirectFor(out, '/register'), isNull);
     expect(redirectFor(out, '/status'), isNull);
-    expect(redirectFor(out, '/patient'), '/login');
-    expect(redirectFor(out, '/profile'), '/login');
-    expect(redirectFor(out, '/splash'), '/login');
+    expect(redirectFor(out, '/patient'), '/welcome');
+    expect(redirectFor(out, '/profile'), '/welcome');
+    expect(redirectFor(out, '/splash'), '/welcome');
+    expect(redirectFor(out, '/consent'), '/welcome');
+  });
+
+  test('an account that still needs consent sees only the consent screen '
+      '(and the status screen)', () {
+    for (final role in UserRole.values) {
+      final user = SignedIn(
+        AppUser(
+          id: 'u1',
+          email: 'x@example.test',
+          role: role,
+          consentNeeded: true,
+        ),
+      );
+      expect(redirectFor(user, '/consent'), isNull);
+      expect(redirectFor(user, '/status'), isNull);
+      expect(redirectFor(user, homePath(role)), '/consent');
+      expect(redirectFor(user, '/profile'), '/consent');
+      expect(redirectFor(user, '/login'), '/consent');
+    }
+  });
+
+  test('after the consent, the consent screen leads home', () {
+    expect(redirectFor(signedIn(UserRole.doctor), '/consent'), '/doctor');
+    expect(redirectFor(signedIn(UserRole.patient), '/welcome'), '/patient');
   });
 
   test('signed in: login and register lead to the role home', () {

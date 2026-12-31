@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/about/about_screen.dart';
 import '../../features/auth/auth_controller.dart';
+import '../../features/auth/consent_screen.dart';
+import '../../features/auth/role_choice_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/care/care_list_screen.dart';
@@ -27,8 +29,9 @@ import '../../features/records/records_screen.dart';
 import '../../features/rehab/rehab_screens.dart';
 import '../auth/session.dart';
 
-/// Screens anyone can open without logging in.
-const _publicPaths = {'/login', '/register', '/status'};
+/// Screens anyone can open without logging in. Signed out, the app starts on
+/// the role choice (M16).
+const _publicPaths = {'/welcome', '/login', '/register', '/status'};
 
 /// The home path of a role: /patient, /doctor or /physiotherapist.
 String homePath(UserRole role) => '/${role.apiName}';
@@ -42,10 +45,22 @@ String? redirectFor(AuthState auth, String path) {
     case AuthRestoring():
       return path == '/splash' ? null : '/splash';
     case SignedOut():
-      return _publicPaths.contains(path) ? null : '/login';
+      return _publicPaths.contains(path) ? null : '/welcome';
     case SignedIn(:final user):
+      // M16 (ADR-041): an account made before the consent text agrees once
+      // before anything else opens (the server status stays reachable).
+      if (user.consentNeeded) {
+        return path == '/consent' || path == '/status' ? null : '/consent';
+      }
       final home = homePath(user.role);
-      if (const {'/splash', '/login', '/register', '/'}.contains(path)) {
+      if (const {
+        '/splash',
+        '/welcome',
+        '/login',
+        '/register',
+        '/consent',
+        '/',
+      }.contains(path)) {
         return home;
       }
       // Another role's screens (for example a patient opening /doctor/...).
@@ -70,8 +85,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirectFor(auth.value, state.matchedLocation),
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const RoleChoiceScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (_, state) =>
+            LoginScreen(role: roleFromQuery(state.uri.queryParameters)),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (_, state) => RegisterScreen(
+          role: roleFromQuery(state.uri.queryParameters) ?? UserRole.patient,
+        ),
+      ),
+      GoRoute(path: '/consent', builder: (_, _) => const ConsentScreen()),
       GoRoute(path: '/status', builder: (_, _) => const HealthScreen()),
       for (final role in UserRole.values)
         GoRoute(
