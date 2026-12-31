@@ -8,6 +8,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core import audit
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.roles import Role
@@ -19,7 +20,7 @@ from app.core.security import (
     verify_password,
     verify_password_for_unknown_user,
 )
-from app.modules.auth.models import RefreshToken, User
+from app.modules.auth.models import CONSENT_VERSION, RefreshToken, User
 from app.modules.auth.schemas import AuthResponse, RegisterRequest, UserOut
 from app.modules.profiles.models import PatientProfile, ProviderProfile
 
@@ -47,9 +48,13 @@ def _issue_tokens(db: Session, user: User) -> tuple[AuthResponse, RefreshToken]:
         access_token=create_access_token(user.id, user.role, user.token_version),
         refresh_token=raw_refresh,
         expires_in=settings.access_token_minutes * 60,
-        user=UserOut(id=user.id, email=user.email, role=user.role),
+        user=user_out(user),
     )
     return response, row
+
+
+def user_out(user: User) -> UserOut:
+    return UserOut(id=user.id, email=user.email, role=user.role, consent_needed=user.consent_needed)
 
 
 def revoke_all_refresh_tokens(db: Session, user_id: uuid.UUID) -> None:
@@ -70,14 +75,25 @@ def register(db: Session, data: RegisterRequest) -> AuthResponse:
         email=data.email,
         password_hash=hash_password(data.password),
         role=data.role,
+        # M16 (ADR-041): the schema already refused a sign-up without the ticked box.
+        health_data_consent_at=_now(),
+        health_data_consent_version=data.consent_version,
     )
     db.add(user)
     db.flush()  # the profile row references the user, so the user row goes first
     # Every account gets its profile row now, so later code never has to handle "no profile".
     if data.role == Role.PATIENT:
-        db.add(PatientProfile(user_id=user.id, full_name=data.full_name))
+        db.add(
+            PatientProfile(
+                user_id=user.id,
+                full_name=data.full_name,
+                gender=data.gender,
+                date_of_birth=data.date_of_birth,
+            )
+        )
     else:
         db.add(ProviderProfile(user_id=user.id, full_name=data.full_name))
+    _audit_consent(db, user)
 
     response, _ = _issue_tokens(db, user)
     try:
@@ -88,6 +104,28 @@ def register(db: Session, data: RegisterRequest) -> AuthResponse:
         db.rollback()
         raise ApiError(409, "email_taken", "An account with this email already exists.") from exc
     return response
+
+
+def _audit_consent(db: Session, user: User) -> None:
+    audit.record(
+        db,
+        actor_id=user.id,
+        action="account.health_data_consent",
+        resource_type="user",
+        resource_id=user.id,
+        details={"consent_version": user.health_data_consent_version},
+    )
+
+
+def accept_consent(db: Session, user: User) -> UserOut:
+    """An account made before M16 (or before a new consent text) agrees once, at sign-in.
+    Agreeing again to the same text changes nothing."""
+    if user.consent_needed:
+        user.health_data_consent_at = _now()
+        user.health_data_consent_version = CONSENT_VERSION
+        _audit_consent(db, user)
+        db.commit()
+    return user_out(user)
 
 
 def login(db: Session, email: str, password: str) -> AuthResponse:
