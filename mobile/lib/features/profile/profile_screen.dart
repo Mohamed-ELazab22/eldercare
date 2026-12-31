@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/text/names.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
@@ -45,19 +46,20 @@ class ProfileScreen extends ConsumerWidget {
               ],
               data: (p) => _profileSection(context, l10n, p),
             ),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              key: const Key('change-password'),
-              onPressed: () => context.push('/profile/password'),
-              icon: const Icon(Icons.lock_outline),
-              label: Text(l10n.changePassword),
-            ),
-            const SizedBox(height: 12),
+            // M16 (Figma): "Display and voice", then "Account".
+            _SectionTitle(l10n.profileDisplaySection),
             OutlinedButton.icon(
               key: const Key('open-assistant-settings'),
               onPressed: () => context.push('/profile/assistant'),
               icon: const Icon(Icons.record_voice_over_outlined),
               label: Text(l10n.openAssistantSettings),
+            ),
+            _SectionTitle(l10n.profileAccountSection),
+            OutlinedButton.icon(
+              key: const Key('change-password'),
+              onPressed: () => context.push('/profile/password'),
+              icon: const Icon(Icons.lock_outline),
+              label: Text(l10n.changePassword),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -93,20 +95,67 @@ class ProfileScreen extends ConsumerWidget {
     AppLocalizations l10n,
     Profile p,
   ) => [
-    Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
-    const SizedBox(height: 4),
-    Text(p.email),
-    const SizedBox(height: 8),
-    Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        Chip(
-          avatar: const Icon(Icons.badge_outlined),
-          label: Text(roleName(l10n, p.role)),
+    // M16 (Figma): a person card with the name as others address them.
+    Card(
+      key: const Key('person-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: CircleAvatar(
+                radius: 32,
+                backgroundColor: AppColors.soft,
+                foregroundColor: AppColors.primary,
+                child: Text(
+                  p.fullName.trim().isEmpty ? '?' : p.fullName.trim()[0],
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    switch (p) {
+                      PatientProfile(:final gender) => patientTitled(
+                        l10n,
+                        p.fullName,
+                        gender,
+                      ),
+                      _ => doctorTitled(l10n, p.fullName),
+                    },
+                    key: const Key('person-name'),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(p.email),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Chip(
+                        avatar: const Icon(Icons.badge_outlined),
+                        label: Text(roleName(l10n, p.role)),
+                      ),
+                      if (p is ProviderProfile && p.isDemoAccount)
+                        const DemoBadge(),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        if (p is ProviderProfile && p.isDemoAccount) const DemoBadge(),
-      ],
+      ),
     ),
     const SizedBox(height: 16),
     if (p is ProviderProfile && !p.profileCompleted) ...[
@@ -177,6 +226,24 @@ String genderLabel(AppLocalizations l10n, String? gender) => switch (gender) {
 
 String languageLabel(AppLocalizations l10n, String code) =>
     code == 'ar' ? l10n.languageArabic : l10n.languageEnglish;
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 8),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+    ),
+  );
+}
 
 class _Detail extends StatelessWidget {
   const _Detail(this.label, this.value);

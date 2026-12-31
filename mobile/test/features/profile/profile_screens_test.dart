@@ -108,6 +108,56 @@ void main() {
       await expectAccessibleTapTargets(tester);
     });
 
+    testWidgets('M16: the person card uses the title, and settings come in '
+        '"Display and voice" then "Account"', (tester) async {
+      await pumpApp(
+        tester,
+        backend: profileBackend(patientJson()),
+        storage: MemoryTokenStorage(session('a', 'r')),
+      );
+      await openProfile(tester);
+
+      expect(
+        tester.widget<Text>(find.byKey(const Key('person-name'))).data,
+        'Mrs. Sara Ali',
+      );
+      await tester.scrollUntilVisible(
+        find.text('Account'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        tester.getTopLeft(find.text('Display and voice')).dy,
+        lessThan(tester.getTopLeft(find.text('Account')).dy),
+      );
+    });
+
+    testWidgets('M16: the person card of a doctor says Dr.', (tester) async {
+      await pumpApp(
+        tester,
+        backend: profileBackend(providerJson(UserRole.doctor, completed: true)),
+        storage: MemoryTokenStorage(session('a', 'r', role: UserRole.doctor)),
+      );
+      await openProfile(tester);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('person-name'))).data,
+        'Dr. Ahmed Kamal',
+      );
+    });
+
+    testWidgets('M16: Arabic person card: أ/ for the patient', (tester) async {
+      await pumpApp(
+        tester,
+        backend: profileBackend(patientJson(language: 'ar')),
+        storage: MemoryTokenStorage(session('a', 'r')),
+      );
+      await openProfile(tester);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('person-name'))).data,
+        'أ/ Sara Ali',
+      );
+    });
+
     testWidgets('the saved language is applied after sign-in', (tester) async {
       await pumpApp(
         tester,

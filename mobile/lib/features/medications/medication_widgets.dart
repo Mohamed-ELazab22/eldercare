@@ -215,7 +215,7 @@ class MedicationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       color: ended ? AppColors.background : null,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -227,7 +227,10 @@ class MedicationCard extends StatelessWidget {
                   child: MedicineName(
                     medication.enteredName,
                     arabicName: medication.product?.brandNameAr,
-                    style: textTheme.titleMedium,
+                    // M16 (Figma): the name is the card's heading.
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -333,7 +336,9 @@ class ReminderCard extends StatelessWidget {
                     child: MedicineName(
                       reminder.medicationName,
                       arabicName: reminder.product?.brandNameAr,
-                      style: textTheme.titleMedium,
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   if (onTap != null) const Icon(Icons.chevron_right),

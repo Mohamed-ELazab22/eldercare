@@ -863,5 +863,7 @@
   "navPatients": "المرضى",
   "navRequests": "الطلبات",
   "requestsIntro": "للارتباط بمريض، أدخل الكود الذي أعطاك إياه، أو أنشئ كودًا له.",
-  "physioPatientsEmpty": "لا يوجد مرضى حاليون بعد. تظهر هنا الإحالات المقبولة."
+  "physioPatientsEmpty": "لا يوجد مرضى حاليون بعد. تظهر هنا الإحالات المقبولة.",
+  "profileDisplaySection": "العرض والصوت",
+  "profileAccountSection": "الحساب"
 }
