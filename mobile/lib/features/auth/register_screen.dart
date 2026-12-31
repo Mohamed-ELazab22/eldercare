@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -104,7 +105,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       appBar: AppBar(actions: const [LanguageSwitchButton()]),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           child: Form(
             key: _form,
             child: AutofillGroup(
@@ -235,7 +236,7 @@ class _DemoNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     key: const Key('demo-note'),
-    padding: const EdgeInsets.all(12),
+    padding: AppSpace.card,
     decoration: BoxDecoration(
       color: AppColors.warningBg,
       borderRadius: BorderRadius.circular(AppRadius.input),

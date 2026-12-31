@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../l10n/app_localizations.dart';
 import 'food_models.dart';
 import 'food_repository.dart';
@@ -61,7 +62,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 16),
+    margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(

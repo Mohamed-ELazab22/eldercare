@@ -7,6 +7,7 @@ import '../../core/widgets/app_nav_bar.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/clock.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
@@ -178,7 +179,7 @@ class HomeScreen extends ConsumerWidget {
             // the list, which may drop items scrolled out of view.
             if (role == UserRole.patient) const LargerTextQuestion(),
             ListView(
-              padding: const EdgeInsets.all(24),
+              padding: AppSpace.screen,
               children: [
                 // M4: the dose a tapped notification was for, at the very top.
                 if (role == UserRole.patient) const AskedNowCard(),
@@ -297,7 +298,7 @@ class _HomeHeader extends ConsumerWidget {
           Text(
             homeGreeting(l10n, profile, now),
             key: const Key('greeting'),
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            style: text.headlineMedium,
           ),
           const SizedBox(height: 4),
           Text(

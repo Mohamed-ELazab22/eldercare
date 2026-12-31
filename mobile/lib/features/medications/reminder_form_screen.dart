@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/clock.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart'
     show RecordFormState, optionalText, requiredText;
@@ -195,7 +197,7 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           widget.reminder == null
               ? l10n.addReminderTitle
               : l10n.editReminderTitle,
@@ -205,10 +207,10 @@ class _ReminderFormState extends ConsumerState<ReminderFormScreen>
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               Card(
-                color: AppColors.background,
+                color: AppColors.soft,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: IconLine(

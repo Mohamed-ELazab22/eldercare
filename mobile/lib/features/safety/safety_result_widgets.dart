@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medication_widgets.dart' show IconLine;
 import 'safety_models.dart';
@@ -219,7 +220,7 @@ class _FindingCard extends StatelessWidget {
     };
     final version = ltrPart(finding.sourceVersion);
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -313,7 +314,7 @@ class _GapCard extends StatelessWidget {
       GapReason.other => null,
     };
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -355,7 +356,7 @@ class _AiWarningCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.soft,

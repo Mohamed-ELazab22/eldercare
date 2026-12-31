@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/text/bidi.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../l10n/app_localizations.dart';
 import 'rehab_models.dart';
 
@@ -70,8 +71,8 @@ class LabelledText extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 2),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
           Text(
             isolatedPart(text!),
             style: Theme.of(context).textTheme.bodyLarge,
@@ -112,7 +113,7 @@ class OccurrenceTile extends StatelessWidget {
     return Card(
       key: Key('occurrence-${o.exerciseId}-${o.scheduledAt.toIso8601String()}'),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: AppSpace.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -257,7 +258,7 @@ class ReportCard extends StatelessWidget {
     return Card(
       key: Key('report-${report.id}'),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: AppSpace.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

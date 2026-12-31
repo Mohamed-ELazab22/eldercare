@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../care/care_models.dart';
@@ -110,7 +112,7 @@ class SectionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: ListTile(
         minTileHeight: 64,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -140,10 +142,10 @@ class MyRecordsScreen extends ConsumerWidget {
     if (auth is! SignedIn) return const SizedBox.shrink();
     final user = auth.user;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.myRecordsTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.myRecordsTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             RecordsOverview(
               patientId: user.id,

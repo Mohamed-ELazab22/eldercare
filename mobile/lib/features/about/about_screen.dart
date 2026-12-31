@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/brand.dart';
+import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medication_widgets.dart' show IconLine;
 import '../safety/safety_result_widgets.dart' show DataSourcesLine;
@@ -14,10 +16,10 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.aboutTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.aboutTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           children: [
             const Align(
               alignment: AlignmentDirectional.centerStart,

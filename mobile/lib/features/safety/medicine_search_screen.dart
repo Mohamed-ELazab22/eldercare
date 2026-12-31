@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../medications/medication_widgets.dart' show IconLine, SectionError;
@@ -210,13 +211,13 @@ class _MedicineSearchScreenState extends ConsumerState<MedicineSearchScreen> {
     final matches = _matches;
     final selected = _selected;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.chooseMedicineTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.chooseMedicineTitle)),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: AppSpace.screen,
                 children: [
                   TextField(
                     key: const Key('medicine-search'),
@@ -324,7 +325,7 @@ class _ProductOption extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: Card(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

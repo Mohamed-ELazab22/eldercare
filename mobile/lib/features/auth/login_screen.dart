@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -64,7 +65,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       appBar: AppBar(actions: const [LanguageSwitchButton()]),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: AppSpace.screen,
           child: Form(
             key: _form,
             child: AutofillGroup(

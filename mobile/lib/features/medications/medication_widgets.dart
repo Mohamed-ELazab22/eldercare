@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/text/names.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../l10n/app_localizations.dart';
 import '../records/record_widgets.dart' show formatDate;
 import '../safety/safety_widgets.dart' show ingredientList, productTitle;
@@ -212,10 +213,10 @@ class MedicationCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final ended = medication.state != MedicationState.active;
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: ended ? AppColors.background : null,
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
+      color: ended ? AppColors.soft : null,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: AppSpace.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -320,7 +321,7 @@ class ReminderCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -390,7 +391,7 @@ class SectionError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

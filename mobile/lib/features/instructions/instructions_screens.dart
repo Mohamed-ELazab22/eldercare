@@ -6,6 +6,7 @@ import '../../core/text/names.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/text/bidi.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../assistant/read_aloud.dart';
@@ -54,14 +55,14 @@ class InstructionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: theme.labelLarge),
+                Text(label, style: theme.bodySmall),
                 Text(isolatedPart(text), style: theme.bodyLarge),
               ],
             ),
           );
     return Card(
       key: Key('instruction-${i.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -190,12 +191,12 @@ class MyInstructionsScreen extends ConsumerWidget {
     if (auth is! SignedIn) return const SizedBox.shrink();
     final provider = patientInstructionsProvider(auth.user.id);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.myInstructions)),
+      appBar: AppBar(title: AppBarTitle(l10n.myInstructions)),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(provider.future),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               InstructionList(
                 instructions: ref.watch(provider),
@@ -251,7 +252,7 @@ class DoctorInstructionsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.instructionsTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.instructionsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('new-instruction'),
         onPressed: open,
@@ -262,7 +263,7 @@ class DoctorInstructionsScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(provider.future),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            padding: AppSpace.screenAboveFab,
             children: [
               InstructionList(
                 instructions: ref.watch(provider),
@@ -508,7 +509,7 @@ class _InstructionFormScreenState extends ConsumerState<InstructionFormScreen> {
           );
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           widget.existing == null
               ? l10n.newInstruction
               : l10n.reviseInstruction,
@@ -516,7 +517,7 @@ class _InstructionFormScreenState extends ConsumerState<InstructionFormScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             if (!_locked && widget.rehabilitationShared) ...[
               SegmentedButton<InstructionRecipient>(

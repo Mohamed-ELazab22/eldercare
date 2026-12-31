@@ -264,10 +264,12 @@ void main() {
     expect(find.text(_content['patient_instructions']!), findsOneWidget);
     expect(find.byKey(const Key('voice-missing-terms')), findsNothing);
 
+    await scrollTo(tester, find.byKey(const Key('draft-patient')));
     await tester.enterText(
       find.byKey(const Key('draft-patient')),
       'Concor 2.5 mg once daily',
     );
+    await scrollTo(tester, find.byKey(const Key('draft-precautions')));
     await tester.enterText(
       find.byKey(const Key('draft-precautions')),
       'Stop if dizzy',

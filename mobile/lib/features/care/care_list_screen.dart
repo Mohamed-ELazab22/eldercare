@@ -7,6 +7,7 @@ import '../../core/text/names.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../profile/profile_models.dart';
@@ -46,13 +47,13 @@ class CareListScreen extends ConsumerWidget {
       // M16: shown only when this screen is one of the role's tabs.
       bottomNavigationBar: const AppNavBar(),
       appBar: AppBar(
-        title: Text(_isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle),
+        title: AppBarTitle(_isPatient ? l10n.careTeamTitle : l10n.myPatientsTitle),
       ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(myRelationshipsProvider.future),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               if (profile is ProviderProfile && !profile.profileCompleted) ...[
                 const ProfileIncompleteNotice(),

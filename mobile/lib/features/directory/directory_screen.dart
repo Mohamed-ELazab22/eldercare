@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../profile/profile_models.dart';
@@ -76,10 +77,10 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.directoryTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.directoryTitle)),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpace.screen,
           children: [
             TextField(
               key: const Key('directory-search'),
@@ -142,7 +143,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
       Text(
         l10n.directoryCount(_total),
         key: const Key('directory-count'),
-        style: Theme.of(context).textTheme.labelLarge,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
       const SizedBox(height: 8),
       for (final entry in _items) _EntryCard(entry),

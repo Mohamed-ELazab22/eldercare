@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/text/bidi.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/time/clock.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
@@ -130,7 +131,7 @@ class PatientMedicationsScreen extends ConsumerWidget {
     final reminders = ref.watch(sharedRemindersProvider(patientId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sectionMedications)),
+      appBar: AppBar(title: AppBarTitle(l10n.sectionMedications)),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-medication'),
         onPressed: () => _openForm(context, ref),
@@ -144,7 +145,7 @@ class PatientMedicationsScreen extends ConsumerWidget {
             ref.invalidate(sharedRemindersProvider(patientId));
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpace.screen,
             children: [
               MedicationSectionHeader(
                 key: const Key('doctor-meds-section'),
@@ -582,7 +583,7 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           original == null ? l10n.addMedication : l10n.editMedication,
         ),
       ),
@@ -590,7 +591,7 @@ class _DoctorMedicationFormState extends ConsumerState<DoctorMedicationForm>
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpace.screen,
             children: [
               if (original == null) ...[
                 _MedicineField(

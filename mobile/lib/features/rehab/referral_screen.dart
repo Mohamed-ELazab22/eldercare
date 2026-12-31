@@ -6,6 +6,7 @@ import '../progress/progress_repository.dart';
 import '../progress/progress_screen.dart';
 import '../../core/api/error_messages.dart';
 import '../../core/auth/session.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../core/text/bidi.dart';
 import '../../l10n/app_localizations.dart';
@@ -98,7 +99,7 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
     final auth = ref.watch(authControllerProvider);
     final referral = ref.watch(referralProvider(_id));
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.rehabTitle)),
+      appBar: AppBar(title: AppBarTitle(l10n.rehabTitle)),
       body: SafeArea(
         child: switch ((auth, referral)) {
           (SignedIn(:final user), AsyncValue(:final value?)) =>
@@ -130,7 +131,7 @@ class _ReferralScreenState extends ConsumerState<ReferralScreen> {
             r.status == ReferralStatus.completed ||
             r.hasPlan);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpace.screen,
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -377,7 +378,7 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
+    margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
     child: ListTile(leading: Icon(icon), title: Text(text)),
   );
 }
@@ -476,9 +477,9 @@ class _PlanSection extends ConsumerWidget {
         for (final e in p.exercises)
           Card(
             key: Key('exercise-${e.id}'),
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: AppSpace.card,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

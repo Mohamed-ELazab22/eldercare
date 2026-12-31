@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_controller.dart';
@@ -53,7 +54,7 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(relationship?.counterpart.fullName ?? l10n.patientTitle),
+        title: AppBarTitle(relationship?.counterpart.fullName ?? l10n.patientTitle),
       ),
       body: SafeArea(child: _body(context, auth, relationships, relationship)),
     );
@@ -86,7 +87,7 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(myRelationshipsProvider.future),
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpace.screen,
         children: [
           Text(
             l10n.sharedByPatient,

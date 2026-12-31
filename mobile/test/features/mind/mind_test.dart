@@ -255,6 +255,7 @@ void main() {
     await pushRoute(tester, '/profile/assistant');
     final toggle = find.byKey(const Key('mind-games'));
     expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await scrollTo(tester, toggle);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(store.settings.mindGames, isFalse);

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_spacing.dart';
 
 /// The bundled Arabic font (see pubspec.yaml). It also has Latin letters, so
 /// brand names and "DDInter" in Arabic text use it too.
@@ -39,6 +40,66 @@ abstract final class AppRadius {
 const softShadow = [
   BoxShadow(color: Color(0x0F000000), offset: Offset(0, 3), blurRadius: 12),
 ];
+
+/// The type scale (M16 polish), the same steps in Arabic and English:
+/// display 28 > title 24 > app bar 22 > section 20 > card title 18 >
+/// body 17 > caption 14. Body text is never below 17.
+abstract final class TypeScale {
+  static const display = 28.0;
+  static const title = 24.0;
+  static const appBarTitle = 22.0;
+  static const section = 20.0;
+  static const cardTitle = 18.0;
+  static const body = 17.0;
+  static const caption = 14.0;
+}
+
+/// Line height for a size: more for small text than for headings, and more
+/// for Arabic (Cairo), whose letters and marks need room above and below.
+double _lineHeight(double size, String languageCode) {
+  final english = size >= TypeScale.section
+      ? 1.3
+      : size >= TypeScale.body
+      ? 1.45
+      : 1.4;
+  return languageCode == 'en' ? english : english + 0.15;
+}
+
+TextStyle _style(double size, FontWeight weight, double height) => TextStyle(
+  fontSize: size,
+  fontWeight: weight,
+  height: height,
+  // Extra line height goes equally above and below, so single lines stay
+  // centred in buttons and chips.
+  leadingDistribution: TextLeadingDistribution.even,
+);
+
+/// Every text role with an explicit size, weight and line height, so that
+/// screens get the same steps whatever role they use.
+TextTheme appTextTheme(TextTheme base, String languageCode) {
+  TextStyle? role(TextStyle? style, double size, FontWeight weight) =>
+      style?.merge(_style(size, weight, _lineHeight(size, languageCode)));
+  const regular = FontWeight.w400;
+  const semi = FontWeight.w600;
+  const bold = FontWeight.w700;
+  return base.copyWith(
+    displayLarge: role(base.displayLarge, 40, bold),
+    displayMedium: role(base.displayMedium, 34, bold),
+    displaySmall: role(base.displaySmall, 30, bold),
+    headlineLarge: role(base.headlineLarge, 30, bold),
+    headlineMedium: role(base.headlineMedium, TypeScale.display, bold),
+    headlineSmall: role(base.headlineSmall, TypeScale.title, bold),
+    titleLarge: role(base.titleLarge, TypeScale.section, bold),
+    titleMedium: role(base.titleMedium, TypeScale.cardTitle, semi),
+    titleSmall: role(base.titleSmall, TypeScale.body, semi),
+    bodyLarge: role(base.bodyLarge, TypeScale.cardTitle, regular),
+    bodyMedium: role(base.bodyMedium, TypeScale.body, regular),
+    bodySmall: role(base.bodySmall, TypeScale.caption, regular),
+    labelLarge: role(base.labelLarge, 16, semi),
+    labelMedium: role(base.labelMedium, TypeScale.caption, semi),
+    labelSmall: role(base.labelSmall, 13, semi),
+  );
+}
 
 /// The text scale to use: the phone's own, times [elderlyTextFactor] in
 /// elderly mode, capped at [maxTextScale]. Never smaller than the phone's.
@@ -151,10 +212,7 @@ ThemeData _baseTheme(String languageCode) {
   const buttonSize = Size(48, 48);
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.background,
-    textTheme: base.textTheme.copyWith(
-      bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 16),
-      bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 18),
-    ),
+    textTheme: appTextTheme(base.textTheme, languageCode),
     // M16: no coloured bar; the title sits on the background, as in Figma.
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.background,
@@ -164,9 +222,14 @@ ThemeData _baseTheme(String languageCode) {
       scrolledUnderElevation: 0,
       iconTheme: const IconThemeData(color: AppColors.primary),
       actionsIconTheme: const IconThemeData(color: AppColors.primary),
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(
+      titleTextStyle: _style(
+        TypeScale.appBarTitle,
+        FontWeight.bold,
+        _lineHeight(TypeScale.appBarTitle, languageCode),
+      ).copyWith(
         color: AppColors.text,
-        fontWeight: FontWeight.bold,
+        fontFamily: family,
+        fontFamilyFallback: base.textTheme.titleLarge?.fontFamilyFallback,
       ),
     ),
     cardTheme: CardThemeData(
@@ -174,6 +237,9 @@ ThemeData _baseTheme(String languageCode) {
       surfaceTintColor: Colors.transparent,
       elevation: 2,
       shadowColor: const Color(0x40000000),
+      // One gap between cards everywhere (M16 polish), and cards line up
+      // with the rest of the screen at the sides.
+      margin: const EdgeInsets.only(bottom: AppSpace.cardGap),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
