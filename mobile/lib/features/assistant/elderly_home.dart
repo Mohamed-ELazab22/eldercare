@@ -94,6 +94,20 @@ class LargerTextQuestion extends ConsumerStatefulWidget {
   ConsumerState<LargerTextQuestion> createState() => _LargerTextQuestionState();
 }
 
+/// Whether the first-launch questions (larger text, then the reminder
+/// permissions) are finished in this app session: answered, dismissed, or
+/// not needed. Noor waits for it before her one-time introduction, so she
+/// never speaks over a question.
+class FirstLaunchQuestions extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void finished() => state = true;
+}
+
+final firstLaunchQuestionsDoneProvider =
+    NotifierProvider<FirstLaunchQuestions, bool>(FirstLaunchQuestions.new);
+
 class _LargerTextQuestionState extends ConsumerState<LargerTextQuestion> {
   @override
   void initState() {
@@ -102,8 +116,14 @@ class _LargerTextQuestionState extends ConsumerState<LargerTextQuestion> {
   }
 
   Future<void> _ask() async {
-    await _askLargerText();
-    await _askPermissions();
+    try {
+      await _askLargerText();
+      await _askPermissions();
+    } finally {
+      if (mounted) {
+        ref.read(firstLaunchQuestionsDoneProvider.notifier).finished();
+      }
+    }
   }
 
   Future<void> _askPermissions() async {
