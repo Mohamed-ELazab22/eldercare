@@ -757,11 +757,10 @@
   "elderlyModeTitle": "خط أكبر وأوضح",
   "elderlyModeHint": "خط أكبر وألوان أوضح وزراير أكبر. والصفحة الرئيسية بتعرض أهم الحاجات بس.",
   "assistantVoiceTitle": "نور تتكلم بصوت عالي",
-  "assistantVoiceHint": "نور بتقول تذكيرات قصيرة والتطبيق مفتوح. عمرها ما بتتكلم من إشعار.",
+  "assistantVoiceHint": "نور بتتكلم لما تدوس عليها والتطبيق مفتوح. عمرها ما بتتكلم من إشعار.",
   "sayNamesTitle": "يقول الأسماء",
   "sayNamesHint": "نور بتقول أسماء أدويتك وتمارينك، واللي حواليك ممكن يسمعوها.",
   "assistantSettingsOnPhone": "الإعدادات دي متسجلة على الموبايل ده بس.",
-  "assistantIdle": "أنا هنا أفكرك بأدويتك وتمارينك.",
   "assistantName": "نور",
   "assistantIntro": "أنا نور، بفكّرك بمواعيدك، والدكتور هو اللي بيقرر",
   "assistantDoseDue": "جه ميعاد دواك.",
@@ -777,7 +776,6 @@
   "assistantNoArabicVoice": "مفيش صوت عربي على الموبايل ده، فالكلام بيظهر مكتوب بس. لإضافته: إعدادات الموبايل ← تحويل النص إلى كلام.",
   "assistantNoEnglishVoice": "مفيش صوت إنجليزي على الموبايل ده، فالكلام بيظهر مكتوب بس. لإضافته: إعدادات الموبايل ← تحويل النص إلى كلام.",
   "assistantSpeechFailed": "الموبايل ما قدرش يتكلم المرة دي، فالكلام ظاهر مكتوب بس.",
-  "assistantRepeat": "قولها تاني",
   "readAloud": "اقرالي بصوت عالي",
   "readAloudStop": "وقّف القراية",
   "readAloudNoArabicVoice": "مفيش صوت عربي على الموبايل ده. الكلام مكتوب فوق.",
@@ -884,5 +882,11 @@
   "homeExercisesDays": "{done} من {total}",
   "homeExercisesCaption": "{gender, select, female{أيام عملتي فيها تمرين، آخر 7 أيام} other{أيام عملت فيها تمرين، آخر 7 أيام}}",
   "homeNoExercisesPlanned": "مفيش تمارين مطلوبة الأيام دي",
-  "saveFor": "{form, select, patientFemale{سجّلي} patient{سجّل} other{حفظ}}"
+  "saveFor": "{form, select, patientFemale{سجّلي} patient{سجّل} other{حفظ}}",
+  "assistantTapHint": "دوس هنا وأنا أقولك عندك إيه النهارده",
+  "assistantStopHint": "دوس عشان نور تسكت",
+  "assistantMore": "{count, plural, =1{وعندك حاجة كمان} =2{وعندك حاجتين كمان} few{وعندك {count} حاجات كمان} other{وعندك {count} حاجة كمان}}",
+  "assistantNothingNow": "مفيش حاجة مستنياك دلوقتي.",
+  "assistantExerciseLater": "عندك تمارين النهارده.",
+  "assistantExerciseLaterNamed": "عندك تمارين النهارده: {names}."
 }

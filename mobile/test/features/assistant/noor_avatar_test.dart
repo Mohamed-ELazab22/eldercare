@@ -3,16 +3,20 @@ import 'package:eldercare/features/assistant/assistant_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Noor's ring (M16): glows only while she speaks; still with reduce motion.
+/// Noor's ring (M16): glows while she speaks, pulses gently while she waits
+/// for a tap (phone test, 2027-01-01); still with reduce motion.
 Future<void> pumpAvatar(
   WidgetTester tester, {
   required bool speaking,
   bool reduceMotion = false,
+  int? pulse,
 }) => tester.pumpWidget(
   MediaQuery(
     data: MediaQueryData(disableAnimations: reduceMotion),
     child: MaterialApp(
-      home: Center(child: AssistantAvatar(speaking: speaking)),
+      home: Center(
+        child: AssistantAvatar(speaking: speaking, pulse: pulse),
+      ),
     ),
   ),
 );
@@ -51,6 +55,31 @@ void main() {
     await pumpAvatar(tester, speaking: true, reduceMotion: true);
     await tester.pump(const Duration(seconds: 1));
     expect(ring(tester).boxShadow, isNotEmpty);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('waiting for a tap: three gentle pulses, then at rest', (
+    tester,
+  ) async {
+    await pumpAvatar(tester, speaking: false, pulse: 0);
+    await tester.pump(noorPulseLength ~/ 2);
+    expect(ring(tester).boxShadow, isNotEmpty);
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await tester.pump(noorPulseLength * noorPulses);
+    expect(ring(tester).boxShadow, isEmpty);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    // A new pulse value (Home's minute tick) pulses again.
+    await pumpAvatar(tester, speaking: false, pulse: 1);
+    await tester.pump(noorPulseLength ~/ 2);
+    expect(ring(tester).boxShadow, isNotEmpty);
+  });
+
+  testWidgets('reduce motion: no pulse while waiting', (tester) async {
+    await pumpAvatar(tester, speaking: false, pulse: 0, reduceMotion: true);
+    await tester.pump(noorPulseLength ~/ 2);
+    expect(ring(tester).boxShadow, isEmpty);
     expect(tester.hasRunningAnimations, isFalse);
   });
 

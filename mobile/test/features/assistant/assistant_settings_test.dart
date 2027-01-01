@@ -153,7 +153,7 @@ void main() {
     tester,
   ) async {
     final store = MemoryAssistantSettingsStore(
-      const AssistantSettings(largerTextAsked: true),
+      const AssistantSettings(largerTextAsked: true, noorIntroduced: true),
     );
     await openSettings(tester, store: store);
 
@@ -174,6 +174,7 @@ void main() {
         voiceOn: false,
         sayNames: true,
         largerTextAsked: true,
+        noorIntroduced: true,
       ),
     );
     expect(store.saves, 3);

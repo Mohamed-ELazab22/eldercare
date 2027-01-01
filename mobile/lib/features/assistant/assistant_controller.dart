@@ -48,7 +48,9 @@ class AssistantState {
 /// - Speaks only while the app is in the foreground; speech stops when it
 ///   goes to the background. Nothing is spoken from a notification or a
 ///   background task.
-/// - Says each event once per app session; the bubble shows the last one.
+/// - Phone test of 2027-01-01: she speaks when the patient taps her
+///   ([speakNow]). The only thing said untapped is her one-time
+///   introduction ([announce]), and only with her voice on.
 /// - With the voice off, the bubble still shows the text.
 class AssistantController extends Notifier<AssistantState> {
   final _said = <String>{};
@@ -97,16 +99,14 @@ class AssistantController extends Notifier<AssistantState> {
     unawaited(_drain());
   }
 
-  /// Says the bubble's message again (a tap on the bubble).
-  Future<void> repeat() async {
-    final message = state.message;
-    if (message == null || _busy) return;
-    _busy = true;
-    try {
-      await _say(message, force: true);
-    } finally {
-      _busy = false;
-    }
+  /// Shows and says [message] now, because the patient tapped Noor: said
+  /// even with her voice switched off. Whatever she was saying stops first.
+  Future<void> speakNow(AssistantMessage message) async {
+    _queue.clear();
+    if (state.speaking) await _speech.stop();
+    if (!ref.mounted) return;
+    state = AssistantState(message: message);
+    await _say(message, force: true);
   }
 
   Future<void> stop() async {
