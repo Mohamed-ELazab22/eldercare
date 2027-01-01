@@ -49,10 +49,14 @@ Future<void> pumpApp(
         // As main() does: the assistant settings saved on the phone apply
         // from the first frame.
         // Tests about other screens start as if the first-launch question
-        // ("Would you like larger text?") was already answered.
+        // ("Would you like larger text?") was already answered and Noor had
+        // already introduced herself (she says it on the first sign-in).
         savedAssistantSettingsProvider.overrideWithValue(
           assistantStore?.settings ??
-              const AssistantSettings(largerTextAsked: true),
+              const AssistantSettings(
+                largerTextAsked: true,
+                noorIntroduced: true,
+              ),
         ),
         ...overrides,
       ],

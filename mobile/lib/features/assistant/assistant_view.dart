@@ -21,24 +21,34 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// How long before an exercise the assistant mentions it (M12 decision 3).
+/// How soon an exercise must start to be called "coming up soon"; later
+/// ones today are "later today" (M12 decision 3).
 const exerciseHeadsUp = Duration(minutes: 15);
 
-/// The assistant at the top of the patient's Home (M12, ADR-038), named
-/// Noor in M16: her picture and a speech bubble. It notices four events while Home is open and
-/// hands each to [AssistantController], which says it once:
-/// - a dose is due now;
-/// - a dose is overdue (never "you forgot" or "you missed": it is past its
-///   time, and the patient should ask the doctor before taking it);
-/// - the doctor sent new instructions (never their content);
-/// - an exercise starts within 15 minutes.
+/// How far ahead exercises are looked up for today's summary.
+const exerciseLookAhead = Duration(hours: 12);
+
+/// Noor at the top of the patient's Home (M12, ADR-038; named in M16).
 ///
-/// Without "Say names aloud" it only says "your medicine" / "your
+/// Phone test of 2027-01-01: she never speaks on her own, except for her
+/// one-time introduction on the first sign-in on this phone. Her ring pulses
+/// gently and a line under her invites a tap. A tap says the most important
+/// thing of today, in this order:
+/// 1. doses past their time (never "you forgot" or "you missed": ask the
+///    doctor before taking it);
+/// 2. doses due now;
+/// 3. new instructions from the doctor (never their content);
+/// 4. exercises coming up today.
+/// With more than one thing, only the first is said and "And X more things"
+/// is shown; each further tap says the next one, then it starts again. A tap
+/// while she speaks stops her.
+///
+/// Without "Say names aloud" she only says "your medicine" / "your
 /// exercises".
 class AssistantView extends ConsumerStatefulWidget {
   const AssistantView({super.key});
 
-  /// How often the time-based events are checked.
+  /// How often the ring pulses again while she waits for a tap.
   static const checkEvery = Duration(minutes: 1);
 
   @override
@@ -50,22 +60,35 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
   AppLifecycleListener? _lifecycle;
   final _subscriptions = <ProviderSubscription<Object?>>[];
   List<UpcomingExercise> _exercises = const [];
+  var _newInstructions = false;
   var _checkingInstructions = false;
+
+  /// The summary item said last (its index) and how many there were, for
+  /// "And X more things"; null before the first tap.
+  ({int index, int count})? _shown;
+
+  /// Bumped to make the ring pulse again.
+  var _pulse = 0;
 
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(AssistantView.checkEvery, (_) => _check());
+    _ticker = Timer.periodic(AssistantView.checkEvery, (_) {
+      if (!mounted) return;
+      if (!ref.read(assistantProvider).speaking) setState(() => _pulse++);
+    });
     _lifecycle = AppLifecycleListener(onResume: _loadExercises);
-    _subscriptions
-      ..add(ref.listenManual(todayOccurrencesProvider, (_, _) => _check()))
-      ..add(
-        ref.listenManual<AsyncValue<int>>(unreadCountProvider, (_, next) {
-          if ((next.value ?? 0) > 0) unawaited(_checkInstructions());
-        }, fireImmediately: true),
-      );
+    _subscriptions.add(
+      ref.listenManual<AsyncValue<int>>(unreadCountProvider, (_, next) {
+        if ((next.value ?? 0) > 0) {
+          unawaited(_checkInstructions());
+        } else if (next.hasValue && _newInstructions) {
+          setState(() => _newInstructions = false);
+        }
+      }, fireImmediately: true),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _check();
+      _introduceOnce();
       _loadExercises();
     });
   }
@@ -82,27 +105,28 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
 
   bool get _sayNames => ref.read(assistantSettingsProvider).sayNames;
 
-  void _announce(String id, String text) {
-    final l10n = AppLocalizations.of(context);
-    final assistant = ref.read(assistantProvider.notifier);
-    // M16 (D1): the first time Noor speaks on this phone, she first says who
-    // she is. Only when her voice is on, so it is heard, not just flashed.
+  /// Her one-time introduction (M16, D1): shown, and said with her voice
+  /// on, the first time a patient's Home opens on this phone, even with
+  /// nothing to say about the day. The only time she speaks untapped.
+  void _introduceOnce() {
+    if (!mounted) return;
+    final auth = ref.read(authControllerProvider);
+    if (auth is! SignedIn || auth.user.role != UserRole.patient) return;
     final settings = ref.read(assistantSettingsProvider);
-    if (!settings.noorIntroduced && settings.voiceFor(UserRole.patient)) {
-      ref
-          .read(assistantSettingsProvider.notifier)
-          .update(settings.copyWith(noorIntroduced: true));
-      assistant.announce(
-        AssistantMessage(
-          id: 'intro',
-          text: l10n.assistantIntro,
-          languageCode: l10n.localeName,
-        ),
-      );
-    }
-    assistant.announce(
-      AssistantMessage(id: id, text: text, languageCode: l10n.localeName),
-    );
+    if (settings.noorIntroduced) return;
+    ref
+        .read(assistantSettingsProvider.notifier)
+        .update(settings.copyWith(noorIntroduced: true));
+    final l10n = AppLocalizations.of(context);
+    ref
+        .read(assistantProvider.notifier)
+        .announce(
+          AssistantMessage(
+            id: 'intro',
+            text: l10n.assistantIntro,
+            languageCode: l10n.localeName,
+          ),
+        );
   }
 
   String _names(Iterable<String> names) =>
@@ -113,18 +137,18 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
       ? (o.medicationNameAr ?? o.medicationName)
       : o.medicationName;
 
-  /// Exercise times in the next few hours (refreshed on resume).
+  /// Exercise times in the next hours (loaded when Home opens and again
+  /// when the app comes back to the foreground).
   Future<void> _loadExercises() async {
     final now = ref.read(clockProvider)().toUtc();
     try {
       final list = await ref
           .read(rehabRepositoryProvider)
-          .myExerciseOccurrences(now, now.add(const Duration(hours: 6)));
+          .myExerciseOccurrences(now, now.add(exerciseLookAhead));
       if (!mounted) return;
-      _exercises = list;
-      _check();
+      setState(() => _exercises = list);
     } catch (_) {
-      // No exercise heads-up this time; reminders still come.
+      // No exercise in the summary this time; reminders still come.
     }
   }
 
@@ -136,20 +160,13 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
     try {
       final page = await ref.read(notificationsRepositoryProvider).list();
       if (!mounted) return;
-      final newest = page.items
-          .where(
-            (n) =>
-                !n.isRead &&
-                (n.type == 'instruction_delivered' ||
-                    n.type == 'instruction_updated'),
-          )
-          .firstOrNull;
-      if (newest != null) {
-        _announce(
-          'instruction:${newest.id}',
-          AppLocalizations.of(context).assistantNewInstructions,
-        );
-      }
+      final any = page.items.any(
+        (n) =>
+            !n.isRead &&
+            (n.type == 'instruction_delivered' ||
+                n.type == 'instruction_updated'),
+      );
+      setState(() => _newInstructions = any);
     } catch (_) {
       // Checked again with the next poll.
     } finally {
@@ -157,63 +174,91 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
     }
   }
 
-  void _check() {
-    if (!mounted) return;
+  /// Today's summary, most important first: one sentence per item.
+  List<String> _items() {
     final l10n = AppLocalizations.of(context);
     final now = ref.read(clockProvider)();
     final names = _sayNames;
+    final items = <String>[];
 
     final today = ref.read(todayOccurrencesProvider).value;
     if (today != null) {
       final groups = groupToday(today.items, now);
-      // Due now: its time has come and it can be answered.
-      final due = groups.now.where((o) => !o.scheduledAt.isAfter(now));
-      final times = {for (final o in due) o.scheduledAt}.toList()..sort();
-      for (final at in times) {
-        final doses = due.where((o) => o.scheduledAt == at);
-        _announce(
-          'due:${at.toUtc().toIso8601String()}',
-          names
-              ? l10n.assistantDoseDueNamed(_names(doses.map(_doseName)))
-              : l10n.assistantDoseDue,
-        );
-      }
       final overdue = groups.overdue;
       if (overdue.isNotEmpty) {
         final many = overdue.length > 1;
         final list = _names(overdue.map(_doseName));
         // «اسأل / اسألي دكتورك»: the profile's gender, masculine when empty.
         final gender = genderOf(ref.read(myProfileProvider).value);
-        _announce('overdue:${overdue.map((o) => o.key).join(',')}', switch ((
-          names,
-          many,
-        )) {
+        items.add(switch ((names, many)) {
           (false, false) => l10n.assistantOverdue(gender),
           (false, true) => l10n.assistantOverdueMany(gender),
           (true, false) => l10n.assistantOverdueNamed(list, gender),
           (true, true) => l10n.assistantOverdueNamedMany(list, gender),
         });
       }
+      // Due now: its time has come and it can be answered.
+      final due = groups.now.where((o) => !o.scheduledAt.isAfter(now));
+      if (due.isNotEmpty) {
+        items.add(
+          names
+              ? l10n.assistantDoseDueNamed(_names(due.map(_doseName)))
+              : l10n.assistantDoseDue,
+        );
+      }
     }
 
-    final soon = _exercises.where(
-      (e) =>
-          e.status == 'due' &&
-          e.scheduledAt.isAfter(now) &&
-          !e.scheduledAt.isAfter(now.add(exerciseHeadsUp)),
-    );
-    final times = {for (final e in soon) e.scheduledAt}.toList()..sort();
-    for (final at in times) {
-      final exercises = soon.where((e) => e.scheduledAt == at);
-      _announce(
-        'exercise:${at.toUtc().toIso8601String()}',
-        names
-            ? l10n.assistantExerciseSoonNamed(
-                _names(exercises.map((e) => e.name)),
-              )
-            : l10n.assistantExerciseSoon,
+    if (_newInstructions) items.add(l10n.assistantNewInstructions);
+
+    final ahead = _exercises
+        .where((e) => e.status == 'due' && e.scheduledAt.isAfter(now))
+        .toList();
+    if (ahead.isNotEmpty) {
+      final soon = ahead.any(
+        (e) => !e.scheduledAt.isAfter(now.add(exerciseHeadsUp)),
       );
+      final list = _names(ahead.map((e) => e.name));
+      items.add(switch ((soon, names)) {
+        (true, false) => l10n.assistantExerciseSoon,
+        (true, true) => l10n.assistantExerciseSoonNamed(list),
+        (false, false) => l10n.assistantExerciseLater,
+        (false, true) => l10n.assistantExerciseLaterNamed(list),
+      });
     }
+    return items;
+  }
+
+  /// A tap: stops her while she speaks; otherwise says the next item.
+  void _onTap() {
+    final assistant = ref.read(assistantProvider.notifier);
+    if (ref.read(assistantProvider).speaking) {
+      unawaited(assistant.stop());
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final items = _items();
+    final String text;
+    if (items.isEmpty) {
+      text = l10n.assistantNothingNow;
+      setState(() => _shown = null);
+    } else {
+      final last = _shown;
+      // After the last item (or if the list changed size), start again.
+      final index = last == null || last.index + 1 >= items.length
+          ? 0
+          : last.index + 1;
+      text = items[index];
+      setState(() => _shown = (index: index, count: items.length));
+    }
+    unawaited(
+      assistant.speakNow(
+        AssistantMessage(
+          id: 'summary',
+          text: text,
+          languageCode: l10n.localeName,
+        ),
+      ),
+    );
   }
 
   @override
@@ -223,6 +268,8 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
     if (auth is! SignedIn || auth.user.role != UserRole.patient) {
       return const SizedBox.shrink();
     }
+    // Rebuilt when the doses change, so "And X more things" stays true.
+    ref.watch(todayOccurrencesProvider);
     final state = ref.watch(assistantProvider);
     final message = state.message;
     final note = switch (state) {
@@ -237,6 +284,21 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
     final elderly = ref.watch(
       assistantSettingsProvider.select((s) => s.elderlyMode),
     );
+
+    // Under her sentence: "And X more things" after a summary item with
+    // more to come; otherwise the invitation to tap.
+    final shown = _shown;
+    final more = message?.id == 'summary' && shown != null
+        ? shown.count - shown.index - 1
+        : 0;
+    final String? secondLine;
+    if (message == null) {
+      secondLine = null;
+    } else if (message.id == 'summary') {
+      secondLine = more > 0 ? l10n.assistantMore(more) : null;
+    } else {
+      secondLine = l10n.assistantTapHint;
+    }
 
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,13 +316,24 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
           ),
         ),
         Text(
-          message?.text ?? l10n.assistantIdle,
+          message?.text ?? l10n.assistantTapHint,
           key: const Key('assistant-text'),
           style: theme.textTheme.bodyLarge?.copyWith(
             color: AppColors.text,
             fontWeight: FontWeight.w600,
           ),
         ),
+        if (secondLine != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            secondLine,
+            key: Key(more > 0 ? 'assistant-more' : 'assistant-hint'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
         if (note != null) ...[
           const SizedBox(height: 8),
           Text(
@@ -273,13 +346,13 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
     );
 
     // M16: one white card with Noor's picture and her words (Figma "Noor
-    // bubble"). A tap says the sentence again.
+    // bubble"). Always tappable.
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Semantics(
         liveRegion: true,
-        button: message != null,
-        hint: message != null ? l10n.assistantRepeat : null,
+        button: true,
+        hint: state.speaking ? l10n.assistantStopHint : l10n.assistantTapHint,
         child: Material(
           key: const Key('assistant-bubble'),
           color: AppColors.surface,
@@ -293,9 +366,7 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
-            onTap: message == null
-                ? null
-                : () => ref.read(assistantProvider.notifier).repeat(),
+            onTap: _onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
               child: Padding(
@@ -303,7 +374,7 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AssistantAvatar(speaking: state.speaking),
+                    AssistantAvatar(speaking: state.speaking, pulse: _pulse),
                     const SizedBox(width: 12),
                     Expanded(child: words),
                   ],
@@ -317,13 +388,25 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
   }
 }
 
-/// Noor's look (M16): her picture in a circle with an accent ring. While she
-/// speaks the ring glows: a soft halo that grows and fades. With "reduce
-/// motion" the halo stays still instead. This is the only widget that draws
-/// her; a new picture is a new `assets/brand/noor.png`.
+/// Noor's look (M16): her picture in a circle with an accent ring.
+/// - While she speaks the ring glows: a soft halo that grows and fades.
+/// - While she waits for a tap, the ring pulses gently three times each
+///   time [pulse] changes (on Home's first frame and once a minute), then
+///   rests, so it invites a tap without moving all the time.
+/// - With "reduce motion" nothing moves: a still halo while she speaks.
+/// This is the only widget that draws her; a new picture is a new
+/// `assets/brand/noor.png`.
 class AssistantAvatar extends StatefulWidget {
-  const AssistantAvatar({super.key, required this.speaking, this.size = 56});
+  const AssistantAvatar({
+    super.key,
+    required this.speaking,
+    this.pulse,
+    this.size = 56,
+  });
   final bool speaking;
+
+  /// Changes to this start a gentle pulse (null: never pulses).
+  final int? pulse;
 
   /// Diameter in dp (Figma draws 68; 56 keeps Home short at large text).
   final double size;
@@ -332,28 +415,48 @@ class AssistantAvatar extends StatefulWidget {
   State<AssistantAvatar> createState() => _AssistantAvatarState();
 }
 
+/// How many gentle pulses, and how long each takes.
+const noorPulses = 3;
+const noorPulseLength = Duration(milliseconds: 1400);
+
 class _AssistantAvatarState extends State<AssistantAvatar>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _glow = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
+  late final _idle = AnimationController(
+    vsync: this,
+    duration: noorPulseLength * noorPulses,
+  );
+  var _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _update();
+    if (!_started) {
+      _started = true;
+      _startPulse();
+    }
   }
 
   @override
   void didUpdateWidget(AssistantAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
     _update();
+    if (widget.pulse != oldWidget.pulse) _startPulse();
   }
 
   bool get _still => MediaQuery.disableAnimationsOf(context);
 
+  void _startPulse() {
+    if (widget.pulse == null || widget.speaking || _still) return;
+    _idle.forward(from: 0);
+  }
+
   void _update() {
+    if (widget.speaking) _idle.stop();
     if (widget.speaking && !_still) {
       if (!_glow.isAnimating) _glow.repeat(reverse: true);
     } else {
@@ -366,15 +469,20 @@ class _AssistantAvatarState extends State<AssistantAvatar>
   @override
   void dispose() {
     _glow.dispose();
+    _idle.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: AnimatedBuilder(
-      animation: _glow,
+      animation: Listenable.merge([_glow, _idle]),
       builder: (context, child) {
         final t = _glow.value;
+        // 0 → 1 → 0 once per pulse, 0 when resting.
+        final p = _idle.isAnimating
+            ? (1 - (2 * ((_idle.value * noorPulses) % 1) - 1).abs())
+            : 0.0;
         return Container(
           key: const Key('assistant-avatar'),
           width: widget.size,
@@ -392,6 +500,12 @@ class _AssistantAvatarState extends State<AssistantAvatar>
                   color: AppColors.accent.withValues(alpha: 0.25 + 0.3 * t),
                   blurRadius: 6 + 10 * t,
                   spreadRadius: 1 + 4 * t,
+                )
+              else if (p > 0)
+                BoxShadow(
+                  color: AppColors.accent.withValues(alpha: 0.35 * p),
+                  blurRadius: 4 + 8 * p,
+                  spreadRadius: 3 * p,
                 ),
             ],
           ),

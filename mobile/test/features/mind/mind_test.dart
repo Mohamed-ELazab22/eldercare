@@ -60,7 +60,7 @@ Future<void> _start(
     assistantStore:
         store ??
         MemoryAssistantSettingsStore(
-          const AssistantSettings(largerTextAsked: true),
+          const AssistantSettings(largerTextAsked: true, noorIntroduced: true),
         ),
     speech: speech,
     textScale: textScale,

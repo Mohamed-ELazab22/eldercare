@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:eldercare/app.dart';
 import 'package:eldercare/core/auth/session.dart';
 import 'package:eldercare/core/time/clock.dart';
@@ -121,6 +123,14 @@ Future<FakeSpeech> openHome(
 String bubbleText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('assistant-text'))).data!;
 
+Future<void> tapNoor(WidgetTester tester) async {
+  // Her picture, at the top of the bubble: a tall bubble (large text) may
+  // reach under the bottom bar. No scrolling: scrolled to the very top she
+  // would sit under the transparent app bar.
+  await tester.tap(find.byKey(const Key('assistant-avatar')));
+  await tester.pumpAndSettle();
+}
+
 List<String> said(FakeSpeech speech) => [for (final s in speech.spoken) s.text];
 
 void main() {
@@ -130,36 +140,112 @@ void main() {
     expect(languageOfText('Panadol مرتين'), 'ar');
   });
 
-  testWidgets('nothing to say: a calm idle line, and silence', (tester) async {
-    final speech = await openHome(tester, AssistantBackend());
+  testWidgets('she never speaks on her own: a tap hint under her, even with '
+      'a dose due', (tester) async {
+    final data = AssistantBackend()
+      ..occurrences.add(
+        occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+      )
+      ..notifications.add(notificationJson('instruction_delivered'));
+    final speech = await openHome(tester, data);
+    // A few minutes pass on Home: still silent.
+    await tester.pump(const Duration(minutes: 3));
+    await tester.pumpAndSettle();
 
+    expect(speech.spoken, isEmpty);
     expect(
       bubbleText(tester),
-      "I'm here to remind you about your medicines and exercises.",
+      "Tap here and I'll tell you what you have today",
     );
-    expect(speech.spoken, isEmpty);
   });
 
-  testWidgets('a dose due now: said once, generic by default', (tester) async {
+  testWidgets('a tap says the one thing of today; no "more" line', (
+    tester,
+  ) async {
     final data = AssistantBackend()
       ..occurrences.add(
         occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
       );
     final speech = await openHome(tester, data);
 
+    await tapNoor(tester);
+
     expect(said(speech), ["It's time for your medicine."]);
     expect(speech.spoken.single.language, 'en');
     expect(bubbleText(tester), "It's time for your medicine.");
     expect(said(speech).join(), isNot(contains('Amlodipine')));
-
-    // A reload of the doses does not say it again.
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(speech.spoken, hasLength(1));
+    expect(find.byKey(const Key('assistant-more')), findsNothing);
   });
 
-  testWidgets('a dose not yet at its time is not announced', (tester) async {
+  testWidgets('several things: most important first, "And X more things", '
+      'each tap the next one, then from the start', (tester) async {
+    final data = AssistantBackend()
+      ..occurrences.addAll([
+        occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+        occurrenceJson(
+          sourceId: 'm2',
+          at: _now.subtract(const Duration(hours: 3)),
+        ),
+      ])
+      ..notifications.add(notificationJson('instruction_delivered'))
+      ..exercises.add(exerciseJson(_now.add(const Duration(hours: 2))));
+    final speech = await openHome(tester, data);
+
+    const order = [
+      'A dose is past its time. Ask your doctor before taking it.',
+      "It's time for your medicine.",
+      'Your doctor has sent you new instructions.',
+      'You have exercises later today.',
+    ];
+    for (final (i, sentence) in order.indexed) {
+      await tapNoor(tester);
+      expect(said(speech).last, sentence);
+      final left = order.length - i - 1;
+      expect(
+        find.text(switch (left) {
+          0 => 'no more line',
+          1 => 'And 1 more thing',
+          _ => 'And $left more things',
+        }),
+        left == 0 ? findsNothing : findsOneWidget,
+      );
+    }
+    expect(find.byKey(const Key('assistant-more')), findsNothing);
+    // After the last one, a tap starts again from the most important.
+    await tapNoor(tester);
+    expect(said(speech).last, order.first);
+    expect(said(speech), hasLength(5));
+  });
+
+  testWidgets('a tap while she speaks stops her', (tester) async {
+    final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
+    final speech = FakeSpeech()..hold = Completer<void>();
+    await openHome(tester, data, speech: speech);
+
+    await tester.tap(find.byKey(const Key('assistant-bubble')));
+    await tester.pump();
+    expect(said(speech), ["It's time for your medicine."]);
+    final stopsBefore = speech.stops;
+
+    await tester.tap(find.byKey(const Key('assistant-bubble')));
+    await tester.pumpAndSettle();
+    expect(speech.stops, greaterThan(stopsBefore));
+    // Stopping does not say the next thing.
+    expect(said(speech), hasLength(1));
+  });
+
+  testWidgets('nothing today: a tap says so calmly', (tester) async {
+    final speech = await openHome(tester, AssistantBackend());
+
+    await tapNoor(tester);
+
+    expect(said(speech), ['Nothing is waiting for you right now.']);
+    expect(find.byKey(const Key('assistant-more')), findsNothing);
+  });
+
+  testWidgets('a dose not yet at its time is not in the summary', (
+    tester,
+  ) async {
     // Open for answers already (1 hour before), but its time has not come.
     final data = AssistantBackend()
       ..occurrences.add(
@@ -167,7 +253,8 @@ void main() {
       );
     final speech = await openHome(tester, data);
 
-    expect(speech.spoken, isEmpty);
+    await tapNoor(tester);
+    expect(said(speech), ['Nothing is waiting for you right now.']);
   });
 
   testWidgets('"Say names aloud" names the medicine', (tester) async {
@@ -182,6 +269,7 @@ void main() {
       settings: const AssistantSettings(sayNames: true),
     );
 
+    await tapNoor(tester);
     expect(said(speech), ["It's time for your Amlodipine 5 mg and Aspirin."]);
   });
 
@@ -194,6 +282,7 @@ void main() {
       );
     final speech = await openHome(tester, data);
 
+    await tapNoor(tester);
     expect(said(speech), [
       'A dose is past its time. Ask your doctor before taking it.',
     ]);
@@ -219,12 +308,15 @@ void main() {
       settings: const AssistantSettings(sayNames: true),
     );
 
+    await tapNoor(tester);
     expect(said(speech).single, contains('are past their time'));
     expect(said(speech).single, contains('Aspirin'));
     expect(said(speech).single, contains('Ask your doctor before taking them'));
   });
 
-  testWidgets('Arabic: Egyptian wording and the Arabic voice', (tester) async {
+  testWidgets('Arabic: Egyptian wording, the Arabic voice and the hint', (
+    tester,
+  ) async {
     final data = AssistantBackend(language: 'ar')
       ..occurrences.addAll([
         occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
@@ -234,13 +326,36 @@ void main() {
         ),
       ]);
     final speech = await openHome(tester, data, language: 'ar');
+    expect(bubbleText(tester), 'دوس هنا وأنا أقولك عندك إيه النهارده');
 
-    // The test patient is a woman: «اسألي … تاخديها».
+    // The test patient is a woman: «اسألي … تاخديها». Overdue comes first.
+    await tapNoor(tester);
     expect(said(speech), [
-      'جه ميعاد دواك.',
       'فيه جرعة فات ميعادها. اسألي دكتورك قبل ما تاخديها.',
     ]);
+    expect(find.text('وعندك حاجة كمان'), findsOneWidget);
+    await tapNoor(tester);
+    expect(said(speech).last, 'جه ميعاد دواك.');
     expect(speech.spoken.map((s) => s.language), everyElement('ar'));
+  });
+
+  testWidgets('Arabic: "And X more things" for 2 and 3', (tester) async {
+    final data = AssistantBackend(language: 'ar')
+      ..occurrences.addAll([
+        occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
+        occurrenceJson(
+          sourceId: 'm2',
+          at: _now.subtract(const Duration(hours: 3)),
+        ),
+      ])
+      ..notifications.add(notificationJson('instruction_delivered'))
+      ..exercises.add(exerciseJson(_now.add(const Duration(minutes: 10))));
+    await openHome(tester, data, language: 'ar');
+
+    await tapNoor(tester);
+    expect(find.text('وعندك 3 حاجات كمان'), findsOneWidget);
+    await tapNoor(tester);
+    expect(find.text('وعندك حاجتين كمان'), findsOneWidget);
   });
 
   testWidgets('Arabic: masculine when the profile has no gender', (
@@ -252,6 +367,7 @@ void main() {
       );
     final speech = await openHome(tester, data, language: 'ar');
 
+    await tapNoor(tester);
     expect(said(speech), ['فيه جرعة فات ميعادها. اسأل دكتورك قبل ما تاخدها.']);
   });
 
@@ -265,10 +381,11 @@ void main() {
       settings: const AssistantSettings(sayNames: true),
     );
 
+    await tapNoor(tester);
     expect(said(speech), ['جه ميعاد دوا أملوديبين.']);
   });
 
-  testWidgets('the voice switched off: the bubble shows it, nothing is said', (
+  testWidgets('the voice switched off: a tap still says it, as asked', (
     tester,
   ) async {
     final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
@@ -277,13 +394,9 @@ void main() {
       data,
       settings: const AssistantSettings(voiceOn: false),
     );
-
     expect(speech.spoken, isEmpty);
-    expect(bubbleText(tester), "It's time for your medicine.");
 
-    // A tap on the bubble says it again, as asked.
-    await tester.tap(find.byKey(const Key('assistant-bubble')));
-    await tester.pumpAndSettle();
+    await tapNoor(tester);
     expect(said(speech), ["It's time for your medicine."]);
   });
 
@@ -293,6 +406,7 @@ void main() {
     final speech = FakeSpeech()..voices.remove('en');
     await openHome(tester, data, speech: speech);
 
+    await tapNoor(tester);
     expect(speech.spoken, isEmpty);
     expect(bubbleText(tester), "It's time for your medicine.");
     expect(
@@ -306,6 +420,7 @@ void main() {
     final speech = FakeSpeech()..fail = true;
     await openHome(tester, data, speech: speech);
 
+    await tapNoor(tester);
     expect(
       find.text(
         'The phone could not speak this time, so the text is shown instead.',
@@ -314,17 +429,18 @@ void main() {
     );
   });
 
-  testWidgets('new instructions: announced, never their content', (
+  testWidgets('new instructions: in the summary, never their content', (
     tester,
   ) async {
     final data = AssistantBackend()
       ..notifications.add(notificationJson('instruction_delivered'));
     final speech = await openHome(tester, data);
 
+    await tapNoor(tester);
     expect(said(speech), ['Your doctor has sent you new instructions.']);
   });
 
-  testWidgets('a read instruction notification is not announced', (
+  testWidgets('a read instruction notification is not in the summary', (
     tester,
   ) async {
     final data = AssistantBackend()
@@ -332,16 +448,17 @@ void main() {
       ..notifications.add(notificationJson('referral_accepted'));
     final speech = await openHome(tester, data);
 
-    expect(speech.spoken, isEmpty);
+    await tapNoor(tester);
+    expect(said(speech), ['Nothing is waiting for you right now.']);
   });
 
-  testWidgets('an exercise within 15 minutes; not one further away', (
-    tester,
-  ) async {
+  testWidgets('exercises: "coming up soon" within 15 minutes, otherwise '
+      '"later today"', (tester) async {
     final data = AssistantBackend()
       ..exercises.add(exerciseJson(_now.add(const Duration(minutes: 40))));
     final speech = await openHome(tester, data);
-    expect(speech.spoken, isEmpty);
+    await tapNoor(tester);
+    expect(said(speech).last, 'You have exercises later today.');
 
     data.exercises
       ..clear()
@@ -350,7 +467,8 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(said(speech), ['Your exercises are coming up soon.']);
+    await tapNoor(tester);
+    expect(said(speech).last, 'Your exercises are coming up soon.');
   });
 
   testWidgets('an exercise with names', (tester) async {
@@ -362,6 +480,7 @@ void main() {
       settings: const AssistantSettings(sayNames: true),
     );
 
+    await tapNoor(tester);
     expect(said(speech), ['Your exercises are coming up soon: Sit to stand.']);
   });
 
@@ -369,6 +488,7 @@ void main() {
       'nothing is said there', (tester) async {
     final data = AssistantBackend()..occurrences.add(occurrenceJson(at: _now));
     final speech = await openHome(tester, data);
+    await tapNoor(tester);
     final stopsBefore = speech.stops;
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -377,7 +497,7 @@ void main() {
     await tester.pump();
     expect(speech.stops, greaterThan(stopsBefore));
 
-    // Something new arrives while in the background: shown, not said.
+    // Something new arrives while in the background: nothing is said.
     data.notifications.add(notificationJson('instruction_delivered'));
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ElderCareApp)),
@@ -427,63 +547,81 @@ void main() {
           overrides: [clockProvider.overrideWithValue(() => _now)],
         );
 
+        await tapNoor(tester);
+        await tapNoor(tester);
         expect(find.byKey(const Key('assistant-note')), findsOneWidget);
+        expect(find.byKey(const Key('assistant-more')), findsNothing);
+        await tapNoor(tester);
+        expect(find.byKey(const Key('assistant-more')), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
   }
 
   group('Noor introduces herself once (M16, D1)', () {
-    testWidgets('before her first sentence, then never again', (tester) async {
-      final data = AssistantBackend()
-        ..occurrences.add(
-          occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
-        );
+    testWidgets('on the first sign-in, said and shown even with nothing '
+        'today, then never again', (tester) async {
       final store = MemoryAssistantSettingsStore(
         const AssistantSettings(largerTextAsked: true),
       );
-      final speech = await openHome(tester, data, store: store);
+      final speech = await openHome(tester, AssistantBackend(), store: store);
 
-      expect(said(speech), [
+      expect(said(speech), ["I'm Noor. I remind you; your doctor decides."]);
+      expect(
+        bubbleText(tester),
         "I'm Noor. I remind you; your doctor decides.",
-        "It's time for your medicine.",
-      ]);
-      expect(bubbleText(tester), "It's time for your medicine.");
+      );
+      // The bubble invites a tap under the introduction.
+      expect(find.byKey(const Key('assistant-hint')), findsOneWidget);
       expect(store.settings.noorIntroduced, isTrue);
     });
 
+    testWidgets('not again once introduced', (tester) async {
+      final speech = await openHome(tester, AssistantBackend());
+
+      expect(speech.spoken, isEmpty);
+    });
+
     testWidgets('in Arabic, as agreed', (tester) async {
-      final data = AssistantBackend()
-        ..occurrences.add(
-          occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
-        );
       final speech = await openHome(
         tester,
-        data,
+        AssistantBackend(),
         language: 'ar',
         introduced: false,
       );
 
-      expect(
-        said(speech).first,
+      expect(said(speech), [
         'أنا نور، بفكّرك بمواعيدك، والدكتور هو اللي بيقرر',
-      );
+      ]);
       expect(speech.spoken.first.language, 'ar');
     });
 
-    testWidgets('with her voice off she waits until it is on', (tester) async {
-      final data = AssistantBackend()
-        ..occurrences.add(
-          occurrenceJson(at: _now.subtract(const Duration(minutes: 5))),
-        );
+    testWidgets('with her voice off: shown, not said', (tester) async {
       final store = MemoryAssistantSettingsStore(
         const AssistantSettings(largerTextAsked: true, voiceOn: false),
       );
-      final speech = await openHome(tester, data, store: store);
+      final speech = await openHome(tester, AssistantBackend(), store: store);
 
       expect(speech.spoken, isEmpty);
-      expect(bubbleText(tester), "It's time for your medicine.");
-      expect(store.settings.noorIntroduced, isFalse);
+      expect(
+        bubbleText(tester),
+        "I'm Noor. I remind you; your doctor decides.",
+      );
+      expect(store.settings.noorIntroduced, isTrue);
+    });
+
+    testWidgets('after the introduction a tap gives the summary', (
+      tester,
+    ) async {
+      final data = AssistantBackend()
+        ..occurrences.add(occurrenceJson(at: _now));
+      final speech = await openHome(tester, data, introduced: false);
+
+      await tapNoor(tester);
+      expect(said(speech), [
+        "I'm Noor. I remind you; your doctor decides.",
+        "It's time for your medicine.",
+      ]);
     });
 
     testWidgets('her name is shown above the sentence, not read out', (
