@@ -603,7 +603,6 @@
     }
   },
   "notificationPermissionText": "ElderCare needs permission to show notifications so it can remind you at medication times.",
-  "allowNotifications": "Allow notifications",
   "exactAlarmNotice": "Reminders may come a few minutes late, because exact alarms are not allowed.",
   "exactAlarmTitle": "Reminders on time",
   "exactAlarmExplanation": "To remind you exactly at the medication time, Android needs the \"Alarms & reminders\" permission for ElderCare. It is used only for your medication reminders. Without it, reminders still come, but may be a few minutes late.",
@@ -615,6 +614,18 @@
   "reminderHelpNotifications": "Keep notifications for ElderCare turned on.",
   "reminderHelpWindow": "The phone holds reminders for the next 3 days. Open ElderCare at least once every 3 days so reminders continue.",
   "reminderHelpPrivacy": "Notifications never show medication names. Open the app to see which medication is due.",
+  "permissionAskTitle": "So we can remind you on time",
+  "permissionAskText": "ElderCare needs to show notifications and set alarms, so medicine and exercise reminders arrive right on time, even when the app is closed.",
+  "@permissionAskText": {"description": "Asked once on the first launch, only when a permission is missing (phone test, 2027-01-01)."},
+  "permissionAskYes": "Allow",
+  "permissionAskLater": "Not now",
+  "notificationSettingsButton": "Open notification settings",
+  "batteryTipTitle": "A tip for Xiaomi and Redmi phones",
+  "batteryTipText": "So reminders arrive on time, turn on Autostart for ElderCare and set its battery saver to \"No restrictions\".",
+  "@batteryTipText": {"description": "Shown once on Home on Xiaomi, Redmi and POCO phones, until closed."},
+  "batteryTipAutostart": "Autostart",
+  "batteryTipBattery": "Battery",
+  "batteryTipDone": "Done",
   "timezoneNotice": "Your phone's time zone ({phone}) is different from your profile ({profile}). Medication times follow your profile.",
   "@timezoneNotice": {
     "placeholders": {

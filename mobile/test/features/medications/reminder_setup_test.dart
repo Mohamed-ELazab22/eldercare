@@ -33,6 +33,7 @@ Future<FakeLocalReminders> openHome(
   String phoneZone = 'Africa/Cairo',
   String language = 'en',
   double textScale = 1.0,
+  FakeDeviceSettings? device,
 }) async {
   final local = reminders ?? FakeLocalReminders();
   await pumpApp(
@@ -40,6 +41,7 @@ Future<FakeLocalReminders> openHome(
     backend: backend ?? setupBackend(),
     storage: MemoryTokenStorage(session('a', 'r')),
     reminders: local,
+    device: device,
     phoneZone: phoneZone,
     textScale: textScale,
     overrides: [clockProvider.overrideWithValue(() => _now)],
@@ -57,11 +59,13 @@ void main() {
     expect(find.byKey(const Key('exact-alarm-notice')), findsNothing);
   });
 
-  testWidgets('notifications off: explained, then asked on tap', (
+  testWidgets('notifications off: explained; the button opens the app\'s '
+      'notification settings; the notice goes once they are on', (
     tester,
   ) async {
     final local = FakeLocalReminders()..notificationsAllowed = false;
-    await openHome(tester, reminders: local);
+    final device = FakeDeviceSettings();
+    await openHome(tester, reminders: local, device: device);
 
     expect(
       find.text(
@@ -74,12 +78,19 @@ void main() {
 
     await tester.tap(find.byKey(const Key('allow-notifications')));
     await tester.pumpAndSettle();
+    expect(device.opened, ['notifications']);
 
-    expect(local.notificationRequests, 1);
+    // Turned on in the settings; the app comes back to the foreground.
+    local.notificationsAllowed = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('notification-permission')), findsNothing);
   });
 
-  testWidgets('no reminders yet: no permission card', (tester) async {
+  testWidgets('no reminders yet: the permission notices still show', (
+    tester,
+  ) async {
     final local = FakeLocalReminders()
       ..notificationsAllowed = false
       ..exactAllowed = false;
@@ -89,8 +100,8 @@ void main() {
       reminders: local,
     );
 
-    expect(find.byKey(const Key('notification-permission')), findsNothing);
-    expect(find.byKey(const Key('exact-alarm-notice')), findsNothing);
+    expect(find.byKey(const Key('notification-permission')), findsOneWidget);
+    expect(find.byKey(const Key('exact-alarm-notice')), findsOneWidget);
   });
 
   testWidgets('exact alarms refused: notice, explanation, then settings', (

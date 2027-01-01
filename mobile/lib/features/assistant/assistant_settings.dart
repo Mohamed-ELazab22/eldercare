@@ -17,6 +17,8 @@ class AssistantSettings {
     this.mindGames = true,
     this.mindSkippedDay,
     this.noorIntroduced = false,
+    this.permissionsAsked = false,
+    this.batteryTipSeen = false,
   });
 
   /// Larger text, higher contrast, bigger buttons, simpler patient Home.
@@ -47,6 +49,15 @@ class AssistantSettings {
   /// on this phone (M16, D1): she says it once, before her first sentence.
   final bool noorIntroduced;
 
+  /// Whether the patient was already asked, on the first launch, to allow
+  /// notifications and exact alarms (phone test, 2027-01-01). Asked once;
+  /// after that the notices on Home lead to the settings.
+  final bool permissionsAsked;
+
+  /// Whether the one-time tip for Xiaomi, Redmi and POCO phones (Autostart,
+  /// battery "No restrictions") was closed.
+  final bool batteryTipSeen;
+
   bool voiceFor(UserRole role) => voiceOn ?? role == UserRole.patient;
 
   AssistantSettings copyWith({
@@ -57,6 +68,8 @@ class AssistantSettings {
     bool? mindGames,
     String? mindSkippedDay,
     bool? noorIntroduced,
+    bool? permissionsAsked,
+    bool? batteryTipSeen,
   }) => AssistantSettings(
     elderlyMode: elderlyMode ?? this.elderlyMode,
     voiceOn: voiceOn ?? this.voiceOn,
@@ -65,6 +78,8 @@ class AssistantSettings {
     mindGames: mindGames ?? this.mindGames,
     mindSkippedDay: mindSkippedDay ?? this.mindSkippedDay,
     noorIntroduced: noorIntroduced ?? this.noorIntroduced,
+    permissionsAsked: permissionsAsked ?? this.permissionsAsked,
+    batteryTipSeen: batteryTipSeen ?? this.batteryTipSeen,
   );
 
   Map<String, dynamic> toJson() => {
@@ -75,6 +90,8 @@ class AssistantSettings {
     'mind_games': mindGames,
     if (mindSkippedDay != null) 'mind_skipped_day': mindSkippedDay,
     'noor_introduced': noorIntroduced,
+    'permissions_asked': permissionsAsked,
+    'battery_tip_seen': batteryTipSeen,
   };
 
   /// Anything missing or of the wrong type falls back to the default.
@@ -91,6 +108,8 @@ class AssistantSettings {
           ? json['mind_skipped_day'] as String
           : null,
       noorIntroduced: flag('noor_introduced'),
+      permissionsAsked: flag('permissions_asked'),
+      batteryTipSeen: flag('battery_tip_seen'),
     );
   }
 
@@ -103,7 +122,9 @@ class AssistantSettings {
       other.largerTextAsked == largerTextAsked &&
       other.mindGames == mindGames &&
       other.mindSkippedDay == mindSkippedDay &&
-      other.noorIntroduced == noorIntroduced;
+      other.noorIntroduced == noorIntroduced &&
+      other.permissionsAsked == permissionsAsked &&
+      other.batteryTipSeen == batteryTipSeen;
 
   @override
   String toString() => toJson().toString();
@@ -117,6 +138,8 @@ class AssistantSettings {
     mindGames,
     mindSkippedDay,
     noorIntroduced,
+    permissionsAsked,
+    batteryTipSeen,
   );
 }
 
