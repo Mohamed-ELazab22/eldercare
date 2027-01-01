@@ -96,7 +96,13 @@ def test_register_rejects_unknown_fields(client):
 
 @pytest.mark.parametrize(
     ("password", "status"),
-    [("x" * 7, 422), ("x" * 8, 201), ("x" * 128, 201), ("x" * 129, 422)],
+    # Varied characters, so only the length decides (a repeat is refused as easy to guess).
+    [
+        ("k9-tx7q", 422),
+        ("k9-tx7qa", 201),
+        ("k9-t" + "x7qa" * 31, 201),
+        ("k9-t" + "x7qa" * 31 + "z", 422),
+    ],
 )
 def test_register_password_length_limits(client, password, status):
     response = client.post(REGISTER, json=_register_body(password=password))
@@ -254,6 +260,31 @@ def test_logout_is_idempotent(client, create_user):
     assert first.status_code == second.status_code == unknown.status_code == 204
 
 
+@pytest.mark.parametrize(
+    "password",
+    [
+        "12345678",
+        "11111111",
+        "password",
+        "Password",
+        "qwerty123",
+        "87654321",
+        "abcdefgh",
+        "qwertyui",
+        "abababab",
+        "123123123",
+        " 12345678 ",
+    ],
+)
+def test_register_refuses_a_password_that_is_easy_to_guess(client, db_session, password):
+    response = client.post(REGISTER, json=_register_body(password=password))
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "weak_password"
+    # Nothing is created.
+    assert db_session.scalar(select(User).where(User.email == "new.user@example.test")) is None
+
+
 # --- Password change ------------------------------------------------------------------
 
 
@@ -310,6 +341,24 @@ def test_change_password_enforces_length_rules(client, create_user):
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("new_password", ["12345678", "password", "99999999", "asdfghjkl"])
+def test_change_password_refuses_a_password_that_is_easy_to_guess(
+    client, create_user, new_password
+):
+    session = create_user()
+
+    response = client.post(
+        CHANGE_PASSWORD,
+        json={"current_password": PASSWORD, "new_password": new_password},
+        headers=auth_header(session.access_token),
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "weak_password"
+    # The old password still works and the session was not ended.
+    assert _login(client, session.user.email).status_code == 200
 
 
 # --- Rate limits (M1 decision 4) ------------------------------------------------------
