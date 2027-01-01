@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
+import '../widgets/main_background.dart';
 
 /// The bundled Arabic font (see pubspec.yaml). It also has Latin letters, so
 /// brand names and "DDInter" in Arabic text use it too.
@@ -211,26 +212,36 @@ ThemeData _baseTheme(String languageCode) {
   final inputShape = BorderRadius.circular(AppRadius.input);
   const buttonSize = Size(48, 48);
   return base.copyWith(
-    scaffoldBackgroundColor: AppColors.background,
+    // The background gradient (Figma) is painted behind every page by the
+    // page transitions below, so Scaffolds and app bars are transparent.
+    scaffoldBackgroundColor: Colors.transparent,
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final MapEntry(:key, :value)
+            in const PageTransitionsTheme().builders.entries)
+          key: BackgroundPageTransitionsBuilder(value),
+      },
+    ),
     textTheme: appTextTheme(base.textTheme, languageCode),
     // M16: no coloured bar; the title sits on the background, as in Figma.
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       foregroundColor: AppColors.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       iconTheme: const IconThemeData(color: AppColors.primary),
       actionsIconTheme: const IconThemeData(color: AppColors.primary),
-      titleTextStyle: _style(
-        TypeScale.appBarTitle,
-        FontWeight.bold,
-        _lineHeight(TypeScale.appBarTitle, languageCode),
-      ).copyWith(
-        color: AppColors.text,
-        fontFamily: family,
-        fontFamilyFallback: base.textTheme.titleLarge?.fontFamilyFallback,
-      ),
+      titleTextStyle:
+          _style(
+            TypeScale.appBarTitle,
+            FontWeight.bold,
+            _lineHeight(TypeScale.appBarTitle, languageCode),
+          ).copyWith(
+            color: AppColors.text,
+            fontFamily: family,
+            fontFamilyFallback: base.textTheme.titleLarge?.fontFamilyFallback,
+          ),
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,
