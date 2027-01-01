@@ -72,14 +72,14 @@ void main() {
     });
   });
 
-  group('first launch: "Would you like larger text?"', () {
+  group('first launch: "Would you like larger, clearer text?"', () {
     testWidgets('asked once; Yes turns on elderly mode and is saved', (
       tester,
     ) async {
       final store = MemoryAssistantSettingsStore();
       await start(tester, store: store);
 
-      expect(find.text('Would you like larger text?'), findsOneWidget);
+      expect(find.text('Would you like larger, clearer text?'), findsOneWidget);
       await tester.tap(find.byKey(const Key('larger-text-yes')));
       await tester.pumpAndSettle();
 
@@ -113,7 +113,9 @@ void main() {
         store: MemoryAssistantSettingsStore(),
         language: 'ar',
       );
-      expect(find.text('نكبّر الخط؟'), findsOneWidget);
+      expect(find.text('تحب الكلام يبقى أكبر وأوضح؟'), findsOneWidget);
+      // The patient never sees "elderly" («كبار السن»).
+      expect(find.textContaining('كبار السن'), findsNothing);
       expect(find.text('أيوه، كبّره'), findsOneWidget);
       expect(find.text('مش دلوقتي'), findsOneWidget);
     });

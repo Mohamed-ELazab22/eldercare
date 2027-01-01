@@ -30,7 +30,27 @@ void main() {
         find.text(language == 'en' ? 'About ElderCare' : 'عن ElderCare'),
         findsOneWidget,
       );
-      expect(find.textContaining('CC BY-NC-SA 4.0'), findsOneWidget);
+      // Phone test (2027-01-01): a short page. Logo, name, version, purpose,
+      // one DDInter line with its site, the licences button.
+      expect(find.text('ElderCare'), findsWidgets);
+      expect(find.byKey(const Key('about-version')), findsOneWidget);
+      expect(find.textContaining('0.1.0'), findsOneWidget);
+      expect(
+        find.text(
+          language == 'en'
+              ? 'A version for research and teaching. It does not replace '
+                    'seeing a doctor.'
+              : 'نسخة لأغراض البحث والتعليم، ولا تغني عن استشارة الطبيب',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('DDInter 2.0'), findsOneWidget);
+      expect(find.textContaining('ddinter2.scbdd.com'), findsOneWidget);
+      // Gone: the brand-list line and DDInter's long terms paragraph.
+      expect(find.textContaining('45'), findsNothing);
+      expect(find.textContaining('CC BY-NC-SA'), findsNothing);
+      expect(find.textContaining('necessarily'), findsNothing);
+      expect(find.textContaining('بالضرورة'), findsNothing);
       expect(tester.takeException(), isNull);
       await expectAccessibleTapTargets(tester);
 
