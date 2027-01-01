@@ -26,9 +26,23 @@ Future<void> main() async {
   );
 }
 
-/// Adds the font licences (OFL) of Cairo and Inter to the app's licences page.
+/// DDInter's licence and disclaimer, on the licences page (About keeps one
+/// short line). CC BY-NC-SA 4.0 asks for the source and the licence.
+const ddinterLicence =
+    'Interaction data: DDInter 2.0 (https://ddinter2.scbdd.com), '
+    'Computational Biology & Drug Design Group. Xiong et al., Nucleic Acids '
+    'Research, 2024.\n\n'
+    'Licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 '
+    'International (CC BY-NC-SA 4.0).\n\n'
+    "DDInter's terms say: the absence of an interaction does not necessarily "
+    'mean no interactions exist. DDInter does not cover every medicine or '
+    'every pair, so ElderCare never reports a combination as safe.';
+
+/// Adds the font licences (OFL) of Cairo and Inter, and DDInter's licence, to
+/// the app's licences page.
 void registerFontLicence() {
   LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(['DDInter 2.0'], ddinterLicence);
     for (final (name, file) in const [
       ('Cairo font', 'assets/fonts/cairo/OFL.txt'),
       ('Inter font', 'assets/fonts/inter/OFL.txt'),

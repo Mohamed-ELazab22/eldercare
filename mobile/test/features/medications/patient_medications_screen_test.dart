@@ -300,7 +300,10 @@ void main() {
     expect(find.byKey(const Key('stop-medication-m1')), findsOneWidget);
 
     await scrollTo(tester, find.byKey(const Key('medication-m2')));
-    expect(find.text('Prescribed by ${isolatedPart('Dr. Omar Hassan')}'), findsOneWidget);
+    expect(
+      find.text('Prescribed by ${isolatedPart('Dr. Omar Hassan')}'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('edit-medication-m2')), findsNothing);
     expect(find.byKey(const Key('stop-medication-m2')), findsNothing);
 

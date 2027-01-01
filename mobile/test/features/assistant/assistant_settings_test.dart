@@ -200,7 +200,7 @@ void main() {
     await setLanguage(tester, 'ar');
 
     expect(find.text('نور وطريقة العرض'), findsWidgets);
-    expect(find.text('وضع كبار السن'), findsOneWidget);
+    expect(find.text('خط أكبر وأوضح'), findsOneWidget);
     expect(
       directionOf(tester, find.byKey(const Key('elderly-mode'))),
       TextDirection.rtl,
