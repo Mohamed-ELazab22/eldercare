@@ -10,6 +10,7 @@ import 'package:eldercare/core/auth/token_storage.dart';
 import 'package:eldercare/core/l10n/language_store.dart';
 import 'package:eldercare/features/assistant/assistant_settings.dart';
 import 'package:eldercare/features/assistant/speech.dart';
+import 'package:eldercare/features/medications/device_settings.dart';
 import 'package:eldercare/features/medications/local_reminders.dart';
 import 'package:eldercare/features/medications/reminder_setup.dart';
 import 'package:eldercare/features/records/document_files.dart';
@@ -373,6 +374,37 @@ class FakeLocalReminders implements LocalReminders {
   }
 }
 
+/// The phone maker and the settings screens, for widget tests. Records
+/// which settings screen would have opened.
+class FakeDeviceSettings implements DeviceSettings {
+  FakeDeviceSettings({this.maker = 'Google'});
+
+  /// The phone maker ("Xiaomi" for the battery tip).
+  String maker;
+  final opened = <String>[];
+
+  @override
+  Future<String> manufacturer() async => maker;
+
+  @override
+  Future<bool> openNotificationSettings() async {
+    opened.add('notifications');
+    return true;
+  }
+
+  @override
+  Future<bool> openAutostartSettings() async {
+    opened.add('autostart');
+    return true;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    opened.add('app');
+    return true;
+  }
+}
+
 /// Provider overrides that point the whole app at [backend] and [storage].
 List<Override> fakeServer(
   FakeBackend backend,
@@ -382,8 +414,10 @@ List<Override> fakeServer(
   LanguageStore? languageStore,
   AssistantSettingsStore? assistantStore,
   SpeechAdapter? speech,
+  DeviceSettings? device,
   String phoneZone = 'Africa/Cairo',
 }) => [
+  deviceSettingsProvider.overrideWithValue(device ?? FakeDeviceSettings()),
   speechAdapterProvider.overrideWithValue(speech ?? FakeSpeech()),
   assistantSettingsStoreProvider.overrideWithValue(
     assistantStore ?? MemoryAssistantSettingsStore(),

@@ -20,6 +20,7 @@ Future<void> pumpApp(
   MemoryLanguageStore? languageStore,
   MemoryAssistantSettingsStore? assistantStore,
   FakeSpeech? speech,
+  FakeDeviceSettings? device,
   String phoneZone = 'Africa/Cairo',
   List<Override> overrides = const [],
   double textScale = 1.0,
@@ -41,6 +42,7 @@ Future<void> pumpApp(
           languageStore: languageStore,
           assistantStore: assistantStore,
           speech: speech,
+          device: device,
           phoneZone: phoneZone,
         ),
         // As main() does: the app starts in the language saved on the phone.
@@ -48,14 +50,16 @@ Future<void> pumpApp(
           savedLocaleProvider.overrideWithValue(Locale(code)),
         // As main() does: the assistant settings saved on the phone apply
         // from the first frame.
-        // Tests about other screens start as if the first-launch question
-        // ("Would you like larger text?") was already answered and Noor had
-        // already introduced herself (she says it on the first sign-in).
+        // Tests about other screens start as if the first-launch questions
+        // ("Would you like larger text?", then the reminder permissions)
+        // were already answered and Noor had already introduced herself
+        // (she says it on the first sign-in).
         savedAssistantSettingsProvider.overrideWithValue(
           assistantStore?.settings ??
               const AssistantSettings(
                 largerTextAsked: true,
                 noorIntroduced: true,
+                permissionsAsked: true,
               ),
         ),
         ...overrides,

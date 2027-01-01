@@ -12,6 +12,7 @@ import '../auth/auth_controller.dart';
 import '../rehab/rehab_repository.dart';
 import 'local_reminders.dart';
 import 'medications_models.dart';
+import 'device_settings.dart';
 import 'medications_repository.dart';
 import 'reminder_planner.dart';
 
@@ -31,8 +32,7 @@ class ReminderSyncState {
   /// Whether the phone lets ElderCare show notifications (Android 13+ asks).
   final bool? notificationsAllowed;
 
-  /// How many dose and exercise reminders the phone holds now. Permissions are asked
-  /// only once there is at least one (plan step 6).
+  /// How many dose and exercise reminders the phone holds now.
   final int reminderCount;
   final DateTime? lastSync;
 
@@ -61,10 +61,16 @@ class ReminderSync extends Notifier<ReminderSyncState> {
       if (next is SignedOut && previous is! SignedOut) {
         unawaited(_local.cancelAll());
       } else if (next is SignedIn) {
+        unawaited(checkPermissions());
         unawaited(sync());
       }
     }, fireImmediately: true);
-    final lifecycle = AppLifecycleListener(onResume: () => unawaited(sync()));
+    final lifecycle = AppLifecycleListener(
+      onResume: () {
+        unawaited(checkPermissions());
+        unawaited(sync());
+      },
+    );
     ref.onDispose(lifecycle.dispose);
     return const ReminderSyncState();
   }
@@ -177,16 +183,47 @@ class ReminderSync extends Notifier<ReminderSyncState> {
     }
   }
 
+  /// Reads the two permissions from the phone, without the server, so the
+  /// notices on Home and the first-launch question (phone test,
+  /// 2027-01-01) show even before any reminder exists or when the server
+  /// cannot be reached.
+  Future<void> checkPermissions() async {
+    if (!_isPatient) return;
+    try {
+      final exact = await _local.canScheduleExact();
+      final notifications = await _local.notificationsEnabled();
+      if (!ref.mounted) return;
+      state = ReminderSyncState(
+        exactAllowed: exact,
+        notificationsAllowed: notifications,
+        reminderCount: state.reminderCount,
+        lastSync: state.lastSync,
+      );
+    } catch (_) {
+      // Unknown: no notice this time.
+    }
+  }
+
   /// Asks for the notification permission (Android 13+), then refreshes.
   Future<void> requestNotifications() async {
     await _local.requestNotificationPermission();
+    await checkPermissions();
     await sync();
+  }
+
+  /// Opens the app's notification settings (the notice on Home). Android
+  /// shows its permission question only once or twice; after that only the
+  /// settings can turn notifications on. Refreshed when the app comes back.
+  Future<void> openNotificationSettings() async {
+    await ref.read(deviceSettingsProvider).openNotificationSettings();
+    await checkPermissions();
   }
 
   /// Opens the exact-alarm setting (Android 12+), then refreshes. The user
   /// may refuse; reminders then stay inexact.
   Future<void> requestExactAlarms() async {
     await _local.requestExactAlarmPermission();
+    await checkPermissions();
     await sync();
   }
 
