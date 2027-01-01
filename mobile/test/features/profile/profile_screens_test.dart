@@ -409,6 +409,34 @@ void main() {
       expect(find.byKey(const Key('logout')), findsOneWidget);
     });
 
+    testWidgets('password change: an easy password is refused on the phone; '
+        'the server\'s weak_password gets the same message', (tester) async {
+      final backend = await openAccount(tester);
+      backend.on(
+        'POST',
+        '/auth/change-password',
+        (_) => FakeResponse.error(422, 'weak_password'),
+      );
+      await tapVisible(tester, 'change-password');
+      const easy = 'This password is easy to guess. Try something else';
+
+      await tester.enterText(find.byKey(const Key('current-password')), 'old');
+      for (final field in ['new-password', 'repeat-password']) {
+        await tester.enterText(find.byKey(Key(field)), '12345678');
+      }
+      await tapVisible(tester, 'save-password');
+      expect(find.text(easy), findsOneWidget);
+      expect(backend.calls('/auth/change-password'), isEmpty);
+
+      // One the phone accepts but the server refuses (the lists may differ).
+      for (final field in ['new-password', 'repeat-password']) {
+        await tester.enterText(find.byKey(Key(field)), 'new-password-1');
+      }
+      await tapVisible(tester, 'save-password');
+      expect(backend.calls('/auth/change-password'), hasLength(1));
+      expect(find.text(easy), findsOneWidget);
+    });
+
     testWidgets('deactivation explains the effect, asks to confirm, then '
         'returns to the first screen', (tester) async {
       final backend = await openAccount(tester);

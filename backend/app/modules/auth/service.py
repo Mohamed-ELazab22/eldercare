@@ -21,6 +21,7 @@ from app.core.security import (
     verify_password_for_unknown_user,
 )
 from app.modules.auth.models import CONSENT_VERSION, RefreshToken, User
+from app.modules.auth.password_rules import is_easy_to_guess
 from app.modules.auth.schemas import AuthResponse, RegisterRequest, UserOut
 from app.modules.profiles.models import PatientProfile, ProviderProfile, VerificationStatus
 
@@ -66,7 +67,14 @@ def revoke_all_refresh_tokens(db: Session, user_id: uuid.UUID) -> None:
     )
 
 
+_WEAK_PASSWORD = ApiError(
+    422, "weak_password", "This password is too easy to guess. Please choose another one."
+)
+
+
 def register(db: Session, data: RegisterRequest) -> AuthResponse:
+    if is_easy_to_guess(data.password):
+        raise _WEAK_PASSWORD
     if db.scalar(select(User.id).where(User.email == data.email)) is not None:
         raise ApiError(409, "email_taken", "An account with this email already exists.")
 
@@ -220,6 +228,8 @@ def change_password(
     revoked. The caller's own session continues with the new tokens returned here."""
     if not verify_password(current_password, user.password_hash):
         raise ApiError(400, "wrong_password", "The current password is incorrect.")
+    if is_easy_to_guess(new_password):
+        raise _WEAK_PASSWORD
 
     user.password_hash = hash_password(new_password)
     user.token_version += 1

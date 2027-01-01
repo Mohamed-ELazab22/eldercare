@@ -11,6 +11,7 @@ String errorMessage(AppLocalizations l10n, Object error) {
     'email_taken' => l10n.errorEmailTaken,
     'rate_limited' => l10n.errorRateLimited,
     'wrong_password' => l10n.errorWrongPassword,
+    'weak_password' => l10n.errorWeakPassword,
     'validation_error' || 'invalid_specialty' => l10n.errorValidation,
     'forbidden' => l10n.errorForbidden,
     'profile_incomplete' => l10n.errorProfileIncomplete,
