@@ -576,6 +576,63 @@ void main() {
       expect(store.settings.noorIntroduced, isTrue);
     });
 
+    testWidgets('waits until the larger-text question is answered; never '
+        'speaks while it is on screen', (tester) async {
+      final store = MemoryAssistantSettingsStore(const AssistantSettings());
+      final speech = await openHome(tester, AssistantBackend(), store: store);
+
+      expect(find.byKey(const Key('larger-text-question')), findsOneWidget);
+      // Time passes with the question open: still silent, not introduced.
+      await tester.pump(const Duration(minutes: 2));
+      expect(speech.spoken, isEmpty);
+      expect(store.settings.noorIntroduced, isFalse);
+
+      await tester.tap(find.byKey(const Key('larger-text-yes')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('larger-text-question')), findsNothing);
+      expect(said(speech), ["I'm Noor. I remind you; your doctor decides."]);
+      expect(store.settings.noorIntroduced, isTrue);
+    });
+
+    testWidgets('dismissed question (Not now): she introduces herself after', (
+      tester,
+    ) async {
+      final store = MemoryAssistantSettingsStore(const AssistantSettings());
+      final speech = await openHome(tester, AssistantBackend(), store: store);
+      expect(speech.spoken, isEmpty);
+
+      await tester.tap(find.byKey(const Key('larger-text-not-now')));
+      await tester.pumpAndSettle();
+      expect(said(speech), ["I'm Noor. I remind you; your doctor decides."]);
+    });
+
+    testWidgets('then waits for the permission question too', (tester) async {
+      final speech = FakeSpeech();
+      final store = MemoryAssistantSettingsStore(const AssistantSettings());
+      await pumpApp(
+        tester,
+        backend: AssistantBackend().backend,
+        storage: MemoryTokenStorage(session('a', 'r')),
+        assistantStore: store,
+        languageStore: MemoryLanguageStore('en'),
+        speech: speech,
+        reminders: FakeLocalReminders()..notificationsAllowed = false,
+        overrides: [clockProvider.overrideWithValue(() => _now)],
+      );
+
+      await tester.tap(find.byKey(const Key('larger-text-not-now')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('permission-question')), findsOneWidget);
+      await tester.pump(const Duration(minutes: 2));
+      expect(speech.spoken, isEmpty);
+
+      await tester.tap(find.byKey(const Key('permission-later')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('permission-question')), findsNothing);
+      expect(said(speech), ["I'm Noor. I remind you; your doctor decides."]);
+    });
+
     testWidgets('not again once introduced', (tester) async {
       final speech = await openHome(tester, AssistantBackend());
 
@@ -585,7 +642,7 @@ void main() {
     testWidgets('in Arabic, as agreed', (tester) async {
       final speech = await openHome(
         tester,
-        AssistantBackend(),
+        AssistantBackend(language: 'ar'),
         language: 'ar',
         introduced: false,
       );

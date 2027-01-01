@@ -15,6 +15,7 @@ import '../rehab/rehab_models.dart';
 import '../rehab/rehab_repository.dart';
 import 'assistant_controller.dart';
 import 'assistant_settings.dart';
+import 'elderly_home.dart' show firstLaunchQuestionsDoneProvider;
 
 import 'dart:async';
 
@@ -76,6 +77,7 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
     _ticker = Timer.periodic(AssistantView.checkEvery, (_) {
       if (!mounted) return;
       if (!ref.read(assistantProvider).speaking) setState(() => _pulse++);
+      _introduceOnce();
     });
     _lifecycle = AppLifecycleListener(onResume: _loadExercises);
     _subscriptions.add(
@@ -87,10 +89,16 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
         }
       }, fireImmediately: true),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _introduceOnce();
-      _loadExercises();
-    });
+    // Her introduction waits until the first-launch questions are answered
+    // or dismissed: she never speaks while a question is on screen.
+    _subscriptions.add(
+      ref.listenManual<bool>(firstLaunchQuestionsDoneProvider, (_, done) {
+        if (done) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _introduceOnce());
+        }
+      }, fireImmediately: true),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadExercises());
   }
 
   @override
@@ -107,9 +115,12 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
 
   /// Her one-time introduction (M16, D1): shown, and said with her voice
   /// on, the first time a patient's Home opens on this phone, even with
-  /// nothing to say about the day. The only time she speaks untapped.
+  /// nothing to say about the day. The only time she speaks untapped, and
+  /// only once the first-launch questions are done and no dialog or other
+  /// screen covers Home (otherwise she tries again at the next minute tick).
   void _introduceOnce() {
-    if (!mounted) return;
+    if (!mounted || !ref.read(firstLaunchQuestionsDoneProvider)) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final auth = ref.read(authControllerProvider);
     if (auth is! SignedIn || auth.user.role != UserRole.patient) return;
     final settings = ref.read(assistantSettingsProvider);
