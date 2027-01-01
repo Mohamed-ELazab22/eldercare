@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/main_background.dart';
 import '../../core/widgets/app_nav_bar.dart';
 import '../../core/auth/session.dart';
 import '../../core/l10n/locale_provider.dart';
@@ -152,134 +151,130 @@ class HomeScreen extends ConsumerWidget {
       }
     });
 
-    return MainBackground(
-      child: Scaffold(
-        // M16: shown only when this screen is one of the role's tabs.
-        bottomNavigationBar: const AppNavBar(),
-        // M16: no title; the greeting below is the screen's heading, and
-        // "Home" is the selected tab of the bar.
-        appBar: AppBar(
-          actions: [
-            // M8: the notification center, for every role (FR-069, FR-070).
-            // The profile is the bar's last tab, so it has no button here.
-            const NotificationBell(),
-          ],
-        ),
-        body: SafeArea(
-          child: Stack(
-            children: [
-              // M12: asked once, on the patient's first launch. Kept outside
-              // the list, which may drop items scrolled out of view.
-              if (role == UserRole.patient) const LargerTextQuestion(),
-              ListView(
-                padding: AppSpace.screen,
-                children: [
-                  // M4: the dose a tapped notification was for, at the very top.
-                  if (role == UserRole.patient) const AskedNowCard(),
-                  // M16 (Figma): the greeting and today's date.
-                  if (profile != null) ...[
-                    _HomeHeader(profile: profile),
-                    const SizedBox(height: 16),
-                  ],
-                  // M12: the spoken assistant (ADR-038).
-                  if (role == UserRole.patient) const AssistantView(),
-                  // Final M16 pass: medicines and exercises, last 7 days.
-                  if (role == UserRole.patient) const WeekSummaryCards(),
-                  // The role and demo chips are for doctors and
-                  // physiotherapists; a patient's Home does not label them.
-                  if (!simple && role != UserRole.patient) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Chip(
-                          key: const Key('role-chip'),
-                          avatar: const Icon(Icons.badge_outlined),
-                          label: Text(roleName(l10n, role)),
-                        ),
-                        if (profile is ProviderProfile && profile.isDemoAccount)
-                          const DemoBadge(),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (pending) ...[
-                    const PendingApprovalNotice(),
-                    const SizedBox(height: 16),
-                  ],
-                  if (profile is ProviderProfile &&
-                      !profile.profileCompleted) ...[
-                    const ProfileIncompleteNotice(),
-                    const SizedBox(height: 16),
-                  ],
-                  // M4: the patient's home shows today's doses.
-                  if (role == UserRole.patient) ...[
-                    const ReminderNotices(),
-                    const TodaySection(),
-                    // M11: once a day, "What did you eat today?" (ADR-037).
-                    const FoodCheckinCard(),
-                    // M13: "Fancy a little game today?", skippable (ADR-039).
-                    const MindCard(),
-                    if (!simple) adherenceLink,
-                    // M12: elderly mode keeps the first screen short: the latest
-                    // instruction, then everything else under "More".
-                    if (simple) ...[
-                      const LatestInstruction(),
-                      MoreSection(children: [adherenceLink, ...patientLinks]),
-                    ],
-                  ],
-                  // M8: what needs the professional's attention (FR-067, FR-068).
-                  if (role == UserRole.doctor && approvedClinician)
-                    const DoctorDashboardSection(),
-                  // M14: early-warning follow-up suggestion (ADR-040).
-                  if (role == UserRole.doctor && approvedClinician)
-                    const FollowUpSection(),
-                  if (role == UserRole.physiotherapist && approvedClinician)
-                    const PhysiotherapistDashboardSection(),
-                  if (role == UserRole.doctor && approvedClinician) ...[
-                    // The dashboard card above ends with a 12 dp margin: 24 in all.
-                    const SizedBox(height: AppSpace.m),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: FilledButton.icon(
-                        key: const Key('open-my-patients'),
-                        onPressed: () => context.push('/doctor/patients'),
-                        icon: const Icon(Icons.groups_outlined),
-                        label: Text(l10n.myPatientsTitle),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: OutlinedButton.icon(
-                        key: const Key('open-directory'),
-                        onPressed: () =>
-                            context.push('/doctor/physiotherapists'),
-                        icon: const Icon(Icons.search),
-                        label: Text(l10n.findPhysiotherapist),
-                      ),
-                    ),
-                  ],
-                  if (role == UserRole.physiotherapist &&
-                      approvedClinician) ...[
-                    // The dashboard card above ends with a 12 dp margin: 24 in all.
-                    const SizedBox(height: AppSpace.m),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: FilledButton.icon(
-                        key: const Key('open-referrals'),
-                        onPressed: () =>
-                            context.push('/physiotherapist/referrals'),
-                        icon: const Icon(Icons.assignment_outlined),
-                        label: Text(l10n.myReferralsTitle),
-                      ),
-                    ),
-                  ],
-                  if (role == UserRole.patient && !simple) ...patientLinks,
+    return Scaffold(
+      // M16: shown only when this screen is one of the role's tabs.
+      bottomNavigationBar: const AppNavBar(),
+      // M16: no title; the greeting below is the screen's heading, and
+      // "Home" is the selected tab of the bar.
+      appBar: AppBar(
+        actions: [
+          // M8: the notification center, for every role (FR-069, FR-070).
+          // The profile is the bar's last tab, so it has no button here.
+          const NotificationBell(),
+        ],
+      ),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // M12: asked once, on the patient's first launch. Kept outside
+            // the list, which may drop items scrolled out of view.
+            if (role == UserRole.patient) const LargerTextQuestion(),
+            ListView(
+              padding: AppSpace.screen,
+              children: [
+                // M4: the dose a tapped notification was for, at the very top.
+                if (role == UserRole.patient) const AskedNowCard(),
+                // M16 (Figma): the greeting and today's date.
+                if (profile != null) ...[
+                  _HomeHeader(profile: profile),
+                  const SizedBox(height: 16),
                 ],
-              ),
-            ],
-          ),
+                // M12: the spoken assistant (ADR-038).
+                if (role == UserRole.patient) const AssistantView(),
+                // Final M16 pass: medicines and exercises, last 7 days.
+                if (role == UserRole.patient) const WeekSummaryCards(),
+                // The role and demo chips are for doctors and
+                // physiotherapists; a patient's Home does not label them.
+                if (!simple && role != UserRole.patient) ...[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Chip(
+                        key: const Key('role-chip'),
+                        avatar: const Icon(Icons.badge_outlined),
+                        label: Text(roleName(l10n, role)),
+                      ),
+                      if (profile is ProviderProfile && profile.isDemoAccount)
+                        const DemoBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (pending) ...[
+                  const PendingApprovalNotice(),
+                  const SizedBox(height: 16),
+                ],
+                if (profile is ProviderProfile &&
+                    !profile.profileCompleted) ...[
+                  const ProfileIncompleteNotice(),
+                  const SizedBox(height: 16),
+                ],
+                // M4: the patient's home shows today's doses.
+                if (role == UserRole.patient) ...[
+                  const ReminderNotices(),
+                  const TodaySection(),
+                  // M11: once a day, "What did you eat today?" (ADR-037).
+                  const FoodCheckinCard(),
+                  // M13: "Fancy a little game today?", skippable (ADR-039).
+                  const MindCard(),
+                  if (!simple) adherenceLink,
+                  // M12: elderly mode keeps the first screen short: the latest
+                  // instruction, then everything else under "More".
+                  if (simple) ...[
+                    const LatestInstruction(),
+                    MoreSection(children: [adherenceLink, ...patientLinks]),
+                  ],
+                ],
+                // M8: what needs the professional's attention (FR-067, FR-068).
+                if (role == UserRole.doctor && approvedClinician)
+                  const DoctorDashboardSection(),
+                // M14: early-warning follow-up suggestion (ADR-040).
+                if (role == UserRole.doctor && approvedClinician)
+                  const FollowUpSection(),
+                if (role == UserRole.physiotherapist && approvedClinician)
+                  const PhysiotherapistDashboardSection(),
+                if (role == UserRole.doctor && approvedClinician) ...[
+                  // The dashboard card above ends with a 12 dp margin: 24 in all.
+                  const SizedBox(height: AppSpace.m),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: FilledButton.icon(
+                      key: const Key('open-my-patients'),
+                      onPressed: () => context.push('/doctor/patients'),
+                      icon: const Icon(Icons.groups_outlined),
+                      label: Text(l10n.myPatientsTitle),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: OutlinedButton.icon(
+                      key: const Key('open-directory'),
+                      onPressed: () => context.push('/doctor/physiotherapists'),
+                      icon: const Icon(Icons.search),
+                      label: Text(l10n.findPhysiotherapist),
+                    ),
+                  ),
+                ],
+                if (role == UserRole.physiotherapist && approvedClinician) ...[
+                  // The dashboard card above ends with a 12 dp margin: 24 in all.
+                  const SizedBox(height: AppSpace.m),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: FilledButton.icon(
+                      key: const Key('open-referrals'),
+                      onPressed: () =>
+                          context.push('/physiotherapist/referrals'),
+                      icon: const Icon(Icons.assignment_outlined),
+                      label: Text(l10n.myReferralsTitle),
+                    ),
+                  ),
+                ],
+                if (role == UserRole.patient && !simple) ...patientLinks,
+              ],
+            ),
+          ],
         ),
       ),
     );
